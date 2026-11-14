@@ -509,3 +509,93 @@ def test_reconciler_retries_discovery_cleanup_after_transient_failure():
             await discovery.get("retry-cleanup-worker")
 
     asyncio.run(scenario())
+
+
+def test_old_cleanup_generation_does_not_interfere_with_new_registration():
+    async def scenario():
+        clock = FakeClock()
+        manager, orchestrator, discovery, reconciler = create_components(clock)
+
+        old_provider, old_registration = await register_remote(
+            manager,
+            discovery,
+            "generation-fencing-worker",
+        )
+
+        clock.advance(6)
+
+        original_unregister = discovery.unregister
+        attempts = 0
+
+        async def fail_once(worker_id, generation):
+            nonlocal attempts
+            attempts += 1
+
+            if attempts == 1:
+                raise RuntimeError("simulated transient discovery failure")
+
+            return await original_unregister(worker_id, generation)
+
+        discovery.unregister = fail_once
+
+        first_result = await reconciler.reconcile_once()
+
+        assert first_result == {
+            "expired": 1,
+            "removed": [],
+            "draining": [],
+            "failed": ["generation-fencing-worker"],
+        }
+
+        assert old_provider.closed
+        assert manager.list_workers() == ()
+        assert old_registration["generation"] == (
+            reconciler._pending_discovery_cleanup[
+                "generation-fencing-worker"
+            ]
+        )
+
+        # Outro agente conclui a remocao do lease antigo.
+        # Isso libera o identificador para uma nova geracao.
+        await original_unregister(
+            "generation-fencing-worker",
+            old_registration["generation"],
+        )
+
+        new_provider, new_registration = await register_remote(
+            manager,
+            discovery,
+            "generation-fencing-worker",
+        )
+
+        assert new_registration["generation"] != old_registration["generation"]
+
+        current = await discovery.get("generation-fencing-worker")
+        assert current["generation"] == new_registration["generation"]
+        assert current["expired"] is False
+
+        clock.advance(6)
+
+        second_result = await reconciler.reconcile_once()
+
+        assert second_result == {
+            "expired": 1,
+            "removed": ["generation-fencing-worker"],
+            "draining": [],
+            "failed": [],
+        }
+
+        assert new_provider.closed
+        assert manager.list_workers() == ()
+        assert orchestrator.registry.list_workers() == ()
+
+        assert "generation-fencing-worker" not in (
+            reconciler._pending_discovery_cleanup
+        )
+
+        assert attempts == 2
+
+        with pytest.raises(WorkerNotRegistered):
+            await discovery.get("generation-fencing-worker")
+
+    asyncio.run(scenario())
