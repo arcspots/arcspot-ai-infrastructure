@@ -1,0 +1,801 @@
+﻿{
+    "schemaVersion":  39,
+    "description":  "Operational monitoring for inference gateway, workers, routing, latency, capacity and resilience.",
+    "time":  {
+                 "to":  "now",
+                 "from":  "now-1h"
+             },
+    "version":  1,
+    "panels":  [
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "reqps",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  1,
+                       "gridPos":  {
+                                       "y":  0,
+                                       "w":  12,
+                                       "h":  8,
+                                       "x":  0
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Gateway Request Rate",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "__auto",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "sum(rate(arcspot_http_requests_total[5m]))",
+                                           "instant":  false,
+                                           "range":  true
+                                       }
+                                   ],
+                       "type":  "timeseries",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "suffix: tokens/s",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  2,
+                       "gridPos":  {
+                                       "y":  0,
+                                       "w":  12,
+                                       "h":  8,
+                                       "x":  12
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Inference Tokens / Second",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "Throughput real (tokens/s)",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "sum(rate(arcspot_generation_tokens_total[5m]))",
+                                           "instant":  false,
+                                           "range":  true
+                                       },
+                                       {
+                                           "datasource":  {
+                                                              "type":  "prometheus",
+                                                              "uid":  "arcspot-prometheus"
+                                                          },
+                                           "editorMode":  "code",
+                                           "expr":  "sum(rate(arcspot_generation_tokens_per_second_sum[5m])) / clamp_min(sum(rate(arcspot_generation_tokens_per_second_count[5m])), 0.000001)",
+                                           "format":  "time_series",
+                                           "instant":  false,
+                                           "legendFormat":  "Media por requisicao (tokens/s)",
+                                           "range":  true,
+                                           "refId":  "B"
+                                       }
+                                   ],
+                       "type":  "timeseries",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "s",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  3,
+                       "gridPos":  {
+                                       "y":  8,
+                                       "w":  12,
+                                       "h":  8,
+                                       "x":  0
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "HTTP Latency P95",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "__auto",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "histogram_quantile(0.95, sum by (le) (rate(arcspot_http_request_duration_seconds_bucket[5m])))",
+                                           "instant":  false,
+                                           "range":  true
+                                       }
+                                   ],
+                       "type":  "timeseries",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "s",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  4,
+                       "gridPos":  {
+                                       "y":  8,
+                                       "w":  12,
+                                       "h":  8,
+                                       "x":  12
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Inference Latency P95",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "{{worker}}",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "histogram_quantile(0.95, sum by (le, worker) (rate(arcspot_worker_inference_latency_seconds_bucket[5m])))",
+                                           "instant":  false,
+                                           "range":  true
+                                       }
+                                   ],
+                       "type":  "timeseries",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "percentunit",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  5,
+                       "gridPos":  {
+                                       "y":  16,
+                                       "w":  12,
+                                       "h":  8,
+                                       "x":  0
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Worker Utilization",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "{{worker}}",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "arcspot_worker_utilization_ratio",
+                                           "instant":  false,
+                                           "range":  true
+                                       }
+                                   ],
+                       "type":  "timeseries",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  6,
+                       "gridPos":  {
+                                       "y":  16,
+                                       "w":  12,
+                                       "h":  8,
+                                       "x":  12
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Worker Health Status",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "{{worker}}",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "arcspot_worker_health_status",
+                                           "instant":  false,
+                                           "range":  true
+                                       }
+                                   ],
+                       "type":  "timeseries",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  7,
+                       "gridPos":  {
+                                       "y":  24,
+                                       "w":  6,
+                                       "h":  5,
+                                       "x":  0
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Active Inference Requests",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "__auto",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "sum(arcspot_inference_active_requests)",
+                                           "instant":  true,
+                                           "range":  false
+                                       }
+                                   ],
+                       "type":  "stat",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  8,
+                       "gridPos":  {
+                                       "y":  24,
+                                       "w":  6,
+                                       "h":  5,
+                                       "x":  6
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Waiting Inference Requests",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "__auto",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "sum(arcspot_inference_waiting_requests)",
+                                           "instant":  true,
+                                           "range":  false
+                                       }
+                                   ],
+                       "type":  "stat",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  9,
+                       "gridPos":  {
+                                       "y":  24,
+                                       "w":  6,
+                                       "h":  5,
+                                       "x":  12
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Available Worker Capacity",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "__auto",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "sum(arcspot_worker_available_capacity)",
+                                           "instant":  true,
+                                           "range":  false
+                                       }
+                                   ],
+                       "type":  "stat",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  10,
+                       "gridPos":  {
+                                       "y":  24,
+                                       "w":  6,
+                                       "h":  5,
+                                       "x":  18
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Maximum Worker Concurrency",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "__auto",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "sum(arcspot_worker_max_concurrency)",
+                                           "instant":  true,
+                                           "range":  false
+                                       }
+                                   ],
+                       "type":  "stat",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "reqps",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  11,
+                       "gridPos":  {
+                                       "y":  29,
+                                       "w":  12,
+                                       "h":  8,
+                                       "x":  0
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Inference Outcomes",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "{{outcome}}",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "sum by (outcome) (rate(arcspot_inference_outcomes_total[5m]))",
+                                           "instant":  false,
+                                           "range":  true
+                                       }
+                                   ],
+                       "type":  "timeseries",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  12,
+                       "gridPos":  {
+                                       "y":  29,
+                                       "w":  12,
+                                       "h":  8,
+                                       "x":  12
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Circuit Breaker State",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "{{provider}} - {{state}}",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "arcspot_circuit_breaker_state",
+                                           "instant":  false,
+                                           "range":  true
+                                       }
+                                   ],
+                       "type":  "timeseries",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  13,
+                       "gridPos":  {
+                                       "y":  37,
+                                       "w":  6,
+                                       "h":  5,
+                                       "x":  0
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Queue Rejections",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "__auto",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "sum(arcspot_inference_queue_rejected_total)",
+                                           "instant":  true,
+                                           "range":  false
+                                       }
+                                   ],
+                       "type":  "stat",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  14,
+                       "gridPos":  {
+                                       "y":  37,
+                                       "w":  6,
+                                       "h":  5,
+                                       "x":  6
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Rate Limit Rejections",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "__auto",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "sum(arcspot_rate_limit_rejected_total)",
+                                           "instant":  true,
+                                           "range":  false
+                                       }
+                                   ],
+                       "type":  "stat",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "s",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  15,
+                       "gridPos":  {
+                                       "y":  37,
+                                       "w":  12,
+                                       "h":  8,
+                                       "x":  12
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Routing P95",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "__auto",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "histogram_quantile(0.95, sum by (le) (rate(arcspot_worker_routing_duration_seconds_bucket[5m])))",
+                                           "instant":  false,
+                                           "range":  true
+                                       }
+                                   ],
+                       "type":  "timeseries",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "short",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  16,
+                       "gridPos":  {
+                                       "y":  45,
+                                       "w":  12,
+                                       "h":  5,
+                                       "x":  0
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Gateway Scrape Health",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "__auto",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "up{job=\"arcspot-gateway\"}",
+                                           "instant":  true,
+                                           "range":  false
+                                       }
+                                   ],
+                       "type":  "stat",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   },
+                   {
+                       "fieldConfig":  {
+                                           "defaults":  {
+                                                            "unit":  "s",
+                                                            "decimals":  2
+                                                        },
+                                           "overrides":  [
+
+                                                         ]
+                                       },
+                       "id":  17,
+                       "gridPos":  {
+                                       "y":  45,
+                                       "w":  12,
+                                       "h":  8,
+                                       "x":  12
+                                   },
+                       "datasource":  {
+                                          "type":  "prometheus",
+                                          "uid":  "arcspot-prometheus"
+                                      },
+                       "title":  "Worker Health Check Latency",
+                       "targets":  [
+                                       {
+                                           "legendFormat":  "{{worker}}",
+                                           "format":  "time_series",
+                                           "editorMode":  "code",
+                                           "refId":  "A",
+                                           "expr":  "arcspot_worker_health_latency_seconds",
+                                           "instant":  false,
+                                           "range":  true
+                                       }
+                                   ],
+                       "type":  "timeseries",
+                       "options":  {
+                                       "legend":  {
+                                                      "placement":  "bottom",
+                                                      "displayMode":  "list"
+                                                  },
+                                       "tooltip":  {
+                                                       "sort":  "desc",
+                                                       "mode":  "multi"
+                                                   }
+                                   }
+                   }
+               ],
+    "tags":  [
+                 "ARCSPOT",
+                 "AI Infrastructure",
+                 "Prometheus",
+                 "Inference"
+             ],
+    "editable":  true,
+    "timezone":  "browser",
+    "graphTooltip":  2,
+    "refresh":  "5s",
+    "title":  "ARCSPOT AI Infrastructure",
+    "uid":  "arcspot-infra"
+}

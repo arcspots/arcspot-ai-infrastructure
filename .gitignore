@@ -1,0 +1,55 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local infrastructure binaries
+tools/
+
+# Runtime data
+data/
+observability/data/
+observability/grafana/data/
+
+# Logs
+logs/
+*.log
+monitoring/grafana/logs/
+observability/grafana/logs/
+
+# Generated benchmark results
+benchmark-results/
+benchmark_results*.csv
+
+# Temporary backups
+backups/
+*.bak
+*.bak_*
+*.before_*
+*.pre_*
+
+# Temporary patch files
+.circuit_breaker_patch.py
+.worker_*_patch.py
+.worker_*_integration.py
+
+# Local editor and OS files
+.DS_Store
+Thumbs.db
+# Historical reports and local backups
+reports/
+*.backup
+*.backup_*
+
+# Historical README backup
+README.before_sprint041_20261107_194047.md

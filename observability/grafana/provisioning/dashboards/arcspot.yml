@@ -1,0 +1,12 @@
+﻿apiVersion: 1
+
+providers:
+  - name: ARCSPOT
+    orgId: 1
+    folder: ARCSPOT Infrastructure
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: Z:/arcspot_ai_infrastructure/observability/grafana/dashboards
+      foldersFromFilesStructure: false
