@@ -471,7 +471,11 @@ def run_experiment(project, output, client, control, *, ports=(9931, 9932), gate
         save(output / 'attempt-deltas.json', changes)
         result['attempt_deltas'] = changes
         with (output / 'attempt-deltas.csv').open('w', newline='', encoding='utf-8') as stream:
-            writer = csv.DictWriter(stream, fieldnames=list(changes[0])); writer.writeheader(); writer.writerows(changes)
+            writer = csv.DictWriter(stream, fieldnames=[
+                'worker_id', 'total_attempts', 'successful_executions', 'failed_executions',
+            ])
+            writer.writeheader()
+            writer.writerows(changes)
         victim_id = f'llama-{victim}'
         survivor_ids = expected - {victim_id}
         by_id = {w['worker_id']: w for w in changes}

@@ -21,9 +21,17 @@ TOKEN = 'inflight-fixture-admin-token-' + 'a' * 40
 
 @contextmanager
 def native_fixture():
-    state = {'online': True, 'active': False, 'task': 0, 'epoch': 0, 'posts': 0}
+    state = {
+        'online': True,
+        'active': False,
+        'task': 0,
+        'epoch': 0,
+        'posts': 0,
+        'completion_allowed': threading.Event(),
+    }
     class Handler(BaseHTTPRequestHandler):
         protocol_version = 'HTTP/1.1'
+        disable_nagle_algorithm = True
         def log_message(self, *args): pass
         def reply(self, status, body):
             raw = json.dumps(body).encode()
@@ -47,14 +55,19 @@ def native_fixture():
             if not state['online']:
                 self.reply(503, {}); return
             state['active'] = True; state['task'] += 1; epoch = state['epoch']
-            deadline = time.monotonic() + .20
+            deadline = time.monotonic() + 15
             try:
-                while time.monotonic() < deadline:
+                while True:
                     if not state['online'] or state['epoch'] != epoch:
                         try:self.connection.shutdown(socket.SHUT_RDWR)
                         except OSError:pass
                         self.connection.close(); return
-                    time.sleep(.002)
+                    if state['completion_allowed'].is_set():
+                        break
+                    if time.monotonic() >= deadline:
+                        self.reply(504, {'error': 'Fixture completion was not released.'})
+                        return
+                    state['completion_allowed'].wait(.01)
                 self.reply(200, {'model': 'Qwen2.5-0.5B-Instruct',
                     'choices': [{'message': {'role': 'assistant', 'content': '1,2,3,4'}, 'finish_reason': 'length'}],
                     'usage': {'prompt_tokens': 56, 'completion_tokens': 16, 'total_tokens': 72}})
@@ -62,7 +75,9 @@ def native_fixture():
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler); server.daemon_threads = True
     thread = threading.Thread(target=server.serve_forever, kwargs={'poll_interval':.01}, daemon=True); thread.start()
     try:yield server.server_port, state
-    finally:server.shutdown(); server.server_close(); thread.join(timeout=2)
+    finally:
+        state['completion_allowed'].set()
+        server.shutdown(); server.server_close(); thread.join(timeout=2)
 
 
 class FixtureControl:
@@ -78,9 +93,14 @@ class FixtureControl:
                 if self.states[p]['online'] else None) for p in ports}}
     def stop_task(self, port, identity, slot):
         self.stops += 1
-        if self.refuse:return {'stopped':False, 'reason':'Task already finished.'}
+        if self.refuse:
+            self.states[port]['completion_allowed'].set()
+            return {'stopped':False, 'reason':'Task already finished.'}
         assert self.states[port]['active']
+        assert self.states[port]['task'] == slot['id_task']
         self.states[port]['online'] = False; self.states[port]['epoch'] += 1
+        for state in self.states.values():
+            state['completion_allowed'].set()
         return {'stopped':True, 'port':port, 'pid':identity['pid'], 'processing_rechecked':True,
                 'slot_id':slot['id'], 'task_id':slot['id_task']}
     def restore(self, port, before, project, output):
@@ -97,7 +117,7 @@ def lab(monkeypatch, tmp_path):
         ports = (a[0], b[0]); states = {a[0]:a[1], b[0]:b[1]}
         workers = [dict(worker_id=f'llama-{p}', provider='llama_cpp', max_concurrency=2,
             token_capacity=2048, provider_options=dict(base_url=f'http://127.0.0.1:{p}/v1', model='Qwen2.5-0.5B-Instruct'),
-            runtime_options=dict(health_interval_seconds=.05, health_timeout_seconds=.1, health_failure_threshold=2),
+            runtime_options=dict(health_interval_seconds=.05, health_timeout_seconds=2, health_failure_threshold=2),
             models=[dict(id='arcspot-chat',model_name='Qwen2.5-0.5B-Instruct',
                          capabilities=dict(streaming=True,max_context_tokens=2048,max_output_tokens=128))]) for p in ports]
         monkeypatch.setenv('ARCSPOT_WORKERS_JSON', json.dumps(workers))
@@ -119,10 +139,22 @@ def lab(monkeypatch, tmp_path):
             assert server.started
             control=FixtureControl(states,port)
             client=probe.GatewayClient(f'http://127.0.0.1:{port}',TOKEN)
+            expected = {f'llama-{p}' for p in ports}
+            deadline = time.monotonic() + 10
+            while time.monotonic() < deadline:
+                health = client.get('/workers/health')
+                if (probe.idle(health, expected)
+                        and all(worker['status'] == 'HEALTHY' for worker in health['workers'])):
+                    break
+                time.sleep(.01)
+            else:
+                pytest.fail('Fixture workers did not reach healthy idle state.')
             yield dict(project=tmp_path,output=tmp_path/'run',client=client,control=control,ports=ports,
-                       gateway_port=port,poll_interval=.005,monitor_timeout=1,restore_timeout=2,gateway_log=log)
+                       gateway_port=port,poll_interval=.005,monitor_timeout=5,restore_timeout=5,gateway_log=log)
         finally:
-            for s in states.values():s['online']=True
+            for s in states.values():
+                s['online']=True
+                s['completion_allowed'].set()
             server.should_exit=True;thread.join(timeout=5);listener.close()
             logger.removeHandler(handler);handler.close();logger.setLevel(old_level)
             assert not thread.is_alive()
@@ -144,12 +176,45 @@ def test_real_gateway_retries_after_active_native_connection_is_interrupted(lab)
 def test_finished_or_unobserved_task_is_not_a_failover_pass(lab, monkeypatch):
     original=lab['client'].slots
     def idle_slots(port):
+        lab['control'].states[port]['completion_allowed'].set()
         return [dict(s,is_processing=False) for s in original(port)]
     monkeypatch.setattr(lab['client'],'slots',idle_slots)
     result=probe.run_experiment(**lab)
     assert result['passed'] is False
     assert result['environment_restored'] is True
     assert lab['control'].stops==lab['control'].restores==0
+
+
+def test_active_task_waits_for_delayed_fault_verification(lab, monkeypatch):
+    original = lab['client'].get
+
+    def delayed_health(path):
+        if path == '/workers/health' and any(
+                state['active'] for state in lab['control'].states.values()):
+            time.sleep(.35)
+        return original(path)
+
+    monkeypatch.setattr(lab['client'], 'get', delayed_health)
+    result = probe.run_experiment(**lab)
+    assert result['passed'] is True, result
+    assert lab['control'].stops == lab['control'].restores == 1
+
+
+def test_rejected_request_preserves_empty_attempt_evidence(lab, monkeypatch):
+    monkeypatch.setattr(lab['client'], 'post_once', lambda payload: {
+        'http_status': 503,
+        'client_post_calls': 1,
+        'body': {'detail': 'No worker available.'},
+    })
+    result = probe.run_experiment(**lab)
+    assert result['passed'] is False
+    assert result['attempt_deltas'] == []
+    assert 'error' not in result, result
+    assert result['environment_restored'] is True
+    assert lab['control'].stops == lab['control'].restores == 0
+    assert (lab['output'] / 'attempt-deltas.csv').read_text().splitlines() == [
+        'worker_id,total_attempts,successful_executions,failed_executions'
+    ]
 
 
 def test_restore_failure_preserves_retry_evidence_but_fails_the_experiment(lab):
