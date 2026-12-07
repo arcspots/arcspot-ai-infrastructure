@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: ARCSPOT-Infrastructure
+    orgId: 1
+    folder: ''
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false
+    updateIntervalSeconds: 30
+    options:
+      path: "Z:/arcspot_ai_infrastructure/monitoring/grafana/provisioned"
+      foldersFromFilesStructure: false

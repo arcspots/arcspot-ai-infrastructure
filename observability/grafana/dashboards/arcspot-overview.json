@@ -249,7 +249,30 @@
                        "fieldConfig":  {
                                            "defaults":  {
                                                             "unit":  "short",
-                                                            "decimals":  2
+                                                            "decimals":  2,
+                                                            "mappings":  [
+                                                                             {
+                                                                                 "options":  {
+                                                                                                 "-1":  {
+                                                                                                            "text":  "Unknown",
+                                                                                                            "color":  "blue"
+                                                                                                        },
+                                                                                                 "1":  {
+                                                                                                           "text":  "Healthy",
+                                                                                                           "color":  "green"
+                                                                                                       },
+                                                                                                 "0":  {
+                                                                                                           "text":  "Unhealthy",
+                                                                                                           "color":  "red"
+                                                                                                       },
+                                                                                                 "0.5":  {
+                                                                                                             "text":  "Degraded",
+                                                                                                             "color":  "orange"
+                                                                                                         }
+                                                                                             },
+                                                                                 "type":  "value"
+                                                                             }
+                                                                         ]
                                                         },
                                            "overrides":  [
 
@@ -404,11 +427,11 @@
                        "title":  "Available Worker Capacity",
                        "targets":  [
                                        {
-                                           "legendFormat":  "__auto",
+                                           "legendFormat":  "{{worker}}",
                                            "format":  "time_series",
                                            "editorMode":  "code",
                                            "refId":  "A",
-                                           "expr":  "sum(arcspot_worker_available_capacity)",
+                                           "expr":  "arcspot_worker_available_capacity",
                                            "instant":  true,
                                            "range":  false
                                        }
@@ -519,7 +542,22 @@
                        "fieldConfig":  {
                                            "defaults":  {
                                                             "unit":  "short",
-                                                            "decimals":  2
+                                                            "decimals":  2,
+                                                            "mappings":  [
+                                                                             {
+                                                                                 "options":  {
+                                                                                                 "1":  {
+                                                                                                           "text":  "Active",
+                                                                                                           "color":  "blue"
+                                                                                                       },
+                                                                                                 "0":  {
+                                                                                                           "text":  "Inactive",
+                                                                                                           "color":  "gray"
+                                                                                                       }
+                                                                                             },
+                                                                                 "type":  "value"
+                                                                             }
+                                                                         ]
                                                         },
                                            "overrides":  [
 
@@ -581,14 +619,14 @@
                                           "type":  "prometheus",
                                           "uid":  "arcspot-prometheus"
                                       },
-                       "title":  "Queue Rejections",
+                       "title":  "Queue Rejections (5m)",
                        "targets":  [
                                        {
                                            "legendFormat":  "__auto",
                                            "format":  "time_series",
                                            "editorMode":  "code",
                                            "refId":  "A",
-                                           "expr":  "sum(arcspot_inference_queue_rejected_total)",
+                                           "expr":  "sum(increase(arcspot_inference_queue_rejected_total[5m]))",
                                            "instant":  true,
                                            "range":  false
                                        }

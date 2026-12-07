@@ -10,7 +10,7 @@ from .process_registry import ProcessRegistry
 
 
 class ResourceMonitor:
-    """Coordena coleta assíncrona de recursos do sistema e de processos."""
+    """Coordinates asynchronous system and process resource collection."""
 
     def __init__(
         self,
@@ -58,10 +58,13 @@ class ResourceMonitor:
         task = self._task
 
         try:
-            await task
+            await asyncio.shield(task)
         finally:
-            self._task = None
-            self._stopped_at = time.perf_counter()
+            # Preserve the task reference when the caller is cancelled.
+            # A later stop() call can then await the same sampling task.
+            if task.done() and self._task is task:
+                self._task = None
+                self._stopped_at = time.perf_counter()
 
         return self.snapshot()
 
@@ -107,7 +110,7 @@ class ResourceMonitor:
         }
 
     def latest_sample(self) -> dict[str, Any] | None:
-        """Retorna uma cópia da amostra mais recente."""
+        """Returns a copy of the latest sample."""
         if not self._samples:
             return None
 
@@ -131,7 +134,7 @@ class ResourceMonitor:
             ]
             system_aggregated[metric] = self._statistics(values)
 
-        # Consolida falhas individuais das metricas do sistema.
+        # Aggregate individual system metric collection failures.
         system_error_counts: dict[str, int] = {}
 
         for sample in self._samples:
@@ -184,7 +187,7 @@ class ResourceMonitor:
 
         benchmark_metrics = process_results["benchmark_client"]["metrics"]
 
-        # Mant?m o contrato legado enquanto exp?e a estrutura v2.
+        # Preserve the legacy contract while exposing the v2 structure.
         legacy_metrics = {
             "system_cpu_percent": system_aggregated["cpu_percent"],
             "process_cpu_percent": benchmark_metrics["cpu_percent"],

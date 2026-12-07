@@ -11,25 +11,25 @@ from prometheus_client import Counter, Gauge, Histogram
 
 INFERENCE_EXECUTIONS = Counter(
     "arcspot_worker_inference_executions_total",
-    "Execuções de inferência por worker e resultado",
+    "Inference executions by worker and outcome",
     ["worker", "provider", "outcome"],
 )
 
 INFERENCE_LATENCY = Histogram(
     "arcspot_worker_inference_latency_seconds",
-    "Latência observada das execuções de inferência por worker",
+    "Observed inference execution latency per worker",
     ["worker", "provider", "outcome"],
 )
 
 INFERENCE_LATENCY_EWMA = Gauge(
     "arcspot_worker_inference_latency_ewma_seconds",
-    "EWMA da latência de inferências bem-sucedidas por worker",
+    "EWMA latency of successful inference executions per worker",
     ["worker", "provider"],
 )
 
 INFERENCE_CONSECUTIVE_FAILURES = Gauge(
     "arcspot_worker_inference_consecutive_failures",
-    "Falhas consecutivas de inferência por worker",
+    "Consecutive inference failures per worker",
     ["worker", "provider"],
 )
 
@@ -61,7 +61,7 @@ class _WorkerPerformanceState:
 
 
 class WorkerPerformanceTracker:
-    """Coleta métricas de execução sem interferir no roteamento."""
+    """Collects execution metrics without interfering with routing."""
 
     def __init__(
         self,
@@ -124,10 +124,14 @@ class WorkerPerformanceTracker:
         self,
         worker_id: str,
         provider: str,
-        latency_seconds: float,
+        latency_seconds: float | None,
     ) -> WorkerPerformanceSnapshot:
         self._validate_identity(worker_id, provider)
-        latency = self._validate_latency(latency_seconds)
+        latency = (
+            self._validate_latency(latency_seconds)
+            if latency_seconds is not None
+            else None
+        )
 
         with self._lock:
             state = self._get_or_create_state(worker_id, provider)
@@ -136,28 +140,39 @@ class WorkerPerformanceTracker:
             state.successful_executions += 1
             state.consecutive_failures = 0
             state.last_attempt_latency_seconds = latency
-            state.last_success_latency_seconds = latency
+
             state.last_success_at = self._clock()
 
-            if state.ewma_latency_seconds is None:
-                state.ewma_latency_seconds = latency
-            else:
-                state.ewma_latency_seconds = (
-                    self.alpha * latency
-                    + (1 - self.alpha) * state.ewma_latency_seconds
-                )
+            if latency is not None:
+                state.last_success_latency_seconds = latency
+
+                if state.ewma_latency_seconds is None:
+                    state.ewma_latency_seconds = latency
+                else:
+                    state.ewma_latency_seconds = (
+                        self.alpha * latency
+                        + (1 - self.alpha) * state.ewma_latency_seconds
+                    )
 
             INFERENCE_EXECUTIONS.labels(
                 worker_id, provider, "success"
             ).inc()
 
-            INFERENCE_LATENCY.labels(
-                worker_id, provider, "success"
-            ).observe(latency)
+            if latency is not None:
+                INFERENCE_LATENCY.labels(
+                    worker_id, provider, "success"
+                ).observe(latency)
 
-            INFERENCE_LATENCY_EWMA.labels(
-                worker_id, provider
-            ).set(state.ewma_latency_seconds)
+                ewma_latency = state.ewma_latency_seconds
+
+                if ewma_latency is None:
+                    raise RuntimeError(
+                        "EWMA deveria estar definida apos uma latencia valida"
+                    )
+
+                INFERENCE_LATENCY_EWMA.labels(
+                    worker_id, provider
+                ).set(ewma_latency)
 
             INFERENCE_CONSECUTIVE_FAILURES.labels(
                 worker_id, provider
@@ -169,10 +184,14 @@ class WorkerPerformanceTracker:
         self,
         worker_id: str,
         provider: str,
-        latency_seconds: float,
+        latency_seconds: float | None,
     ) -> WorkerPerformanceSnapshot:
         self._validate_identity(worker_id, provider)
-        latency = self._validate_latency(latency_seconds)
+        latency = (
+            self._validate_latency(latency_seconds)
+            if latency_seconds is not None
+            else None
+        )
 
         with self._lock:
             state = self._get_or_create_state(worker_id, provider)
@@ -186,9 +205,10 @@ class WorkerPerformanceTracker:
                 worker_id, provider, "failure"
             ).inc()
 
-            INFERENCE_LATENCY.labels(
-                worker_id, provider, "failure"
-            ).observe(latency)
+            if latency is not None:
+                INFERENCE_LATENCY.labels(
+                    worker_id, provider, "failure"
+                ).observe(latency)
 
             INFERENCE_CONSECUTIVE_FAILURES.labels(
                 worker_id, provider
@@ -216,12 +236,12 @@ class WorkerPerformanceTracker:
         )
 
     def remove_worker(self, worker_id: str, provider: str) -> bool:
-        """Remove metricas e historico de um worker/provider."""
+        """Removes metrics and history for a worker/provider pair."""
         self._validate_identity(worker_id, provider)
         key = (worker_id, provider)
 
         with self._lock:
-            removed = self._states.pop(key, None) is not None
+            removed = key in self._states
 
             INFERENCE_EXECUTIONS.remove(worker_id, provider, "success")
             INFERENCE_EXECUTIONS.remove(worker_id, provider, "failure")
@@ -230,6 +250,7 @@ class WorkerPerformanceTracker:
             INFERENCE_LATENCY_EWMA.remove(worker_id, provider)
             INFERENCE_CONSECUTIVE_FAILURES.remove(worker_id, provider)
 
+            self._states.pop(key, None)
             return removed
 
     def get_snapshot(

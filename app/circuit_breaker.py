@@ -1,4 +1,5 @@
 ﻿import asyncio
+import math
 import time
 from dataclasses import dataclass, field
 from enum import Enum
@@ -29,6 +30,14 @@ CIRCUIT_REJECTIONS = Counter(
     "Requests rejected because the circuit is open or probing",
     ["provider"],
 )
+
+
+def _safe_metric_update(operation) -> None:
+    """Keep observability failures isolated from circuit operations."""
+    try:
+        operation()
+    except Exception:
+        pass
 
 
 class CircuitOpenError(Exception):
@@ -78,11 +87,11 @@ class CircuitBreakerPermit:
         await self._complete("failure")
 
     async def abandon(self) -> None:
-        """Libera uma tentativa cancelada sem contabilizar falha."""
+        """Releases a cancelled attempt without counting a failure."""
         await self._complete("abandon")
 
 class CircuitBreaker:
-    """Circuit breaker assíncrono com sondagem única em HALF_OPEN."""
+    """Asynchronous circuit breaker with a single HALF_OPEN probe."""
 
     def __init__(
         self,
@@ -93,11 +102,33 @@ class CircuitBreaker:
         if not provider.strip():
             raise ValueError("provider must not be empty")
 
-        if failure_threshold < 1:
-            raise ValueError("failure_threshold must be at least 1")
+        if (
+            isinstance(failure_threshold, bool)
+            or not isinstance(failure_threshold, int)
+            or failure_threshold < 1
+        ):
+            raise ValueError("failure_threshold must be a positive integer")
 
-        if recovery_timeout_seconds <= 0:
-            raise ValueError("recovery_timeout_seconds must be positive")
+        if (
+            isinstance(recovery_timeout_seconds, bool)
+            or not isinstance(recovery_timeout_seconds, (int, float))
+        ):
+            raise ValueError(
+                "recovery_timeout_seconds must be finite and positive"
+            )
+
+        try:
+            valid_recovery_timeout = (
+                math.isfinite(recovery_timeout_seconds)
+                and recovery_timeout_seconds > 0
+            )
+        except (OverflowError, TypeError):
+            valid_recovery_timeout = False
+
+        if not valid_recovery_timeout:
+            raise ValueError(
+                "recovery_timeout_seconds must be finite and positive"
+            )
 
         self.provider = provider
         self.failure_threshold = failure_threshold
@@ -114,10 +145,12 @@ class CircuitBreaker:
 
     def _publish_state(self) -> None:
         for state in CircuitState:
-            CIRCUIT_STATE.labels(
-                provider=self.provider,
-                state=state.value,
-            ).set(1 if state == self.state else 0)
+            _safe_metric_update(
+                lambda state=state: CIRCUIT_STATE.labels(
+                    provider=self.provider,
+                    state=state.value,
+                ).set(1 if state == self.state else 0)
+            )
 
     def _transition(self, new_state: CircuitState) -> None:
         old_state = self.state
@@ -138,11 +171,13 @@ class CircuitBreaker:
             self._probe_in_flight = False
             self.failure_count = 0
 
-        CIRCUIT_TRANSITIONS.labels(
-            provider=self.provider,
-            from_state=old_state.value,
-            to_state=new_state.value,
-        ).inc()
+        _safe_metric_update(
+            lambda: CIRCUIT_TRANSITIONS.labels(
+                provider=self.provider,
+                from_state=old_state.value,
+                to_state=new_state.value,
+            ).inc()
+        )
 
         self._publish_state()
 
@@ -159,18 +194,22 @@ class CircuitBreaker:
                 remaining = self.recovery_timeout_seconds - elapsed
 
                 if remaining > 0:
-                    CIRCUIT_REJECTIONS.labels(
-                        provider=self.provider
-                    ).inc()
+                    _safe_metric_update(
+                        lambda: CIRCUIT_REJECTIONS.labels(
+                            provider=self.provider
+                        ).inc()
+                    )
                     raise CircuitOpenError(remaining, self.state)
 
                 self._transition(CircuitState.HALF_OPEN)
 
             if self.state == CircuitState.HALF_OPEN:
                 if self._probe_in_flight:
-                    CIRCUIT_REJECTIONS.labels(
-                        provider=self.provider
-                    ).inc()
+                    _safe_metric_update(
+                        lambda: CIRCUIT_REJECTIONS.labels(
+                            provider=self.provider
+                        ).inc()
+                    )
                     raise CircuitOpenError(0.0, self.state)
 
                 self._probe_in_flight = True
@@ -229,7 +268,7 @@ class CircuitBreaker:
             if permit._generation != self._generation:
                 return
 
-            # Uma sonda cancelada não deve deixar HALF_OPEN bloqueado.
-            # Reiniciamos o período de recuperação sem contar falha.
+            # A cancelled probe must not leave HALF_OPEN blocked.
+            # Restart the recovery period without counting a failure.
             if self.state == CircuitState.HALF_OPEN and permit._is_probe:
                 self._transition(CircuitState.OPEN)

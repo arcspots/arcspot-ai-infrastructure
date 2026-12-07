@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 
-# Configurações que precisam ser iguais para uma comparação justa.
+# Configuration fields that must match for a fair comparison.
 COMPARISON_FIELDS = [
     "engine",
     "model",
@@ -19,35 +19,37 @@ COMPARISON_FIELDS = [
     "streaming",
     "hardware_label",
     "prompt",
+    "load_mode",
+    "target_rps",
 ]
 
 METRICS = {
-    "requests_per_second": "Requisições/s",
+    "requests_per_second": "Requests/s",
     "completion_tokens_per_second": "Tokens/s",
-    "latency_p50": "Latência P50",
-    "latency_p95": "Latência P95",
+    "latency_p50": "Latency P50",
+    "latency_p95": "Latency P95",
     "ttft_p50": "TTFT P50",
     "ttft_p95": "TTFT P95",
-    "error_rate": "Taxa de erros",
+    "error_rate": "Error rate",
 }
 
 
 
 def parse_timestamp(value: str | None) -> datetime:
-    """Converte timestamp ISO-8601 para datetime com timezone."""
+    """Converts an ISO-8601 timestamp into a timezone-aware datetime."""
     if not value:
         return datetime.min.replace(tzinfo=timezone.utc)
 
     if not isinstance(value, str):
-        raise ValueError("timestamp_utc precisa ser uma string.")
+        raise ValueError("timestamp_utc must be a string.")
 
     try:
         parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError as exc:
-        raise ValueError(f"Timestamp inv?lido: {value!r}") from exc
+        raise ValueError(f"Invalid timestamp: {value!r}") from exc
 
     if parsed.tzinfo is None:
-        raise ValueError("timestamp_utc precisa informar timezone.")
+        raise ValueError("timestamp_utc must include a timezone.")
 
     return parsed.astimezone(timezone.utc)
 
@@ -55,26 +57,49 @@ def _is_finite_number(value: Any, *, allow_none: bool = False) -> bool:
     if value is None:
         return allow_none
 
-    return (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-    )
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+
+    try:
+        return math.isfinite(value)
+    except (OverflowError, TypeError):
+        return False
 
 
 def load_report(path: Path) -> dict[str, Any]:
-    """Carrega e valida a estrutura b?sica de um benchmark."""
+    """Loads and validates the basic benchmark structure."""
     with path.open("r", encoding="utf-8") as file:
         report = json.load(file)
 
     if not isinstance(report, dict):
-        raise ValueError("A raiz do relat?rio precisa ser um objeto JSON.")
+        raise ValueError("The report root must be a JSON object.")
 
     config = report.get("configuration")
     summary = report.get("summary")
 
     if not isinstance(config, dict) or not isinstance(summary, dict):
-        raise ValueError("Relat?rio sem configuration ou summary v?lidos.")
+        raise ValueError("Report has no valid configuration or summary.")
+
+    # Compatibility with reports created before open-loop support.
+    config.setdefault("load_mode", "closed")
+    config.setdefault("target_rps", None)
+
+    load_mode = config.get("load_mode")
+    target_rps = config.get("target_rps")
+
+    if load_mode not in ("closed", "open"):
+        raise ValueError("load_mode must be 'closed' or 'open'.")
+
+    if load_mode == "closed" and target_rps is not None:
+        raise ValueError(
+            "target_rps must be None in closed mode."
+        )
+
+    if load_mode == "open":
+        if not _is_finite_number(target_rps) or target_rps <= 0:
+            raise ValueError(
+                "target_rps must be a positive finite number in open mode."
+            )
 
     concurrency = config.get("concurrency")
     requests = config.get("requests")
@@ -84,18 +109,18 @@ def load_report(path: Path) -> dict[str, Any]:
         or isinstance(concurrency, bool)
         or concurrency <= 0
     ):
-        raise ValueError("concurrency precisa ser um inteiro positivo.")
+        raise ValueError("concurrency must be a positive integer.")
 
     if (
         not isinstance(requests, int)
         or isinstance(requests, bool)
         or requests <= 0
     ):
-        raise ValueError("requests precisa ser um inteiro positivo.")
+        raise ValueError("requests must be a positive integer.")
 
     for field in COMPARISON_FIELDS:
         if field not in config:
-            raise ValueError(f"Configura??o obrigat?ria ausente: {field}.")
+            raise ValueError(f"Missing required configuration: {field}.")
 
     parse_timestamp(report.get("timestamp_utc"))
 
@@ -113,10 +138,10 @@ def load_report(path: Path) -> dict[str, Any]:
             or isinstance(value, bool)
             or value < 0
         ):
-            raise ValueError(f"{field} precisa ser um inteiro n?o negativo.")
+            raise ValueError(f"{field} must be a non-negative integer.")
 
     if total != requests or successful + failed != total:
-        raise ValueError("Contagem de requisi??es inconsistente.")
+        raise ValueError("Inconsistent request counts.")
 
     for field in ("success_rate", "error_rate"):
         value = summary.get(field)
@@ -124,7 +149,7 @@ def load_report(path: Path) -> dict[str, Any]:
             not _is_finite_number(value)
             or not 0 <= value <= 1
         ):
-            raise ValueError(f"{field} precisa ser um n?mero entre 0 e 1.")
+            raise ValueError(f"{field} must be a number between 0 and 1.")
 
     expected_success_rate = successful / total
     expected_error_rate = failed / total
@@ -132,12 +157,12 @@ def load_report(path: Path) -> dict[str, Any]:
     if not math.isclose(
         summary["success_rate"], expected_success_rate, abs_tol=1e-6
     ):
-        raise ValueError("success_rate n?o corresponde ?s contagens.")
+        raise ValueError("success_rate does not match the counts.")
 
     if not math.isclose(
         summary["error_rate"], expected_error_rate, abs_tol=1e-6
     ):
-        raise ValueError("error_rate n?o corresponde ?s contagens.")
+        raise ValueError("error_rate does not match the counts.")
 
     for field in (
         "batch_duration_seconds",
@@ -147,36 +172,36 @@ def load_report(path: Path) -> dict[str, Any]:
     ):
         value = summary.get(field)
         if not _is_finite_number(value, allow_none=(field == "completion_tokens_per_second")):
-            raise ValueError(f"M?trica inv?lida: {field}.")
+            raise ValueError(f"Invalid metric: {field}.")
 
         if value is not None and value < 0:
-            raise ValueError(f"M?trica n?o pode ser negativa: {field}.")
+            raise ValueError(f"Metric cannot be negative: {field}.")
 
     if summary["batch_duration_seconds"] <= 0:
-        raise ValueError("batch_duration_seconds precisa ser positivo.")
+        raise ValueError("batch_duration_seconds must be positive.")
 
     if not 0 <= summary["token_usage_coverage"] <= 1:
-        raise ValueError("token_usage_coverage precisa estar entre 0 e 1.")
+        raise ValueError("token_usage_coverage must be between 0 and 1.")
 
     for group_name in ("latency_seconds", "ttft_seconds"):
         group = summary.get(group_name)
         if not isinstance(group, dict):
-            raise ValueError(f"{group_name} precisa ser um objeto.")
+            raise ValueError(f"{group_name} must be an object.")
 
         for percentile in ("p50", "p95"):
             value = group.get(percentile)
             if not _is_finite_number(value, allow_none=True):
                 raise ValueError(
-                    f"M?trica inv?lida: {group_name}.{percentile}."
+                    f"Invalid metric: {group_name}.{percentile}."
                 )
             if value is not None and value < 0:
                 raise ValueError(
-                    f"M?trica negativa: {group_name}.{percentile}."
+                    f"Negative metric: {group_name}.{percentile}."
                 )
 
     return report
 def select_latest_reports(files: list[Path]) -> list[dict[str, Any]]:
-    """Seleciona somente o relatório mais recente de cada concorrência."""
+    """Selects only the latest report for each concurrency level."""
     latest_by_concurrency = {}
 
     for path in files:
@@ -186,7 +211,7 @@ def select_latest_reports(files: list[Path]) -> list[dict[str, Any]]:
             concurrency = config.get("concurrency")
 
             if concurrency is None:
-                print(f"Ignorado: concorrência ausente em {path}")
+                print(f"Skipped: missing concurrency in {path}")
                 continue
 
             timestamp = parse_timestamp(report.get("timestamp_utc"))
@@ -203,7 +228,7 @@ def select_latest_reports(files: list[Path]) -> list[dict[str, Any]]:
                 latest_by_concurrency[concurrency] = candidate
 
         except (OSError, json.JSONDecodeError, ValueError) as error:
-            print(f"Relatório ignorado: {path} — {error}")
+            print(f"Report skipped: {path} — {error}")
 
     return [
         latest_by_concurrency[key]
@@ -214,9 +239,9 @@ def select_latest_reports(files: list[Path]) -> list[dict[str, Any]]:
 def validate_comparability(
     selected: list[dict[str, Any]],
 ) -> list[str]:
-    """Verifica se os experimentos possuem configurações compatíveis."""
+    """Checks whether experiments have compatible configurations."""
     if not selected:
-        return ["Nenhum experimento disponível."]
+        return ["No experiments available."]
 
     baseline = selected[0]["report"]["configuration"]
     errors = []
@@ -231,7 +256,7 @@ def validate_comparability(
 
         if differences:
             errors.append(
-                f"C{config.get('concurrency')}: diferenças em "
+                f"C{config.get('concurrency')}: differences in "
                 + ", ".join(differences)
             )
 
@@ -239,7 +264,7 @@ def validate_comparability(
 
 
 def extract_resource_metrics(report: dict[str, Any]) -> dict[str, Any] | None:
-    """Preserva as estat?sticas do ResourceMonitor, quando dispon?veis."""
+    """Preserves ResourceMonitor statistics when available."""
     resources = report.get("resource_metrics")
 
     if not isinstance(resources, dict):
@@ -296,7 +321,7 @@ def extract_resource_metrics(report: dict[str, Any]) -> dict[str, Any] | None:
 
 
 def extract_metrics(item: dict[str, Any]) -> dict[str, Any]:
-    """Extrai m?tricas de desempenho e recursos de um experimento."""
+    """Extracts performance and resource metrics from an experiment."""
     report = item["report"]
     config = report["configuration"]
     summary = report["summary"]
@@ -337,7 +362,7 @@ def percentage_change(
     current: float | None,
     baseline: float | None,
 ) -> float | None:
-    """Calcula a variação percentual em relação ao cenário-base."""
+    """Calculates percentage change relative to the baseline scenario."""
     if current is None or baseline is None or baseline == 0:
         return None
 
@@ -348,15 +373,15 @@ def percentage_change(
 
 
 def build_comparison(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Compara desempenho e recursos, usando C1 como refer?ncia."""
+    """Compares performance and resources using C1 as the baseline."""
     if not rows:
-        raise ValueError("N?o h? experimentos para comparar.")
+        raise ValueError("No experiments to compare.")
 
     rows.sort(key=lambda row: row["concurrency"])
 
     concurrencies = [row["concurrency"] for row in rows]
     if len(concurrencies) != len(set(concurrencies)):
-        raise ValueError("Existem concorr?ncias duplicadas na compara??o.")
+        raise ValueError("Duplicate concurrency levels in comparison.")
 
     baseline = next(
         (row for row in rows if row["concurrency"] == 1),
@@ -431,7 +456,7 @@ def build_comparison(rows: list[dict[str, Any]]) -> dict[str, Any]:
             best_token_throughput["concurrency"]
             if best_token_throughput else None
         ),
-        # Compatibilidade: throughput gen?rico passa a significar requisi??es/s.
+        # Compatibility: generic throughput now means requests per second.
         "best_throughput_concurrency": (
             best_request_throughput["concurrency"]
             if best_request_throughput else None
@@ -455,19 +480,19 @@ def format_percent(value: Any) -> str:
 
 
 def print_comparison(result: dict[str, Any]) -> None:
-    """Exibe desempenho e disponibilidade de m?tricas de recursos."""
+    """Displays performance and resource metric availability."""
     print("\\nARCSPOT AI INFRASTRUCTURE")
     print("BENCHMARK COMPARISON")
     print("=" * 100)
 
     print(
-        f"{'Cen?rio':<10}"
+        f"{'Scenario':<10}"
         f"{'Req/s':>10}"
         f"{'Tokens/s':>12}"
         f"{'P50 (s)':>12}"
         f"{'P95 (s)':>12}"
         f"{'TTFT P50':>12}"
-        f"{'Erros':>10}"
+        f"{'Errors':>10}"
     )
 
     print("-" * 100)
@@ -485,14 +510,14 @@ def print_comparison(result: dict[str, Any]) -> None:
 
     print("-" * 100)
     print(
-        "Melhor throughput de requisi??es: "
+        "Highest request throughput: "
         f"C{result['best_request_throughput_concurrency']}"
     )
     token_concurrency = result["best_token_throughput_concurrency"]
     token_label = f"C{token_concurrency}" if token_concurrency is not None else "N/A"
-    print("Melhor throughput de tokens: " + token_label)
+    print("Highest token throughput: " + token_label)
     print(
-        "Menor lat?ncia P95: "
+        "Lowest P95 latency: "
         f"C{result['best_latency_concurrency']}"
     )
 
@@ -502,7 +527,7 @@ def print_comparison(result: dict[str, Any]) -> None:
     for row in result["experiments"]:
         resources = row.get("resource_metrics")
         if not resources:
-            print(f"C{row['concurrency']}: m?tricas de recursos ausentes")
+            print(f"C{row['concurrency']}: resource metrics missing")
             continue
 
         print(
@@ -518,14 +543,14 @@ def print_comparison(result: dict[str, Any]) -> None:
 
             print(
                 f"  {label}: "
-                f"CPU m?dio={format_value(cpu.get('mean'))}%, "
-                f"RSS m?dio={format_value(rss.get('mean'))} bytes"
+                f"Mean CPU={format_value(cpu.get('mean'))}%, "
+                f"Mean RSS={format_value(rss.get('mean'))} bytes"
             )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Compara benchmarks do ARCSPOT."
+        description="Compare ARCSPOT benchmarks."
     )
 
     parser.add_argument(
@@ -543,14 +568,14 @@ def main() -> None:
     files = list(Path(".").glob(args.pattern))
 
     if not files:
-        raise SystemExit("Nenhum relatório encontrado.")
+        raise SystemExit("No report found.")
 
     selected = select_latest_reports(files)
 
     if not selected:
-        raise SystemExit("Nenhum relatório válido encontrado.")
+        raise SystemExit("No valid report found.")
 
-    print("\nRelatórios selecionados:")
+    print("\nSelected reports:")
 
     for item in selected:
         concurrency = item["report"]["configuration"]["concurrency"]
@@ -559,14 +584,14 @@ def main() -> None:
     errors = validate_comparability(selected)
 
     if errors:
-        print("\nCOMPARAÇÃO INTERROMPIDA")
-        print("Os experimentos possuem configurações incompatíveis:")
+        print("\nCOMPARISON STOPPED")
+        print("Experiments have incompatible configurations:")
 
         for error in errors:
             print(f"- {error}")
 
         raise SystemExit(
-            "\nCorrija as configurações antes de comparar."
+            "\nCorrect the configurations before comparing."
         )
 
     rows = [extract_metrics(item) for item in selected]
@@ -589,7 +614,7 @@ def main() -> None:
     with output_path.open("w", encoding="utf-8") as file:
         json.dump(result, file, indent=2, ensure_ascii=False)
 
-    print(f"\nRelatório consolidado salvo em: {output_path}")
+    print(f"\nConsolidated report saved to: {output_path}")
 
 
 if __name__ == "__main__":

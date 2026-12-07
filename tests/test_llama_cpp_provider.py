@@ -1,4 +1,4 @@
-﻿import json
+import json
 
 import httpx
 import pytest
@@ -128,6 +128,87 @@ async def test_generate_with_metadata_streams_content_usage_and_finish_reason():
                 "total_tokens": 12,
             }},
         ]
+    finally:
+        await client.aclose()
+
+
+@pytest.mark.asyncio
+async def test_generate_with_metadata_emits_native_generation_duration():
+    body = sse(
+        {
+            "choices": [
+                {"delta": {"content": "Hello"}, "finish_reason": None}
+            ]
+        },
+        {
+            "choices": [],
+            "timings": {"predicted_ms": 400},
+        },
+    )
+
+    provider, client = make_provider(
+        lambda request: httpx.Response(
+            200,
+            text=body,
+            headers={"content-type": "text/event-stream"},
+        )
+    )
+
+    try:
+        events = [
+            event async for event in provider.generate_with_metadata(make_request())
+        ]
+
+        assert events == [
+            {"content": "Hello"},
+            {"generation_duration_seconds": 0.4},
+        ]
+    finally:
+        await client.aclose()
+
+
+@pytest.mark.parametrize(
+    "predicted_ms",
+    [
+        0,
+        -1,
+        True,
+        float("nan"),
+        float("inf"),
+        "400",
+        None,
+    ],
+)
+@pytest.mark.asyncio
+async def test_generate_with_metadata_ignores_invalid_native_generation_duration(
+    predicted_ms,
+):
+    body = sse(
+        {
+            "choices": [
+                {"delta": {"content": "Hello"}, "finish_reason": None}
+            ]
+        },
+        {
+            "choices": [],
+            "timings": {"predicted_ms": predicted_ms},
+        },
+    )
+
+    provider, client = make_provider(
+        lambda request: httpx.Response(
+            200,
+            text=body,
+            headers={"content-type": "text/event-stream"},
+        )
+    )
+
+    try:
+        events = [
+            event async for event in provider.generate_with_metadata(make_request())
+        ]
+
+        assert events == [{"content": "Hello"}]
     finally:
         await client.aclose()
 
@@ -371,6 +452,47 @@ async def test_complete_without_positive_prediction_timing_returns_none():
         await client.aclose()
 
 
+
+@pytest.mark.parametrize(
+    "timings",
+    [
+        {"predicted_ms": 0},
+        {"predicted_ms": -1},
+        {"predicted_ms": True},
+        {"predicted_ms": float("nan")},
+        {"predicted_ms": float("inf")},
+        {"predicted_ms": "400"},
+        {"predicted_ms": None},
+        "invalid",
+        [],
+        400,
+        True,
+    ],
+)
+@pytest.mark.asyncio
+async def test_complete_ignores_invalid_native_generation_timing(timings):
+    response_data = {
+        "choices": [{"message": {"content": "Done"}}],
+        "timings": timings,
+    }
+
+    provider, client = make_provider(
+        lambda request: httpx.Response(
+            200,
+            text=json.dumps(response_data),
+            headers={"content-type": "application/json"},
+        )
+    )
+
+    try:
+        result = await provider.complete(make_request())
+
+        assert result["content"] == "Done"
+        assert result["generation_duration_seconds"] is None
+    finally:
+        await client.aclose()
+
+
 @pytest.mark.asyncio
 async def test_complete_http_error_includes_status_and_body():
     provider, client = make_provider(
@@ -528,3 +650,44 @@ async def test_stream_propagates_read_timeout_after_partial_content():
         assert events == [{"content": "partial"}]
     finally:
         await client.aclose()
+
+
+
+@pytest.mark.asyncio
+async def test_stream_rejects_incomplete_sse_response():
+    import httpx
+
+    from app.providers.llama_cpp import LlamaCppProvider
+    from app.schemas import ChatCompletionRequest
+
+    def handler(request):
+        return httpx.Response(
+            200,
+            headers={"Content-Type": "text/event-stream"},
+            content=(
+                'data: {"choices":[{"delta":{"content":"partial"},'
+                '"finish_reason":null}]}\n\n'
+            ).encode("utf-8"),
+        )
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler)
+    ) as client:
+        provider = LlamaCppProvider(client=client)
+
+        request = ChatCompletionRequest(
+            model="arcspot-chat",
+            messages=[
+                {"role": "user", "content": "Test incomplete stream"}
+            ],
+            stream=True,
+            max_tokens=8,
+        )
+
+        events = []
+
+        with pytest.raises(RuntimeError, match="(?i)incomplete|completion|ended"):
+            async for event in provider.generate_with_metadata(request):
+                events.append(event)
+
+        assert events == [{"content": "partial"}]

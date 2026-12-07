@@ -180,7 +180,7 @@ def test_expired_workers_are_detected_without_automatic_removal():
         ]
         assert all(item["expired"] for item in expired)
 
-        # Descoberta não remove nem fecha workers por conta própria.
+        # Discovery does not remove or close workers on its own.
         registrations = await discovery.list_registrations()
         assert len(registrations) == 2
 
@@ -269,10 +269,12 @@ def test_invalid_registration_fields_are_rejected():
         float("nan"),
         float("inf"),
         float("-inf"),
+        10**10000,
         True,
         0,
         -1,
     ],
+    ids=["nan", "positive-inf", "negative-inf", "oversized-int", "boolean", "zero", "negative"],
 )
 def test_invalid_lease_ttl_values_are_rejected(ttl):
     async def scenario():
@@ -296,10 +298,12 @@ def test_invalid_lease_ttl_values_are_rejected(ttl):
         float("nan"),
         float("inf"),
         float("-inf"),
+        10**10000,
         True,
         0,
         -1,
     ],
+    ids=["nan", "positive-inf", "negative-inf", "oversized-int", "boolean", "zero", "negative"],
 )
 def test_invalid_default_lease_ttl_values_are_rejected(ttl):
     with pytest.raises(ValueError):
@@ -429,5 +433,141 @@ def test_heartbeat_rejects_invalid_worker_id(worker_id):
 
         with pytest.raises(ValueError):
             await discovery.heartbeat(worker_id, "generation")
+
+    asyncio.run(scenario())
+
+@pytest.mark.parametrize(
+    "clock_value",
+    [
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        None,
+        "100",
+        True,
+        10**10000,
+    ],
+    ids=[
+        "nan",
+        "positive-inf",
+        "negative-inf",
+        "none",
+        "string",
+        "bool",
+        "oversized-int",
+    ],
+)
+def test_register_rejects_invalid_clock_values(clock_value):
+    discovery = WorkerDiscovery(clock=lambda: clock_value)
+
+    async def scenario():
+        with pytest.raises(ValueError):
+            await discovery.register(
+                "remote-a",
+                "llama_cpp",
+                "http://localhost:9931/v1",
+                2,
+            )
+
+        assert "remote-a" not in discovery._registrations
+
+    asyncio.run(scenario())
+
+
+def test_unregister_preserves_registration_when_clock_is_invalid():
+    async def scenario():
+        clock = FakeClock()
+        discovery = WorkerDiscovery(clock=clock)
+
+        registered = await discovery.register(
+            "remote-a",
+            "llama_cpp",
+            "http://localhost:9931/v1",
+            2,
+        )
+
+        clock.current = float("nan")
+
+        with pytest.raises(ValueError):
+            await discovery.unregister(
+                "remote-a",
+                registered["generation"],
+            )
+
+        clock.current = 100.0
+
+        current = await discovery.get("remote-a")
+        assert current["worker_id"] == "remote-a"
+        assert current["generation"] == registered["generation"]
+
+    asyncio.run(scenario())
+
+def test_heartbeat_rejects_unregistered_worker():
+    async def scenario():
+        discovery = WorkerDiscovery()
+
+        with pytest.raises(WorkerNotRegistered):
+            await discovery.heartbeat("missing-worker", "generation")
+
+    asyncio.run(scenario())
+
+
+def test_unregister_rejects_unregistered_worker():
+    async def scenario():
+        discovery = WorkerDiscovery()
+
+        with pytest.raises(WorkerNotRegistered):
+            await discovery.unregister("missing-worker", "generation")
+
+    asyncio.run(scenario())
+
+def test_register_rejects_overflowing_expiration():
+    async def scenario():
+        clock = FakeClock(initial=1e308)
+        discovery = WorkerDiscovery(
+            default_lease_ttl_seconds=1e308,
+            clock=clock,
+        )
+
+        with pytest.raises(ValueError, match="expires_at"):
+            await discovery.register(
+                "remote-a",
+                "llama_cpp",
+                "http://localhost:9931/v1",
+                2,
+            )
+
+        assert "remote-a" not in discovery._registrations
+
+    asyncio.run(scenario())
+
+
+def test_heartbeat_preserves_registration_when_expiration_overflows():
+    async def scenario():
+        clock = FakeClock(initial=0.0)
+        discovery = WorkerDiscovery(
+            default_lease_ttl_seconds=1e308,
+            clock=clock,
+        )
+
+        registered = await discovery.register(
+            "remote-a",
+            "llama_cpp",
+            "http://localhost:9931/v1",
+            2,
+        )
+        original = discovery._registrations["remote-a"]
+
+        clock.current = 9e307
+
+        with pytest.raises(ValueError, match="expires_at"):
+            await discovery.heartbeat(
+                "remote-a",
+                registered["generation"],
+            )
+
+        assert discovery._registrations["remote-a"] is original
+        assert original.expires_at == 1e308
+        assert original.last_heartbeat_at == 0.0
 
     asyncio.run(scenario())

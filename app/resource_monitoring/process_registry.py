@@ -15,7 +15,7 @@ class RegisteredProcess:
 
 
 class ProcessRegistry:
-    """Mantém referências estáveis sem deixar um PID inválido abortar a coleta."""
+    """Keeps stable references without letting an invalid PID abort collection."""
 
     def __init__(self, targets: dict[str, int] | None = None) -> None:
         self._processes: dict[str, RegisteredProcess] = {}

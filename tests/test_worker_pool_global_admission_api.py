@@ -159,7 +159,7 @@ async def test_global_admission_limits_concurrency_across_worker_pool(monkeypatc
                     waiting=1,
                 )
 
-                # O segundo pedido ainda não pode alcançar nenhum worker.
+                # The second request must not reach any worker yet.
                 assert entered_workers.empty()
                 assert active_generations == 1
                 assert max_active_generations == 1

@@ -1,4 +1,4 @@
-﻿import pytest
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import (
@@ -44,7 +44,7 @@ def test_rate_limit_returns_429_and_retry_after(monkeypatch):
 
 def test_admission_rejection_returns_503(monkeypatch):
     async def reject_admission():
-        raise AdmissionRejected("Capacity exhausted")
+        raise AdmissionRejected("internal-sensitive-admission-error")
 
     with TestClient(app) as client:
         monkeypatch.setattr(
@@ -227,6 +227,7 @@ def test_unexpected_runtime_error_releases_both_leases(monkeypatch):
         def __init__(self):
             self.worker = SimpleNamespace(
                 worker_id="runtime-error-worker",
+                token_budget=None,
                 provider=SimpleNamespace(name="mock"),
             )
             self.released = False
@@ -289,6 +290,7 @@ def test_multiple_open_circuits_use_shortest_retry_after(monkeypatch):
         def __init__(self, worker_id):
             self.worker = SimpleNamespace(
                 worker_id=worker_id,
+                token_budget=None,
                 provider=SimpleNamespace(name="mock"),
             )
             self.released = False

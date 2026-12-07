@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import time
 from datetime import datetime, timezone
 from typing import Any
@@ -34,7 +35,7 @@ WORKER_HEALTH_CHECKS = Counter(
 
 
 class WorkerHealthMonitor:
-    """Monitora a disponibilidade de um provider sem executar inferencias."""
+    """Monitors provider availability without running inference."""
 
     STATUS_VALUES = {
         "UNKNOWN": -1.0,
@@ -52,16 +53,28 @@ class WorkerHealthMonitor:
         degraded_latency_seconds: float = 1.5,
         worker_name: str | None = None,
     ) -> None:
-        if interval_seconds <= 0:
-            raise ValueError("interval_seconds precisa ser maior que zero.")
-        if timeout_seconds <= 0:
-            raise ValueError("timeout_seconds precisa ser maior que zero.")
-        if failure_threshold < 1:
-            raise ValueError("failure_threshold precisa ser pelo menos 1.")
-        if degraded_latency_seconds <= 0:
-            raise ValueError(
-                "degraded_latency_seconds precisa ser maior que zero."
-            )
+        for name, value in (
+            ("interval_seconds", interval_seconds),
+            ("timeout_seconds", timeout_seconds),
+            ("degraded_latency_seconds", degraded_latency_seconds),
+        ):
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(f"{name} precisa ser um número finito positivo.")
+
+            try:
+                valid = math.isfinite(value) and value > 0
+            except (OverflowError, TypeError):
+                valid = False
+
+            if not valid:
+                raise ValueError(f"{name} precisa ser um número finito positivo.")
+
+        if (
+            isinstance(failure_threshold, bool)
+            or not isinstance(failure_threshold, int)
+            or failure_threshold < 1
+        ):
+            raise ValueError("failure_threshold precisa ser um inteiro pelo menos 1.")
 
         self.provider = provider
         self.worker_name = (
@@ -74,6 +87,7 @@ class WorkerHealthMonitor:
         self.degraded_latency_seconds = degraded_latency_seconds
 
         self._task: asyncio.Task | None = None
+        self._stop_requested = False
         self._check_lock = asyncio.Lock()
         self._consecutive_failures = 0
         self._record = {
@@ -105,7 +119,7 @@ class WorkerHealthMonitor:
             WORKER_HEALTH_LATENCY.labels(*labels).set(latency)
 
     def remove_metrics(self) -> None:
-        """Remove todas as series Prometheus pertencentes a este worker."""
+        """Removes all Prometheus series belonging to this worker."""
         labels = (self.worker_name, self.provider_name)
         WORKER_HEALTH_STATUS.remove(*labels)
         WORKER_HEALTH_LATENCY.remove(*labels)
@@ -114,7 +128,7 @@ class WorkerHealthMonitor:
         WORKER_HEALTH_CHECKS.remove(*labels, "failure")
 
     async def check_once(self) -> dict:
-        """Executa uma verificacao; tambem permite testes deterministas."""
+        """Runs one check; also supports deterministic tests."""
         async with self._check_lock:
             started_at = time.perf_counter()
             checked_at = datetime.now(timezone.utc).isoformat()
@@ -187,30 +201,45 @@ class WorkerHealthMonitor:
             return self.snapshot()
 
     async def _run(self) -> None:
-        while True:
+        while not self._stop_requested:
             await self.check_once()
+            # A provider may suppress cancellation while finishing its check.
+            # Do not start another interval or check after shutdown was requested.
+            if self._stop_requested:
+                return
             await asyncio.sleep(self.interval_seconds)
 
     def start(self) -> None:
         if self._task is not None and not self._task.done():
             return
+        self._stop_requested = False
         self._task = asyncio.create_task(
             self._run(),
             name=f"worker-health-{self.worker_name}",
         )
 
     async def stop(self) -> None:
+        self._stop_requested = True
         task = self._task
-        self._task = None
 
         if task is None:
             return
 
         task.cancel()
+
         try:
-            await task
-        except asyncio.CancelledError:
-            pass
+            # asyncio.wait does not propagate caller cancellation to the monitored task.
+            await asyncio.wait({task})
+
+            try:
+                await task
+            except asyncio.CancelledError:
+                # Expected task cancellation during shutdown.
+                pass
+        finally:
+            # Preserve the task reference if stop() is cancelled before completion.
+            if task.done() and self._task is task:
+                self._task = None
 
     def snapshot(self) -> dict:
         return dict(self._record)

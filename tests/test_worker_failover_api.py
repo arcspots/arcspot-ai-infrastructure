@@ -98,7 +98,7 @@ async def test_gateway_fails_over_when_primary_circuit_is_open(monkeypatch):
             base_url="http://test",
         ) as client:
 
-            # Captura os contadores antes do failover.
+            # Capture counters before failover.
             primary_failures_before = worker_attempts(
                 "failover-primary", "failure"
             )
@@ -106,7 +106,7 @@ async def test_gateway_fails_over_when_primary_circuit_is_open(monkeypatch):
                 "failover-secondary", "success"
             )
 
-            # Primeira requisicao: primario falha, secundario atende.
+            # First request: the primary fails and the secondary handles it.
             first_response = await client.post(
                 "/v1/chat/completions",
                 json=make_payload(),
@@ -124,7 +124,7 @@ async def test_gateway_fails_over_when_primary_circuit_is_open(monkeypatch):
 
             assert primary_runtime.circuit_breaker.state == CircuitState.OPEN
 
-            # Segunda requisicao: primario continua excluido.
+            # Second request: the primary remains excluded.
             second_response = await client.post(
                 "/v1/chat/completions",
                 json=make_payload(),
@@ -140,14 +140,14 @@ async def test_gateway_fails_over_when_primary_circuit_is_open(monkeypatch):
                 == "response from failover-secondary"
             )
 
-            # A falha do primario nao pode desaparecer das metricas.
+            # The primary failure must remain visible in metrics.
             assert (
                 worker_attempts("failover-primary", "failure")
                 - primary_failures_before
                 == 1
             )
 
-            # O secundario atendeu as duas requisicoes.
+            # The secondary handled both requests.
             assert (
                 worker_attempts("failover-secondary", "success")
                 - secondary_successes_before

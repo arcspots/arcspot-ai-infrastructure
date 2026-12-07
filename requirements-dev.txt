@@ -1,0 +1,2 @@
+# Test dependencies currently live in the shared requirements file.
+-r requirements.txt

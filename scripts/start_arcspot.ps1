@@ -37,14 +37,14 @@ function Wait-Port {
 
     while ($timer.Elapsed.TotalSeconds -lt $Timeout) {
         if (Get-PortOwner -Port $Port) {
-            Write-Host "${Name}: porta $Port ativa." -ForegroundColor Green
+            Write-Host "${Name}: port $Port is listening." -ForegroundColor Green
             return
         }
 
         Start-Sleep -Seconds 1
     }
 
-    throw "$Name nao iniciou na porta $Port dentro do prazo."
+    throw "$Name did not start on port $Port within the timeout."
 }
 
 function Start-ServiceIfMissing {
@@ -59,11 +59,11 @@ function Start-ServiceIfMissing {
     $owner = Get-PortOwner -Port $Port
 
     if ($owner) {
-        Write-Host "$Name ja esta ativo (PID $owner)." -ForegroundColor Green
+        Write-Host "$Name is already running (PID $owner)." -ForegroundColor Green
         return
     }
 
-    Write-Host "Iniciando $Name..." -ForegroundColor Cyan
+    Write-Host "Starting $Name..." -ForegroundColor Cyan
 
     $safeName = $Name.ToLower()
     $stdout = Join-Path $LogDir "$safeName.out.log"
@@ -98,10 +98,10 @@ function Test-Endpoint {
         }
     }
     catch {
-        throw "$Name falhou no health check: $($_.Exception.Message)"
+        throw "$Name failed its health check: $($_.Exception.Message)"
     }
 
-    throw "$Name retornou status HTTP inesperado."
+    throw "$Name returned an unexpected HTTP status."
 }
 
 New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
@@ -119,21 +119,21 @@ $Grafana = Join-Path $GrafanaHome "bin\grafana.exe"
 
 foreach ($path in @($Python, $Llama, $Prometheus, $PromConfig, $Grafana)) {
     if (-not (Test-Path $path)) {
-        throw "Arquivo necessario nao encontrado: $path"
+        throw "Required file not found: $path"
     }
 }
 
-Write-Host "`n========== VALIDANDO PROMETHEUS ==========" -ForegroundColor Cyan
+Write-Host "`n========== VALIDATING PROMETHEUS ==========" -ForegroundColor Cyan
 
 & (Join-Path $PrometheusDir "promtool.exe") check config $PromConfig
 
 if ($LASTEXITCODE -ne 0) {
-    throw "Configuracao do Prometheus invalida."
+    throw "Invalid Prometheus configuration."
 }
 
 New-Item -ItemType Directory -Force -Path $PromData | Out-Null
 
-Write-Host "`n========== INICIALIZANDO ARCSPOT ==========" -ForegroundColor Cyan
+Write-Host "`n========== STARTING ARCSPOT ==========" -ForegroundColor Cyan
 
 Start-ServiceIfMissing `
     -Name "llama.cpp" `
@@ -141,7 +141,7 @@ Start-ServiceIfMissing `
     -FilePath $Llama `
     -Arguments @(
         "serve", "-hf", "Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M",
-        "--device", "none",
+        "--device", "Vulkan0", "--gpu-layers", "99",
         "--threads", "4",
         "--ctx-size", "2048",
         "--predict", "128",
@@ -165,9 +165,13 @@ Start-ServiceIfMissing `
     -Arguments @(
         "--config.file=$PromConfig",
         "--storage.tsdb.path=$PromData",
-        "--web.listen-address=127.0.0.1:9090"
+        "--web.listen-address=127.0.0.1:9090",
+        "--config.auto-reload",
+        "--config.auto-reload-interval=30s"
     ) `
     -WorkingDirectory $PrometheusDir
+
+$env:GF_SERVER_HTTP_ADDR = "127.0.0.1"
 
 Start-ServiceIfMissing `
     -Name "Grafana" `
@@ -182,7 +186,7 @@ Test-Endpoint -Name "Gateway" -Url "http://127.0.0.1:8001/health"
 Test-Endpoint -Name "Prometheus" -Url "http://127.0.0.1:9090/-/healthy"
 Test-Endpoint -Name "Grafana" -Url "http://127.0.0.1:3000/api/health"
 
-Write-Host "`n========== TARGET PROMETHEUS ==========" -ForegroundColor Cyan
+Write-Host "`n========== PROMETHEUS TARGETS ==========" -ForegroundColor Cyan
 
 $targets = Invoke-RestMethod "http://127.0.0.1:9090/api/v1/targets"
 
@@ -190,4 +194,4 @@ $targets.data.activeTargets |
     Select-Object @{N="Job";E={$_.labels.job}}, Health, ScrapeUrl |
     Format-Table -AutoSize
 
-Write-Host "`nARCSPOT INICIALIZADO E VALIDADO." -ForegroundColor Green
+Write-Host "`nARCSPOT STARTED AND VALIDATED." -ForegroundColor Green

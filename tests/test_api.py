@@ -1,3 +1,5 @@
+import json
+import logging
 import os
 
 from fastapi.testclient import TestClient
@@ -13,6 +15,47 @@ def outcome_count(outcome):
     ) or 0
 
 
+def diagnostic_events(caplog):
+    prefix = "inference_request_completed "
+    events = []
+
+    for record in caplog.records:
+        message = record.getMessage()
+        if message.startswith(prefix):
+            events.append(json.loads(message[len(prefix):]))
+
+    return events
+
+
+def assert_diagnostic_event(event, streaming):
+    assert isinstance(event["diagnostic_id"], str)
+    assert len(event["diagnostic_id"]) == 32
+    assert event["provider"] == "mock"
+    assert event["worker_id"]
+    assert event["streaming"] is streaming
+    assert event["outcome"] == "success"
+
+    for field in (
+        "admission_wait_ms",
+        "routing_ms",
+        "inference_ms",
+        "total_ms",
+    ):
+        assert isinstance(event[field], (int, float))
+        assert event[field] >= 0
+
+    assert event["total_ms"] >= event["inference_ms"]
+
+    if streaming:
+        assert event["ttft_ms"] is not None
+        assert event["generation_ms"] is not None
+        assert event["ttft_ms"] >= 0
+        assert event["generation_ms"] >= 0
+    else:
+        assert event["ttft_ms"] is None
+        assert event["generation_ms"] is None
+
+
 def test_health_endpoint():
     with TestClient(app) as client:
         response = client.get("/health")
@@ -21,7 +64,10 @@ def test_health_endpoint():
     assert response.json()["provider"] == "mock"
 
 
-def test_non_streaming_chat_completion():
+def test_non_streaming_chat_completion(caplog):
+    caplog.set_level(logging.INFO, logger="uvicorn.error")
+    caplog.clear()
+
     with TestClient(app) as client:
         before = outcome_count("success")
         response = client.post(
@@ -37,13 +83,23 @@ def test_non_streaming_chat_completion():
     assert response.status_code == 200
     body = response.json()
     assert body["object"] == "chat.completion"
+    assert response.headers["x-request-id"] == body["id"].removeprefix("chatcmpl-")
+    assert len(response.headers["x-diagnostic-id"]) == 32
     assert body["choices"][0]["message"]["role"] == "assistant"
     assert body["usage"]["completion_tokens"] == 3
     assert body["usage"]["synthetic"] is True
     assert outcome_count("success") == before + 1
 
+    events = diagnostic_events(caplog)
+    assert len(events) == 1
+    assert_diagnostic_event(events[0], streaming=False)
+    assert response.headers["x-diagnostic-id"] == events[0]["diagnostic_id"]
 
-def test_streaming_chat_completion():
+
+def test_streaming_chat_completion(caplog):
+    caplog.set_level(logging.INFO, logger="uvicorn.error")
+    caplog.clear()
+
     with TestClient(app) as client:
         before = outcome_count("success")
         response = client.post(
@@ -58,8 +114,15 @@ def test_streaming_chat_completion():
 
     assert response.status_code == 200
     assert "text/event-stream" in response.headers["content-type"]
+    assert len(response.headers["x-request-id"]) == 32
+    assert len(response.headers["x-diagnostic-id"]) == 32
     assert "data: [DONE]" in response.text
     assert outcome_count("success") == before + 1
+
+    events = diagnostic_events(caplog)
+    assert len(events) == 1
+    assert_diagnostic_event(events[0], streaming=True)
+    assert response.headers["x-diagnostic-id"] == events[0]["diagnostic_id"]
 
 
 def test_metrics_endpoint():
@@ -115,6 +178,8 @@ def test_non_streaming_provider_failure_increments_outcome(monkeypatch):
         )
 
     assert response.status_code == 502
+    assert "simulated provider failure" not in response.text
+    assert response.json()["detail"] == "Inference provider failed."
     assert outcome_count("failure") == before + 1
 
 
@@ -148,5 +213,7 @@ def test_streaming_provider_failure_increments_outcome(monkeypatch):
 
     assert response.status_code == 200
     assert "inference_provider_error" in response.text
+    assert "simulated streaming failure" not in response.text
+    assert "Inference provider failed." in response.text
     assert "data: [DONE]" in response.text
     assert outcome_count("failure") == before + 1

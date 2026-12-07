@@ -8,7 +8,7 @@ from .process_registry import RegisteredProcess
 
 
 class SystemCollector:
-    """Coleta m?tricas globais do sistema operacional."""
+    """Collects system-wide operating system metrics."""
 
     def prepare(self) -> None:
         psutil.cpu_percent(interval=None)
@@ -42,7 +42,7 @@ class SystemCollector:
         return result
 
 class ProcessCollector:
-    """Coleta métricas isoladas de um processo registrado."""
+    """Collects metrics for an individual registered process."""
 
     def collect(
         self,

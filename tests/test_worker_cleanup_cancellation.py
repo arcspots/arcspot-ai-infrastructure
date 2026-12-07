@@ -2,6 +2,9 @@ import asyncio
 
 import pytest
 
+from app.dynamic_worker_registrar import DynamicWorkerRegistrar
+from app.model_registry import ModelRegistry, UnknownModelError
+from app.providers.registry import provider_registry
 from app.orchestration import InferenceOrchestrator, WorkerRegistry
 from app.providers.mock import MockProvider
 from app.worker_discovery import WorkerDiscovery, WorkerNotRegistered
@@ -64,7 +67,7 @@ def test_runtime_stop_can_recover_after_cancellation_during_provider_close():
 
         assert runtime.state == WorkerRuntimeState.STOPPED
         assert provider.closed
-        assert provider.close_calls == 2
+        assert provider.close_calls == 1
 
     asyncio.run(scenario())
 
@@ -138,14 +141,156 @@ def test_reconciler_finishes_discovery_removal_after_caller_cancellation():
             await reconcile_task
 
         assert cancellation_was_deferred, (
-            "O reconciliador propagou o cancelamento antes de "
-            "concluir a remoção do registro de descoberta."
+            "The reconciler propagated cancellation before "
+            "finishing discovery registration removal."
         )
 
         assert manager.list_workers() == ()
 
         with pytest.raises(WorkerNotRegistered):
             await discovery.get("remote-cancel-worker")
+
+    asyncio.run(scenario())
+
+
+def test_reconciler_finishes_dynamic_worker_cleanup_after_cancellation(
+    monkeypatch,
+):
+    async def scenario():
+        class TrackingProvider(MockProvider):
+            def __init__(self):
+                super().__init__()
+                self.closed = False
+
+            async def aclose(self):
+                self.closed = True
+
+        clock = FakeClock()
+        registry = WorkerRegistry()
+        orchestrator = InferenceOrchestrator(registry)
+        model_registry = ModelRegistry()
+        manager = WorkerManager(orchestrator, model_registry)
+        discovery = WorkerDiscovery(
+            default_lease_ttl_seconds=5,
+            clock=clock,
+        )
+        provider = TrackingProvider()
+
+        monkeypatch.setattr(
+            provider_registry,
+            "create",
+            lambda name=None, options=None: provider,
+        )
+
+        registrar = DynamicWorkerRegistrar(
+            discovery,
+            provider_registry,
+            manager,
+        )
+
+        config = {
+            "worker_id": "dynamic-cancel-worker",
+            "provider": "llama_cpp",
+            "endpoint": "http://127.0.0.1:9931/v1",
+            "max_concurrency": 2,
+            "lease_ttl_seconds": 5,
+            "provider_options": {"model": "test-model"},
+            "runtime_options": {},
+            "models": [
+                {
+                    "id": "arcspot-cancel-model",
+                    "model_name": "test-model",
+                    "capabilities": {"streaming": True},
+                }
+            ],
+        }
+
+        registration = await registrar.register(config)
+
+        reconciler = WorkerDiscoveryReconciler(
+            discovery=discovery,
+            manager=manager,
+            interval_seconds=0.1,
+            registrar=registrar,
+        )
+
+        assert model_registry.resolve(
+            "arcspot-cancel-model"
+        )[0].worker_id == "dynamic-cancel-worker"
+
+        clock.advance(6)
+
+        discovery_removal_started = asyncio.Event()
+        allow_discovery_removal = asyncio.Event()
+        original_unregister = discovery.unregister
+
+        async def blocked_unregister(worker_id, generation):
+            discovery_removal_started.set()
+            await allow_discovery_removal.wait()
+            return await original_unregister(worker_id, generation)
+
+        monkeypatch.setattr(
+            discovery,
+            "unregister",
+            blocked_unregister,
+        )
+
+        reconcile_task = asyncio.create_task(
+            reconciler.reconcile_once()
+        )
+
+        try:
+            await asyncio.wait_for(
+                discovery_removal_started.wait(),
+                timeout=2,
+            )
+
+            reconcile_task.cancel()
+            await asyncio.sleep(0)
+
+            cancellation_was_deferred = not reconcile_task.done()
+
+            assert cancellation_was_deferred, (
+                "The reconciler propagated cancellation before "
+                "finishing shielded cleanup."
+            )
+
+            assert provider.closed is True
+            assert manager.list_workers() == ()
+            assert orchestrator.registry.list_workers() == ()
+            assert await registrar.list_registrations() == ()
+            assert registrar._active == {}
+
+            with pytest.raises(UnknownModelError):
+                model_registry.resolve("arcspot-cancel-model")
+
+            current_lease = await discovery.get("dynamic-cancel-worker")
+            assert current_lease["generation"] == registration.generation
+
+            allow_discovery_removal.set()
+
+            with pytest.raises(asyncio.CancelledError):
+                await reconcile_task
+
+            with pytest.raises(WorkerNotRegistered):
+                await discovery.get("dynamic-cancel-worker")
+
+            assert provider.closed is True
+            assert manager.list_workers() == ()
+            assert orchestrator.registry.list_workers() == ()
+            assert await registrar.list_registrations() == ()
+            assert registrar._active == {}
+
+        finally:
+            allow_discovery_removal.set()
+
+            if not reconcile_task.done():
+                try:
+                    await reconcile_task
+                except BaseException:
+                    pass
+
+            await manager.shutdown()
 
     asyncio.run(scenario())
 
@@ -185,8 +330,8 @@ def test_runtime_stop_preserves_health_task_after_cancellation():
                 await stop_task
 
             assert runtime._health_task is controlled_task, (
-                "O runtime perdeu a refer?ncia do health monitor "
-                "ap?s o cancelamento de stop()."
+                "The runtime lost its health monitor reference "
+                "after stop() was cancelled."
             )
 
         finally:
@@ -232,7 +377,7 @@ def test_manager_unregister_recovers_after_cancellation_during_provider_close():
             with pytest.raises(asyncio.CancelledError):
                 await unregister_task
 
-            # O cancelamento n?o pode remover parcialmente o worker.
+            # Cancellation must not partially remove the worker.
             runtime = manager.get_worker("manager-cancel-worker")
             record = registry.get("manager-cancel-worker")
 
@@ -241,14 +386,14 @@ def test_manager_unregister_recovers_after_cancellation_during_provider_close():
             assert len(manager.list_workers()) == 1
             assert provider.closed is False
 
-            # Uma nova tentativa deve concluir o encerramento.
+            # A retry must complete shutdown.
             provider.allow_close.set()
 
             await manager.unregister_worker("manager-cancel-worker")
 
             assert manager.list_workers() == ()
             assert provider.closed is True
-            assert provider.close_calls == 2
+            assert provider.close_calls == 1
 
         finally:
             provider.allow_close.set()

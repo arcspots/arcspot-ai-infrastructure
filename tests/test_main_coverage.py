@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from app.main import (
     app,
     create_provider,
+    model_availability,
     workers_health,
     workers_performance,
 )
@@ -36,6 +37,46 @@ async def test_workers_health_returns_503_without_manager(monkeypatch):
 
     assert exc.value.status_code == 503
     assert exc.value.detail == "Worker manager is not initialized."
+
+
+@pytest.mark.asyncio
+async def test_model_availability_returns_404_without_model_registry(monkeypatch):
+    monkeypatch.setattr(
+        app.state,
+        "model_registry",
+        None,
+        raising=False,
+    )
+
+    with pytest.raises(HTTPException) as exc:
+        await model_availability("arcspot-chat")
+
+    assert exc.value.status_code == 404
+    assert exc.value.detail == "Unknown model: arcspot-chat"
+
+
+@pytest.mark.asyncio
+async def test_workers_health_returns_unknown_without_registered_workers(
+    monkeypatch,
+):
+    manager = SimpleNamespace(
+        snapshot=lambda: _async_result([]),
+        get_worker=lambda worker_id: None,
+    )
+
+    monkeypatch.setattr(
+        app.state,
+        "worker_manager",
+        manager,
+        raising=False,
+    )
+
+    result = await workers_health()
+
+    assert result == {
+        "status": "unknown",
+        "workers": [],
+    }
 
 
 @pytest.mark.asyncio

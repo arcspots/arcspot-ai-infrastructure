@@ -1,4 +1,6 @@
-﻿import httpx
+import asyncio
+
+import httpx
 import pytest
 
 from httpx import ASGITransport, AsyncClient
@@ -141,6 +143,104 @@ async def test_streaming_timeout_reports_error_and_releases_resources(
 
         assert calls == 1
         assert runtime.circuit_breaker.state == CircuitState.OPEN
+
+        snapshot = await app.state.worker_manager.snapshot()
+
+        assert len(snapshot) == 1
+        assert snapshot[0]["active_requests"] == 0
+        assert app.state.admission_controller.active == 0
+        assert app.state.admission_controller.waiting == 0
+
+@pytest.mark.asyncio
+async def test_streaming_disconnect_closes_provider_generator(monkeypatch):
+    monkeypatch.setenv("ARCSPOT_PROVIDER", "mock")
+    monkeypatch.setenv("ARCSPOT_WORKER_ID", "disconnect-primary")
+    monkeypatch.setenv("ARCSPOT_WORKER_MAX_CONCURRENCY", "1")
+    monkeypatch.setenv("ARCSPOT_MAX_CONCURRENCY", "2")
+
+    provider_closed = asyncio.Event()
+    first_response_body_sent = asyncio.Event()
+
+    async with app.router.lifespan_context(app):
+        provider = app.state.provider
+        runtime = app.state.worker_manager.get_worker(
+            "disconnect-primary"
+        )
+
+        async def blocking_stream(request):
+            try:
+                yield "partial response"
+                await asyncio.Event().wait()
+            finally:
+                provider_closed.set()
+
+        monkeypatch.setattr(provider, "generate", blocking_stream)
+
+        payload = make_payload()
+        payload["stream"] = True
+
+        request_body = __import__("json").dumps(payload).encode("utf-8")
+        request_sent = False
+        response_messages = []
+
+        async def receive():
+            nonlocal request_sent
+
+            if not request_sent:
+                request_sent = True
+                return {
+                    "type": "http.request",
+                    "body": request_body,
+                    "more_body": False,
+                }
+
+            await first_response_body_sent.wait()
+            return {"type": "http.disconnect"}
+
+        async def send(message):
+            response_messages.append(message)
+
+            if (
+                message["type"] == "http.response.body"
+                and message.get("body")
+            ):
+                first_response_body_sent.set()
+
+        scope = {
+            "type": "http",
+            "asgi": {
+                "version": "3.0",
+                "spec_version": "2.3",
+            },
+            "http_version": "1.1",
+            "method": "POST",
+            "scheme": "http",
+            "path": "/v1/chat/completions",
+            "raw_path": b"/v1/chat/completions",
+            "query_string": b"",
+            "root_path": "",
+            "headers": [
+                (b"host", b"test"),
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(request_body)).encode()),
+            ],
+            "client": ("127.0.0.1", 12345),
+            "server": ("test", 80),
+        }
+
+        await app(scope, receive, send)
+
+        response_start = next(
+            message
+            for message in response_messages
+            if message["type"] == "http.response.start"
+        )
+
+        assert response_start["status"] == 200
+        assert first_response_body_sent.is_set()
+        assert provider_closed.is_set(), (
+            "The provider generator remained open after disconnection."
+        )
 
         snapshot = await app.state.worker_manager.snapshot()
 

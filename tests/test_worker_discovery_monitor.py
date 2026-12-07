@@ -2,6 +2,10 @@ import asyncio
 
 import pytest
 
+from app.model_registry import ModelRegistry, UnknownModelError
+from app.providers.registry import provider_registry
+from app.dynamic_worker_registrar import DynamicWorkerRegistrar
+
 from app.orchestration import InferenceOrchestrator, WorkerRegistry
 from app.providers.mock import MockProvider
 from app.worker_discovery import (
@@ -133,15 +137,24 @@ def test_expired_worker_with_active_request_is_drained_before_removal():
         assert record.health_status == "UNHEALTHY"
         assert record.active_requests == 1
         assert not provider.closed
+
+        # A late update must not re-enable a worker
+        # whose lease has expired and which is waiting to drain.
+        await manager._on_health_update(
+            "remote-a",
+            {"status": "HEALTHY"},
+        )
+
+        assert record.health_status == "UNHEALTHY"
         assert manager.get_worker("remote-a") is not None
 
-        # O worker isolado não pode receber novas requisições.
+        # The isolated worker must not receive new requests.
         from app.orchestration import NoAvailableWorker
 
         with pytest.raises(NoAvailableWorker):
             await orchestrator.acquire()
 
-        # Após liberar a requisição, a próxima reconciliação remove o worker.
+        # After releasing the request, the next reconciliation removes the worker.
         await lease.release()
 
         second_result = await reconciler.reconcile_once()
@@ -191,7 +204,7 @@ def test_failed_provider_shutdown_keeps_worker_registered_and_unhealthy():
         assert record.health_status == "UNHEALTHY"
         assert manager.get_worker("remote-a") is not None
 
-        # O registro permanece para permitir diagnóstico e nova tentativa.
+        # Keep the registration for diagnostics and retry.
         current = await discovery.get("remote-a")
         assert current["expired"] is True
 
@@ -232,7 +245,7 @@ def test_invalid_reconciliation_interval_is_rejected():
         )
 
 # ============================================================
-# TESTES ADICIONAIS — WORKER DISCOVERY RECONCILER
+# ADDITIONAL TESTS — WORKER DISCOVERY RECONCILER
 # ============================================================
 
 def test_expired_registration_without_runtime_is_reported_as_failed():
@@ -292,6 +305,13 @@ def test_reconciler_defers_cancellation_until_cleanup_finishes():
 
         await asyncio.wait_for(removal_started.wait(), timeout=2)
 
+        # First cancellation: cleanup must remain shielded.
+        task.cancel()
+        await asyncio.sleep(0)
+
+        assert not task.done()
+
+        # Second cancellation while cleanup is still blocked.
         task.cancel()
         await asyncio.sleep(0)
 
@@ -348,17 +368,23 @@ def test_reconciler_logs_cleanup_failure_after_cancellation(caplog):
 
         assert manager.list_workers() == ()
 
-        # O runtime foi encerrado, mas a descoberta permaneceu
-        # registrada porque a remoção falhou.
+        # The runtime stopped, but discovery remained
+        # registered because removal failed.
         current = await discovery.get("cancel-failure-worker")
         assert current["expired"] is True
 
         assert "Falha na limpeza protegida" in caplog.text
+        assert "simulated discovery removal failure" not in caplog.text
+        records = [r for r in caplog.records if "Falha na limpeza protegida" in r.getMessage()]
+        assert len(records) == 1
+        assert records[0].levelname == "ERROR"
+        assert records[0].exc_info is None
+        assert "RuntimeError" in records[0].getMessage()
 
     asyncio.run(scenario())
 
 
-def test_reconciler_run_recovers_after_cycle_exception():
+def test_reconciler_run_recovers_after_cycle_exception(caplog):
     async def scenario():
         clock = FakeClock()
         _, _, _, reconciler = create_components(clock)
@@ -380,6 +406,12 @@ def test_reconciler_run_recovers_after_cycle_exception():
         await reconciler._run()
 
         assert calls == 2
+        assert "simulated reconciliation failure" not in caplog.text
+        records = [r for r in caplog.records if "Falha inesperada no ciclo" in r.getMessage()]
+        assert len(records) == 1
+        assert records[0].levelname == "ERROR"
+        assert records[0].exc_info is None
+        assert "RuntimeError" in records[0].getMessage()
 
     asyncio.run(scenario())
 
@@ -411,6 +443,91 @@ def test_reconciler_stop_handles_missing_stop_event():
 
         await reconciler.stop()
 
+        assert reconciler._task is None
+        assert reconciler._stop_event is None
+
+    asyncio.run(scenario())
+
+
+
+def test_reconciler_stop_recovers_after_cancellation_during_wait(monkeypatch):
+    async def scenario():
+        clock = FakeClock()
+        _, _, _, reconciler = create_components(clock)
+
+        blocker = asyncio.Event()
+        task = asyncio.create_task(blocker.wait())
+        stop_event = asyncio.Event()
+
+        reconciler._task = task
+        reconciler._stop_event = stop_event
+
+        wait_started = asyncio.Event()
+        original_wait = asyncio.wait
+
+        async def controlled_wait(tasks, timeout=None, **kwargs):
+            wait_started.set()
+            return await original_wait(
+                tasks,
+                timeout=timeout,
+                **kwargs,
+            )
+
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                "app.worker_discovery_monitor.asyncio.wait",
+                controlled_wait,
+            )
+
+            stop_task = asyncio.create_task(reconciler.stop())
+
+            await asyncio.wait_for(wait_started.wait(), timeout=2)
+
+            stop_task.cancel()
+
+            with pytest.raises(asyncio.CancelledError):
+                await stop_task
+
+        assert stop_event.is_set()
+        assert reconciler._task is task
+        assert reconciler._stop_event is stop_event
+        assert not task.done()
+        assert not task.cancelled()
+
+        blocker.set()
+
+        await reconciler.stop()
+
+        assert task.done()
+        assert reconciler._task is None
+        assert reconciler._stop_event is None
+
+    asyncio.run(scenario())
+
+
+def test_reconciler_stop_propagates_task_error_and_clears_state():
+    async def scenario():
+        clock = FakeClock()
+        _, _, _, reconciler = create_components(clock)
+
+        failure = RuntimeError("simulated task failure")
+
+        async def failing_task():
+            raise failure
+
+        task = asyncio.create_task(failing_task())
+        await asyncio.sleep(0)
+
+        stop_event = asyncio.Event()
+        reconciler._task = task
+        reconciler._stop_event = stop_event
+
+        with pytest.raises(RuntimeError) as exc_info:
+            await reconciler.stop()
+
+        assert exc_info.value is failure
+        assert stop_event.is_set()
+        assert task.done()
         assert reconciler._task is None
         assert reconciler._stop_event is None
 
@@ -504,6 +621,7 @@ def test_reconciler_retries_discovery_cleanup_after_transient_failure():
         assert attempts == 2
         assert manager.list_workers() == ()
         assert orchestrator.registry.list_workers() == ()
+        assert "retry-cleanup-worker" not in reconciler._pending_discovery_cleanup
 
         with pytest.raises(WorkerNotRegistered):
             await discovery.get("retry-cleanup-worker")
@@ -555,8 +673,8 @@ def test_old_cleanup_generation_does_not_interfere_with_new_registration():
             ]
         )
 
-        # Outro agente conclui a remocao do lease antigo.
-        # Isso libera o identificador para uma nova geracao.
+        # Another actor finishes removing the old lease.
+        # This releases the identifier for a new generation.
         await original_unregister(
             "generation-fencing-worker",
             old_registration["generation"],
@@ -573,6 +691,23 @@ def test_old_cleanup_generation_does_not_interfere_with_new_registration():
         current = await discovery.get("generation-fencing-worker")
         assert current["generation"] == new_registration["generation"]
         assert current["expired"] is False
+
+        # Reconciliation must discard the stale pending entry while
+        # the new generation is still active, without touching the new runtime.
+        active_result = await reconciler.reconcile_once()
+
+        assert active_result == {
+            "expired": 0,
+            "removed": [],
+            "draining": [],
+            "failed": [],
+        }
+        assert "generation-fencing-worker" not in (
+            reconciler._pending_discovery_cleanup
+        )
+        assert new_provider.closed is False
+        assert manager.get_worker("generation-fencing-worker").provider is new_provider
+        assert attempts == 1
 
         clock.advance(6)
 
@@ -597,5 +732,508 @@ def test_old_cleanup_generation_does_not_interfere_with_new_registration():
 
         with pytest.raises(WorkerNotRegistered):
             await discovery.get("generation-fencing-worker")
+
+    asyncio.run(scenario())
+
+@pytest.mark.parametrize(
+    "interval_seconds",
+    [
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+    ],
+)
+def test_reconciliation_interval_must_be_finite(interval_seconds):
+    registry = WorkerRegistry()
+    manager = WorkerManager(InferenceOrchestrator(registry))
+    discovery = WorkerDiscovery()
+
+    with pytest.raises(ValueError):
+        WorkerDiscoveryReconciler(
+            discovery,
+            manager,
+            interval_seconds=interval_seconds,
+        )
+
+@pytest.mark.parametrize(
+    "interval_seconds",
+    [
+        pytest.param(True, id="boolean"),
+        pytest.param("5", id="string"),
+        pytest.param(None, id="none"),
+        pytest.param(10**10000, id="oversized-integer"),
+    ],
+)
+def test_reconciliation_interval_rejects_invalid_types_and_overflow(
+    interval_seconds,
+):
+    registry = WorkerRegistry()
+    manager = WorkerManager(InferenceOrchestrator(registry))
+    discovery = WorkerDiscovery()
+
+    with pytest.raises(ValueError):
+        WorkerDiscoveryReconciler(
+            discovery,
+            manager,
+            interval_seconds=interval_seconds,
+        )
+
+
+def test_reconciler_recovers_runtime_after_registrar_rollback_failure(
+    monkeypatch,
+):
+    async def scenario():
+        clock = FakeClock()
+        registry = WorkerRegistry()
+        orchestrator = InferenceOrchestrator(registry)
+        model_registry = ModelRegistry()
+        manager = WorkerManager(orchestrator, model_registry)
+        discovery = WorkerDiscovery(
+            default_lease_ttl_seconds=5,
+            clock=clock,
+        )
+        provider = TrackingProvider()
+
+        monkeypatch.setattr(
+            provider_registry,
+            "create",
+            lambda name=None, options=None: provider,
+        )
+
+        registrar = DynamicWorkerRegistrar(
+            discovery,
+            provider_registry,
+            manager,
+        )
+
+        reconciler = WorkerDiscoveryReconciler(
+            discovery=discovery,
+            manager=manager,
+            interval_seconds=0.1,
+            registrar=registrar,
+        )
+
+        config = {
+            "worker_id": "recovery-worker",
+            "provider": "llama_cpp",
+            "endpoint": "http://127.0.0.1:9931/v1",
+            "max_concurrency": 2,
+            "lease_ttl_seconds": 5,
+            "provider_options": {"model": "test-model"},
+            "runtime_options": {},
+            "models": [
+                {
+                    "id": "arcspot-recovery",
+                    "model_name": "test-model",
+                    "capabilities": {"streaming": True},
+                }
+            ],
+        }
+
+        original_get = discovery.get
+        original_unregister = manager.unregister_worker
+
+        async def fail_registration_validation(worker_id):
+            raise RuntimeError("simulated post-startup validation failure")
+
+        async def fail_runtime_cleanup(*args, **kwargs):
+            raise RuntimeError("simulated rollback cleanup failure")
+
+        monkeypatch.setattr(
+            discovery,
+            "get",
+            fail_registration_validation,
+        )
+        monkeypatch.setattr(
+            manager,
+            "unregister_worker",
+            fail_runtime_cleanup,
+        )
+
+        try:
+            with pytest.raises(
+                RuntimeError,
+                match="post-startup validation failure",
+            ) as exc_info:
+                await registrar.register(config)
+
+            assert any(
+                "simulated rollback cleanup failure" in note
+                for note in getattr(exc_info.value, "__notes__", ())
+            )
+
+            runtime = manager.get_worker("recovery-worker")
+            assert runtime.provider is provider
+            assert provider.closed is False
+            assert registrar._active == {}
+            assert registrar._in_progress == set()
+
+            lease = await original_get("recovery-worker")
+            assert lease["expired"] is False
+
+            # Restore the real operations before expiration and reconciliation.
+            monkeypatch.setattr(discovery, "get", original_get)
+            monkeypatch.setattr(
+                manager,
+                "unregister_worker",
+                original_unregister,
+            )
+
+            clock.advance(6)
+            result = await reconciler.reconcile_once()
+
+            assert result == {
+                "expired": 1,
+                "removed": ["recovery-worker"],
+                "draining": [],
+                "failed": [],
+            }
+
+            assert provider.closed is True
+            assert manager.list_workers() == ()
+            assert orchestrator.registry.list_workers() == ()
+            assert await registrar.list_registrations() == ()
+
+            with pytest.raises(UnknownModelError):
+                model_registry.resolve("arcspot-recovery")
+
+            with pytest.raises(WorkerNotRegistered):
+                await discovery.get("recovery-worker")
+
+        finally:
+            monkeypatch.setattr(
+                manager,
+                "unregister_worker",
+                original_unregister,
+            )
+            monkeypatch.setattr(discovery, "get", original_get)
+
+            if manager.list_workers():
+                await manager.shutdown()
+
+    asyncio.run(scenario())
+
+
+def test_expired_dynamic_worker_is_removed_through_registrar(monkeypatch):
+    async def scenario():
+        clock = FakeClock()
+        registry = WorkerRegistry()
+        orchestrator = InferenceOrchestrator(registry)
+        model_registry = ModelRegistry()
+        manager = WorkerManager(orchestrator, model_registry)
+        discovery = WorkerDiscovery(
+            default_lease_ttl_seconds=5,
+            clock=clock,
+        )
+        provider = TrackingProvider()
+
+        monkeypatch.setattr(
+            provider_registry,
+            "create",
+            lambda name=None, options=None: provider,
+        )
+
+        registrar = DynamicWorkerRegistrar(
+            discovery,
+            provider_registry,
+            manager,
+        )
+
+        config = {
+            "worker_id": "dynamic-worker",
+            "provider": "llama_cpp",
+            "endpoint": "http://127.0.0.1:9931/v1",
+            "max_concurrency": 2,
+            "lease_ttl_seconds": 5,
+            "provider_options": {"model": "test-model"},
+            "runtime_options": {},
+            "models": [
+                {
+                    "id": "arcspot-test",
+                    "model_name": "test-model",
+                    "capabilities": {"streaming": True},
+                }
+            ],
+        }
+
+        registration = await registrar.register(config)
+
+        reconciler = WorkerDiscoveryReconciler(
+            discovery=discovery,
+            manager=manager,
+            interval_seconds=0.1,
+            registrar=registrar,
+        )
+
+        assert registration.generation
+        assert model_registry.resolve("arcspot-test")[0].worker_id == (
+            "dynamic-worker"
+        )
+        assert manager.get_worker("dynamic-worker").provider is provider
+
+        clock.advance(6)
+
+        result = await reconciler.reconcile_once()
+
+        assert result == {
+            "expired": 1,
+            "removed": ["dynamic-worker"],
+            "draining": [],
+            "failed": [],
+        }
+
+        assert provider.closed is True
+        assert manager.list_workers() == ()
+        assert orchestrator.registry.list_workers() == ()
+        assert await registrar.list_registrations() == ()
+
+        with pytest.raises(UnknownModelError):
+            model_registry.resolve("arcspot-test")
+
+        with pytest.raises(WorkerNotRegistered):
+            await discovery.get("dynamic-worker")
+
+    asyncio.run(scenario())
+
+
+
+def test_reconciler_recovers_when_orchestrator_removes_worker_then_raises(
+    monkeypatch,
+):
+    async def scenario():
+        clock = FakeClock()
+        registry = WorkerRegistry()
+        orchestrator = InferenceOrchestrator(registry)
+        model_registry = ModelRegistry()
+        manager = WorkerManager(orchestrator, model_registry)
+        discovery = WorkerDiscovery(
+            default_lease_ttl_seconds=5,
+            clock=clock,
+        )
+        provider = TrackingProvider()
+
+        monkeypatch.setattr(
+            provider_registry,
+            "create",
+            lambda name=None, options=None: provider,
+        )
+
+        registrar = DynamicWorkerRegistrar(
+            discovery,
+            provider_registry,
+            manager,
+        )
+
+        config = {
+            "worker_id": "partial-removal-worker",
+            "provider": "llama_cpp",
+            "endpoint": "http://127.0.0.1:9931/v1",
+            "max_concurrency": 2,
+            "lease_ttl_seconds": 5,
+            "provider_options": {"model": "test-model"},
+            "runtime_options": {},
+            "models": [
+                {
+                    "id": "arcspot-partial-removal",
+                    "model_name": "test-model",
+                    "capabilities": {"streaming": True},
+                }
+            ],
+        }
+
+        registration = await registrar.register(config)
+
+        reconciler = WorkerDiscoveryReconciler(
+            discovery=discovery,
+            manager=manager,
+            interval_seconds=0.1,
+            registrar=registrar,
+        )
+
+        original_unregister = orchestrator.unregister_worker
+        attempts = 0
+
+        async def remove_then_fail(worker_id):
+            nonlocal attempts
+            attempts += 1
+            await original_unregister(worker_id)
+            raise RuntimeError("failure after orchestrator removal")
+
+        monkeypatch.setattr(
+            orchestrator,
+            "unregister_worker",
+            remove_then_fail,
+        )
+
+        clock.advance(6)
+
+        first_result = await reconciler.reconcile_once()
+
+        assert first_result == {
+            "expired": 1,
+            "removed": [],
+            "draining": [],
+            "failed": ["partial-removal-worker"],
+        }
+
+        assert attempts == 1
+        assert provider.closed is True
+        assert manager.list_workers() == ()
+        assert orchestrator.registry.list_workers() == ()
+
+        # The second reconciliation must recover from partial removal,
+        # clear dynamic cache and remove only the expected lease.
+        second_result = await reconciler.reconcile_once()
+
+        assert second_result == {
+            "expired": 1,
+            "removed": ["partial-removal-worker"],
+            "draining": [],
+            "failed": [],
+        }
+
+        assert attempts == 1
+        assert manager.list_workers() == ()
+        assert orchestrator.registry.list_workers() == ()
+        assert await registrar.list_registrations() == ()
+        assert registrar._active == {}
+
+        with pytest.raises(WorkerNotRegistered):
+            await discovery.get("partial-removal-worker")
+
+        await manager.shutdown()
+
+    asyncio.run(scenario())
+
+def test_expired_lease_during_dynamic_startup_is_deferred_and_rolled_back(
+    monkeypatch,
+):
+    async def scenario():
+        clock = FakeClock()
+        registry = WorkerRegistry()
+        orchestrator = InferenceOrchestrator(registry)
+        model_registry = ModelRegistry()
+        manager = WorkerManager(orchestrator, model_registry)
+        discovery = WorkerDiscovery(
+            default_lease_ttl_seconds=5,
+            clock=clock,
+        )
+        provider = TrackingProvider()
+
+        monkeypatch.setattr(
+            provider_registry,
+            "create",
+            lambda name=None, options=None: provider,
+        )
+
+        registrar = DynamicWorkerRegistrar(
+            discovery,
+            provider_registry,
+            manager,
+        )
+
+        config = {
+            "worker_id": "dynamic-worker",
+            "provider": "llama_cpp",
+            "endpoint": "http://127.0.0.1:9931/v1",
+            "max_concurrency": 2,
+            "lease_ttl_seconds": 5,
+            "provider_options": {"model": "test-model"},
+            "runtime_options": {},
+            "models": [
+                {
+                    "id": "arcspot-test",
+                    "model_name": "test-model",
+                    "capabilities": {"streaming": True},
+                }
+            ],
+        }
+
+        runtime_ready = asyncio.Event()
+        allow_register_return = asyncio.Event()
+        original_register_worker = manager.register_worker
+
+        async def delayed_register_worker(worker_id, worker_provider, **kwargs):
+            runtime = await original_register_worker(
+                worker_id,
+                worker_provider,
+                **kwargs,
+            )
+            runtime_ready.set()
+            await allow_register_return.wait()
+            return runtime
+
+        monkeypatch.setattr(
+            manager,
+            "register_worker",
+            delayed_register_worker,
+        )
+
+        reconciler = WorkerDiscoveryReconciler(
+            discovery=discovery,
+            manager=manager,
+            interval_seconds=0.1,
+            registrar=registrar,
+        )
+
+        registration_task = asyncio.create_task(
+            registrar.register(config)
+        )
+
+        try:
+            await asyncio.wait_for(runtime_ready.wait(), timeout=2)
+
+            assert await registrar.is_registering("dynamic-worker")
+            assert manager.get_worker("dynamic-worker").provider is provider
+            assert model_registry.resolve("arcspot-test")[0].worker_id == (
+                "dynamic-worker"
+            )
+
+            clock.advance(6)
+
+            result = await reconciler.reconcile_once()
+
+            assert result == {
+                "expired": 1,
+                "removed": [],
+                "draining": [],
+                "failed": [],
+            }
+
+            # The reconciler must not remove a runtime whose startup
+            # is still being coordinated by the Registrar.
+            assert manager.get_worker("dynamic-worker").provider is provider
+            assert provider.closed is False
+            assert await registrar.is_registering("dynamic-worker")
+            assert model_registry.resolve("arcspot-test")
+
+            allow_register_return.set()
+
+            with pytest.raises(
+                RuntimeError,
+                match="expirou durante o startup",
+            ):
+                await registration_task
+
+            assert provider.closed is True
+            assert manager.list_workers() == ()
+            assert orchestrator.registry.list_workers() == ()
+            assert registrar._active == {}
+            assert await registrar.is_registering("dynamic-worker") is False
+
+            with pytest.raises(UnknownModelError):
+                model_registry.resolve("arcspot-test")
+
+            with pytest.raises(WorkerNotRegistered):
+                await discovery.get("dynamic-worker")
+
+        finally:
+            allow_register_return.set()
+
+            if not registration_task.done():
+                try:
+                    await registration_task
+                except BaseException:
+                    pass
 
     asyncio.run(scenario())

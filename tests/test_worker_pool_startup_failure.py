@@ -77,7 +77,7 @@ async def test_partial_startup_failure_cleans_up_all_workers(monkeypatch):
         async with main_module.app.router.lifespan_context(
             main_module.app
         ):
-            pytest.fail("O lifespan deveria falhar durante o startup.")
+            pytest.fail("Lifespan must fail during startup.")
 
     manager = main_module.app.state.worker_manager
     registry = main_module.app.state.worker_registry
@@ -94,3 +94,54 @@ async def test_partial_startup_failure_cleans_up_all_workers(monkeypatch):
     assert registry.list_workers() == ()
 
     assert await manager.snapshot() == []
+
+
+@pytest.mark.parametrize(
+    "invalid_value",
+    ["nan", "inf", "-inf"],
+)
+@pytest.mark.asyncio
+async def test_invalid_global_runtime_option_fails_before_provider_creation(
+    monkeypatch,
+    invalid_value,
+):
+    worker_configs = [
+        {
+            "worker_id": "invalid-runtime-worker",
+            "provider": "mock",
+            "max_concurrency": 1,
+        },
+    ]
+
+    monkeypatch.setenv(
+        "ARCSPOT_WORKERS_JSON",
+        json.dumps(worker_configs),
+    )
+    monkeypatch.setenv(
+        "ARCSPOT_WORKER_HEALTH_INTERVAL_SECONDS",
+        invalid_value,
+    )
+
+    provider_creation = {"called": False}
+
+    def unexpected_provider_creation(**kwargs):
+        provider_creation["called"] = True
+        raise AssertionError("Provider must not be created.")
+
+    monkeypatch.setattr(
+        main_module,
+        "create_provider",
+        unexpected_provider_creation,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="finito e maior que zero",
+    ):
+        async with main_module.app.router.lifespan_context(
+            main_module.app
+        ):
+            pytest.fail("Lifespan must reject the configuration.")
+
+    assert provider_creation["called"] is False
+    assert main_module.app.state.worker_manager.list_workers() == ()

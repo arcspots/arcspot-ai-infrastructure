@@ -3,6 +3,8 @@ import pytest
 from scripts.compare_benchmarks import (
     build_comparison,
     extract_metrics,
+    load_report,
+    validate_comparability,
 )
 
 
@@ -166,3 +168,146 @@ def test_build_comparison_rejects_duplicate_concurrency():
 def test_build_comparison_rejects_empty_rows():
     with pytest.raises(ValueError):
         build_comparison([])
+
+def make_valid_report(configuration):
+    return {
+        "timestamp_utc": "2026-11-15T20:00:00+00:00",
+        "configuration": {
+            "engine": "llama.cpp",
+            "model": "test-model",
+            "requests": 10,
+            "concurrency": 1,
+            "warmup_requests": 0,
+            "max_tokens": 64,
+            "timeout_seconds": 30.0,
+            "temperature": 0.2,
+            "streaming": True,
+            "hardware_label": "test",
+            "prompt": "test prompt",
+            **configuration,
+        },
+        "summary": {
+            "requests_total": 10,
+            "requests_successful": 10,
+            "requests_failed": 0,
+            "success_rate": 1.0,
+            "error_rate": 0.0,
+            "batch_duration_seconds": 10.0,
+            "requests_per_second": 1.0,
+            "completion_tokens_per_second": None,
+            "token_usage_coverage": 0.0,
+            "latency_seconds": {"p50": 1.0, "p95": 1.2},
+            "ttft_seconds": {"p50": 0.1, "p95": 0.2},
+        },
+    }
+
+
+def test_load_report_normalizes_legacy_configuration(tmp_path):
+    report_path = tmp_path / "legacy.json"
+    import json
+
+    report_path.write_text(
+        json.dumps(make_valid_report({})),
+        encoding="utf-8",
+    )
+
+    report = load_report(report_path)
+
+    assert report["configuration"]["load_mode"] == "closed"
+    assert report["configuration"]["target_rps"] is None
+
+
+def test_load_report_accepts_valid_open_loop_configuration(tmp_path):
+    report_path = tmp_path / "open_loop.json"
+    import json
+
+    report_path.write_text(
+        json.dumps(make_valid_report({
+            "load_mode": "open",
+            "target_rps": 12.5,
+        })),
+        encoding="utf-8",
+    )
+
+    report = load_report(report_path)
+
+    assert report["configuration"]["load_mode"] == "open"
+    assert report["configuration"]["target_rps"] == 12.5
+
+
+@pytest.mark.parametrize(
+    "configuration",
+    [
+        {"load_mode": "open", "target_rps": None},
+        {"load_mode": "open", "target_rps": 0},
+        {"load_mode": "open", "target_rps": -1},
+        {"load_mode": "open", "target_rps": float("inf")},
+        {"load_mode": "closed", "target_rps": 10.0},
+        {"load_mode": "unknown", "target_rps": None},
+    ],
+)
+def test_load_report_rejects_invalid_load_configuration(
+    tmp_path,
+    configuration,
+):
+    import json
+
+    report_path = tmp_path / "invalid.json"
+    report_path.write_text(
+        json.dumps(make_valid_report(configuration)),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError):
+        load_report(report_path)
+
+
+def test_validate_comparability_accepts_same_open_loop_rate():
+    selected = [
+        {
+            "report": {
+                "configuration": {
+                    "load_mode": "open",
+                    "target_rps": 12.5,
+                }
+            }
+        },
+        {
+            "report": {
+                "configuration": {
+                    "load_mode": "open",
+                    "target_rps": 12.5,
+                }
+            }
+        },
+    ]
+
+    assert validate_comparability(selected) == []
+
+
+@pytest.mark.parametrize(
+    "baseline, candidate",
+    [
+        (
+            {"load_mode": "closed", "target_rps": None},
+            {"load_mode": "open", "target_rps": 12.5},
+        ),
+        (
+            {"load_mode": "open", "target_rps": 10.0},
+            {"load_mode": "open", "target_rps": 12.5},
+        ),
+    ],
+)
+def test_validate_comparability_rejects_different_load_profiles(
+    baseline,
+    candidate,
+):
+    selected = [
+        {"report": {"configuration": baseline}},
+        {"report": {"configuration": candidate}},
+    ]
+
+    errors = validate_comparability(selected)
+
+    assert len(errors) == 1
+    assert "load_mode" in errors[0] or "target_rps" in errors[0]

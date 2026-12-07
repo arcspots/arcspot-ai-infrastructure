@@ -115,7 +115,7 @@ def test_json_configuration_accepts_runtime_options():
     assert config[0]["runtime_options"]["health_interval_seconds"] == 5
 
 # ---------------------------------------------------------------------
-# Cobertura adicional: validacao de configuracoes e caminhos legados
+# Additional coverage: configuration validation and legacy paths
 # ---------------------------------------------------------------------
 
 def load_json_worker(worker):
@@ -296,7 +296,19 @@ def test_json_configuration_rejects_invalid_llama_string_options(
         })
 
 
-@pytest.mark.parametrize("timeout", [True, False, "10", 0, -1])
+@pytest.mark.parametrize(
+    "timeout",
+    [
+        True,
+        False,
+        "10",
+        0,
+        -1,
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+    ],
+)
 def test_json_configuration_rejects_invalid_llama_timeout(timeout):
     with pytest.raises(ValueError, match="timeout"):
         load_json_worker({
@@ -400,3 +412,304 @@ def test_json_configuration_returns_independent_option_dictionaries():
 
     assert config[0]["provider_options"]["model"] == "changed"
     assert config[0]["runtime_options"]["health_interval_seconds"] == 99
+
+
+def test_json_configuration_accepts_multiple_models_with_capabilities():
+    config = load_json_worker({
+        "worker_id": "ollama-worker",
+        "provider": "ollama",
+        "models": [
+            {
+                "id": "arcspot-chat",
+                "model_name": "qwen2.5:0.5b",
+                "capabilities": {
+                    "streaming": True,
+                    "tool_calling": False,
+                    "max_context_tokens": 8192,
+                    "max_output_tokens": 2048,
+                },
+            },
+            {
+                "id": "arcspot-fast",
+                "model_name": "qwen2.5:0.5b",
+            },
+        ],
+    })
+
+    assert len(config[0]["models"]) == 2
+    assert config[0]["models"][0] == {
+        "id": "arcspot-chat",
+        "model_name": "qwen2.5:0.5b",
+        "capabilities": {
+            "streaming": True,
+            "tool_calling": False,
+            "max_context_tokens": 8192,
+            "max_output_tokens": 2048,
+        },
+    }
+    assert config[0]["models"][1]["capabilities"] == {
+        "streaming": False,
+        "tool_calling": False,
+        "max_context_tokens": None,
+        "max_output_tokens": None,
+    }
+
+
+def test_json_configuration_normalizes_model_identifiers():
+    config = load_json_worker({
+        "worker_id": "worker-a",
+        "provider": "mock",
+        "models": [{
+            "id": "  arcspot-chat  ",
+            "model_name": "  internal-model  ",
+        }],
+    })
+
+    assert config[0]["models"][0]["id"] == "arcspot-chat"
+    assert config[0]["models"][0]["model_name"] == "internal-model"
+
+
+def test_json_configuration_rejects_empty_models():
+    with pytest.raises(ValueError, match="precisa ser uma lista"):
+        load_json_worker({
+            "worker_id": "worker-a",
+            "provider": "mock",
+            "models": [],
+        })
+
+
+@pytest.mark.parametrize("models", ["arcspot-chat", {}, None, 1])
+def test_json_configuration_rejects_non_list_models(models):
+    with pytest.raises(ValueError, match="precisa ser uma lista"):
+        load_json_worker({
+            "worker_id": "worker-a",
+            "provider": "mock",
+            "models": models,
+        })
+
+
+def test_json_configuration_rejects_duplicate_model_aliases():
+    with pytest.raises(ValueError, match="alias duplicado"):
+        load_json_worker({
+            "worker_id": "worker-a",
+            "provider": "mock",
+            "models": [
+                {"id": "arcspot-chat", "model_name": "model-a"},
+                {"id": "arcspot-chat", "model_name": "model-b"},
+            ],
+        })
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        {"model_name": "model-a"},
+        {"id": "arcspot-chat"},
+        {"id": "", "model_name": "model-a"},
+        {"id": "arcspot-chat", "model_name": ""},
+        {"id": 123, "model_name": "model-a"},
+        {"id": "arcspot-chat", "model_name": 123},
+    ],
+)
+def test_json_configuration_rejects_invalid_model_identity(model):
+    with pytest.raises(ValueError):
+        load_json_worker({
+            "worker_id": "worker-a",
+            "provider": "mock",
+            "models": [model],
+        })
+
+
+def test_json_configuration_rejects_unknown_model_fields():
+    with pytest.raises(ValueError, match="campos desconhecidos"):
+        load_json_worker({
+            "worker_id": "worker-a",
+            "provider": "mock",
+            "models": [{
+                "id": "arcspot-chat",
+                "model_name": "model-a",
+                "unexpected": True,
+            }],
+        })
+
+
+def test_json_configuration_rejects_unknown_capabilities():
+    with pytest.raises(ValueError, match="campos desconhecidos"):
+        load_json_worker({
+            "worker_id": "worker-a",
+            "provider": "mock",
+            "models": [{
+                "id": "arcspot-chat",
+                "model_name": "model-a",
+                "capabilities": {"parallel_decoding": True},
+            }],
+        })
+
+
+@pytest.mark.parametrize("value", [1, 0, "true", None, [], {}])
+def test_json_configuration_rejects_non_boolean_streaming_capability(value):
+    with pytest.raises(ValueError):
+        load_json_worker({
+            "worker_id": "worker-a",
+            "provider": "mock",
+            "models": [{
+                "id": "arcspot-chat",
+                "model_name": "model-a",
+                "capabilities": {"streaming": value},
+            }],
+        })
+
+
+@pytest.mark.parametrize("value", [1, 0, "false", None])
+def test_json_configuration_rejects_non_boolean_tool_calling_capability(value):
+    with pytest.raises(ValueError):
+        load_json_worker({
+            "worker_id": "worker-a",
+            "provider": "mock",
+            "models": [{
+                "id": "arcspot-chat",
+                "model_name": "model-a",
+                "capabilities": {"tool_calling": value},
+            }],
+        })
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("max_context_tokens", 0),
+        ("max_context_tokens", -1),
+        ("max_context_tokens", 1.5),
+        ("max_context_tokens", True),
+        ("max_output_tokens", 0),
+        ("max_output_tokens", -1),
+        ("max_output_tokens", 1.5),
+        ("max_output_tokens", False),
+    ],
+)
+def test_json_configuration_rejects_invalid_token_limits(field, value):
+    with pytest.raises(ValueError):
+        load_json_worker({
+            "worker_id": "worker-a",
+            "provider": "mock",
+            "models": [{
+                "id": "arcspot-chat",
+                "model_name": "model-a",
+                "capabilities": {field: value},
+            }],
+        })
+
+
+def test_json_configuration_rejects_non_object_capabilities():
+    with pytest.raises(ValueError, match="precisa ser um objeto"):
+        load_json_worker({
+            "worker_id": "worker-a",
+            "provider": "mock",
+            "models": [{
+                "id": "arcspot-chat",
+                "model_name": "model-a",
+                "capabilities": [],
+            }],
+        })
+
+
+def test_json_configuration_preserves_independent_model_capabilities():
+    config = load_json_worker({
+        "worker_id": "worker-a",
+        "provider": "mock",
+        "models": [
+            {
+                "id": "arcspot-chat",
+                "model_name": "model-a",
+                "capabilities": {"streaming": True},
+            },
+            {
+                "id": "arcspot-fast",
+                "model_name": "model-b",
+            },
+        ],
+    })
+
+    config[0]["models"][0]["capabilities"]["streaming"] = False
+
+    assert config[0]["models"][0]["capabilities"]["streaming"] is False
+    assert config[0]["models"][1]["capabilities"]["streaming"] is False
+
+
+@pytest.mark.parametrize(
+    "field",
+    [
+        "health_interval_seconds",
+        "health_timeout_seconds",
+        "degraded_latency_seconds",
+        "circuit_recovery_seconds",
+    ],
+)
+@pytest.mark.parametrize(
+    "value",
+    [
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        10 ** 1000,
+    ],
+)
+def test_json_configuration_rejects_non_finite_positive_runtime_values(
+    field,
+    value,
+):
+    with pytest.raises(ValueError, match="finito e maior que zero"):
+        load_json_worker({
+            "worker_id": "worker-a",
+            "provider": "mock",
+            "runtime_options": {field: value},
+        })
+
+
+def test_runtime_options_validator_accepts_valid_global_values():
+    from app.worker_config import validate_runtime_options
+
+    options = {
+        "health_interval_seconds": 10.0,
+        "health_timeout_seconds": 3.0,
+        "health_failure_threshold": 3,
+        "degraded_latency_seconds": 1.5,
+        "circuit_failure_threshold": 5,
+        "circuit_recovery_seconds": 30.0,
+    }
+
+    assert validate_runtime_options(options) == options
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        float("nan"),
+        float("inf"),
+        float("-inf"),
+        10 ** 1000,
+    ],
+)
+def test_runtime_options_validator_rejects_non_finite_global_values(value):
+    from app.worker_config import validate_runtime_options
+
+    with pytest.raises(ValueError, match="finito e maior que zero"):
+        validate_runtime_options({
+            "health_interval_seconds": value,
+        })
+
+
+def test_runtime_options_validator_rejects_non_object():
+    from app.worker_config import validate_runtime_options
+
+    with pytest.raises(ValueError, match="precisa ser um objeto"):
+        validate_runtime_options(None)
+
+
+def test_json_configuration_rejects_non_object_model_item():
+    with pytest.raises(ValueError, match=r"models\[0\].*objeto"):
+        load_json_worker({
+            "worker_id": "worker-a",
+            "provider": "mock",
+            "models": [None],
+        })

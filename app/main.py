@@ -3,12 +3,14 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 import asyncio
 import json
+import logging
 import math
 import os
 import time
 from typing import AsyncIterator
+from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from starlette.background import BackgroundTask
 from prometheus_client import (
@@ -25,23 +27,88 @@ from app.admission import (
     AdmissionRejected,
     AdmissionTimeout,
 )
-from app.providers.llama_cpp import LlamaCppProvider
-from app.providers.mock import MockProvider
+
+from app.admin.router import router as admin_router
+from app.admin.security import require_admin
 from app.schemas import ChatCompletionRequest, ChatCompletionResponse
+from app.providers.registry import provider_registry
 from app.rate_limit import TokenBucketRateLimiter
 from app.circuit_breaker import CircuitOpenError
 from app.orchestration import InferenceOrchestrator, WorkerRegistry, NoAvailableWorker
 from app.worker_manager import WorkerManager
-from app.worker_config import load_worker_configs
+from app.model_registry import (
+    ModelRegistry,
+    ModelDeployment,
+    ModelCapabilities,
+    UnknownModelError,
+)
+from app.worker_config import (
+    load_worker_configs,
+    validate_runtime_options,
+)
 from app.worker_performance import WorkerPerformanceTracker
 from app.resource_monitor import ResourceMonitor
+from app.worker_discovery import WorkerDiscovery
+from app.dynamic_worker_registrar import DynamicWorkerRegistrar
+from app.worker_discovery_monitor import (
+    WorkerDiscoveryReconciler,
+    ReconcilerStopTimeoutError,
+)
 from dotenv import load_dotenv
 
 load_dotenv()
 
+logger = logging.getLogger("uvicorn.error")
+
+
+def _log_inference_diagnostics(
+    *,
+    diagnostic_id,
+    provider,
+    worker_id,
+    streaming,
+    outcome,
+    admission_wait_seconds,
+    routing_seconds,
+    ttft_seconds,
+    generation_seconds,
+    inference_seconds,
+    total_seconds,
+):
+    try:
+        event = {
+            "diagnostic_id": diagnostic_id,
+            "provider": provider,
+            "worker_id": worker_id,
+            "streaming": streaming,
+            "outcome": outcome,
+            "admission_wait_ms": admission_wait_seconds * 1000.0,
+            "routing_ms": routing_seconds * 1000.0,
+            "ttft_ms": (
+                ttft_seconds * 1000.0
+                if ttft_seconds is not None
+                else None
+            ),
+            "generation_ms": (
+                generation_seconds * 1000.0
+                if generation_seconds is not None
+                else None
+            ),
+            "inference_ms": inference_seconds * 1000.0,
+            "total_ms": total_seconds * 1000.0,
+        }
+
+        logger.info(
+            "inference_request_completed %s",
+            json.dumps(event, ensure_ascii=False),
+        )
+    except Exception:
+        # Diagnostics must never prevent resource release.
+        pass
+
 
 # ============================================================
-# MÃƒÆ’Ã¢â‚¬Â°TRICAS PROMETHEUS
+# PROMETHEUS METRICS
 # ============================================================
 
 REQUESTS = Counter(
@@ -70,20 +137,33 @@ DURATION = Histogram(
 
 TTFT = Histogram(
     "arcspot_time_to_first_chunk_seconds",
-    "Time from request start until the first non-empty streamed content chunk",
+    "Gateway-observed time from request start until the first non-empty content chunk",
     ["provider"],
 )
 
 CHUNK_INTERVAL = Histogram(
     "arcspot_stream_chunk_interarrival_seconds",
-    "Time between consecutive non-empty content chunks; chunks are not necessarily tokens",
+    "Gateway-observed interval between non-empty content chunks; includes delivery delays; chunks are not necessarily tokens",
     ["provider"],
 )
 
 GENERATION_DURATION = Histogram(
     "arcspot_generation_duration_seconds",
-    "Generation time after the first streamed content chunk",
+    "Gateway-observed stream duration after first content; may include client backpressure",
     ["provider", "streaming"],
+)
+
+PROVIDER_GENERATION_DURATION = Histogram(
+    "arcspot_provider_generation_duration_seconds",
+    "Native generation duration reported by the inference provider",
+    ["provider", "streaming"],
+)
+
+PROVIDER_GENERATION_TOKENS_PER_SECOND = Histogram(
+    "arcspot_provider_generation_tokens_per_second",
+    "Completion tokens divided by native provider generation duration",
+    ["provider", "streaming"],
+    buckets=(5, 10, 20, 30, 35, 38, 40, 42, 45, 48, 50, 55, 60, 75, 100),
 )
 
 GENERATED_TOKENS = Counter(
@@ -100,7 +180,7 @@ STREAM_CHUNKS = Counter(
 
 GENERATION_TOKENS_PER_SECOND = Histogram(
     "arcspot_generation_tokens_per_second",
-    "Completion tokens divided by measured generation duration, when usage is available",
+    "Completion tokens divided by gateway-observed stream duration; may include client backpressure",
     ["provider", "streaming"],
     buckets=(5, 10, 20, 30, 35, 38, 40, 42, 45, 48, 50, 55, 60, 75, 100),
 )
@@ -153,7 +233,7 @@ RESOURCE_MONITOR_UP = Gauge(
 
 
 async def _publish_resource_metrics(monitor: ResourceMonitor) -> None:
-    """Publica a amostra mais recente do monitor nos gauges do Prometheus."""
+    """Publishes the latest monitor sample to Prometheus gauges."""
     while True:
         sample = monitor.latest_sample()
 
@@ -197,64 +277,17 @@ async def _publish_resource_metrics(monitor: ResourceMonitor) -> None:
 
         await asyncio.sleep(monitor.interval_seconds)
 # ============================================================
-# SELEÃ‡ÃƒO DO PROVIDER
+# PROVIDER SELECTION
 # ============================================================
 def create_provider(
     provider_name: str | None = None,
     provider_options: dict | None = None,
 ):
-    """Cria uma inst?ncia isolada do provider configurado."""
-
-    options = provider_options or {}
-
-    if provider_name is None:
-        provider_name = os.getenv("ARCSPOT_PROVIDER", "mock")
-
-    provider_name = provider_name.strip().lower()
-
-    if provider_name == "mock":
-        if options:
-            raise RuntimeError(
-                "MockProvider n?o aceita provider_options."
-            )
-        return MockProvider()
-
-    if provider_name == "llama_cpp":
-        return LlamaCppProvider(
-            base_url=options.get(
-                "base_url",
-                os.getenv(
-                    "LLAMA_CPP_BASE_URL",
-                    "http://127.0.0.1:9931/v1",
-                ),
-            ),
-            model=options.get(
-                "model",
-                os.getenv(
-                    "LLAMA_CPP_MODEL",
-                    "Qwen2.5-0.5B-Instruct",
-                ),
-            ),
-            timeout=float(
-                options.get(
-                    "timeout",
-                    os.getenv("LLAMA_CPP_TIMEOUT_SECONDS", "180"),
-                )
-            ),
-            stream_include_usage=options.get(
-                "stream_include_usage",
-                os.getenv(
-                    "LLAMA_CPP_STREAM_INCLUDE_USAGE",
-                    "false",
-                ).strip().lower() in {"1", "true", "yes", "on"},
-            ),
-        )
-
-    raise RuntimeError(
-        f"Unsupported ARCSPOT_PROVIDER={provider_name!r}. "
-        "Supported values: mock, llama_cpp."
+    """Creates an isolated instance through the provider registry."""
+    return provider_registry.create(
+        name=provider_name,
+        options=provider_options,
     )
-
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -274,12 +307,29 @@ async def lifespan(app: FastAPI):
             os.getenv("ARCSPOT_ROUTER_MIN_SUCCESSFUL_EXECUTIONS", "3")
         ),
     )
-    manager = WorkerManager(orchestrator)
+    model_registry = ModelRegistry()
+    manager = WorkerManager(orchestrator, model_registry)
+
+    discovery = WorkerDiscovery()
+    registrar = DynamicWorkerRegistrar(
+        discovery=discovery,
+        provider_registry_instance=provider_registry,
+        worker_manager=manager,
+    )
+    reconciler = WorkerDiscoveryReconciler(
+        discovery=discovery,
+        manager=manager,
+        registrar=registrar,
+    )
 
     app.state.worker_registry = registry
     app.state.orchestrator = orchestrator
     app.state.worker_manager = manager
+    app.state.model_registry = model_registry
     app.state.worker_performance_tracker = performance_tracker
+    app.state.worker_discovery = discovery
+    app.state.dynamic_worker_registrar = registrar
+    app.state.worker_discovery_reconciler = reconciler
 
     resource_monitor = None
     resource_metrics_task = None
@@ -311,8 +361,22 @@ async def lifespan(app: FastAPI):
                 ),
             }
 
-            # Op??es espec?ficas do worker sobrescrevem os padr?es globais.
+            # Worker-specific options override global defaults.
             runtime_options.update(worker_config["runtime_options"])
+            runtime_options = validate_runtime_options(
+                runtime_options,
+                f"worker {worker_config['worker_id']}.runtime_options",
+            )
+
+            model_deployments = tuple(
+                ModelDeployment(
+                    model_id=model["id"],
+                    worker_id=worker_config["worker_id"],
+                    model_name=model["model_name"],
+                    capabilities=ModelCapabilities(**model["capabilities"]),
+                )
+                for model in worker_config.get("models", [])
+            )
 
             provider = create_provider(
                 provider_name=worker_config["provider"],
@@ -323,21 +387,27 @@ async def lifespan(app: FastAPI):
                 worker_id=worker_config["worker_id"],
                 provider=provider,
                 max_concurrency=worker_config["max_concurrency"],
+                model_deployments=model_deployments,
+                **(
+                    {"token_capacity": worker_config["token_capacity"]}
+                    if "token_capacity" in worker_config
+                    else {}
+                ),
                 **runtime_options,
             )
 
             runtimes.append(runtime)
 
         if not runtimes:
-            raise RuntimeError("O pool n?o possui workers inicializados.")
+            raise RuntimeError("O pool não possui workers inicializados.")
 
-        # Aliases de compatibilidade: apontam para o primeiro worker.
+        # Compatibility aliases point to the first worker.
         primary_runtime = runtimes[0]
         app.state.provider = primary_runtime.provider
         app.state.circuit_breaker = primary_runtime.circuit_breaker
         app.state.worker_health_monitor = primary_runtime.health_monitor
 
-        # Controlador global de concorr?ncia e fila.
+        # Global concurrency and queue controller.
         app.state.admission_controller = AdmissionController(
             max_concurrency=int(
                 os.getenv("ARCSPOT_MAX_CONCURRENCY", "2")
@@ -350,7 +420,7 @@ async def lifespan(app: FastAPI):
             ),
         )
 
-        # Limitador de requisi??es por cliente.
+        # Per-client request rate limiter.
         app.state.rate_limiter = TokenBucketRateLimiter(
             capacity=int(os.getenv("ARCSPOT_RATE_LIMIT_CAPACITY", "60")),
             refill_rate=float(
@@ -375,22 +445,38 @@ async def lifespan(app: FastAPI):
         )
         RESOURCE_MONITOR_UP.set(1)
 
+        await reconciler.start()
+
         yield
     finally:
         try:
-            if resource_metrics_task is not None:
-                resource_metrics_task.cancel()
-                try:
-                    await resource_metrics_task
-                except asyncio.CancelledError:
-                    pass
+            try:
+                await reconciler.stop()
+            except ReconcilerStopTimeoutError:
+                # Cooperative stop timed out. Cancel and
+                # await shielded cleanup before stopping the Manager.
+                task = reconciler._task
+                if task is not None:
+                    task.cancel()
+                    await asyncio.gather(task, return_exceptions=True)
         finally:
             try:
-                if resource_monitor is not None:
-                    await resource_monitor.stop()
+                if resource_metrics_task is not None:
+                    resource_metrics_task.cancel()
+                    try:
+                        await resource_metrics_task
+                    except asyncio.CancelledError:
+                        pass
             finally:
-                RESOURCE_MONITOR_UP.set(0)
-                await manager.shutdown()
+                try:
+                    if resource_monitor is not None:
+                        await resource_monitor.stop()
+                finally:
+                    RESOURCE_MONITOR_UP.set(0)
+                    try:
+                        await registrar.shutdown()
+                    finally:
+                        await manager.shutdown()
 app = FastAPI(
     title="ARCSPOT AI Infrastructure",
     version="0.3.0",
@@ -404,6 +490,9 @@ app = FastAPI(
 # ============================================================
 # HEALTH CHECK
 # ============================================================
+
+app.include_router(admin_router)
+
 
 @app.get("/health")
 async def health():
@@ -425,7 +514,127 @@ async def health():
 # PROMETHEUS METRICS ENDPOINT
 # ============================================================
 
-@app.get("/workers/health")
+@app.get("/v1/models")
+async def list_models():
+    """Lists public aliases registered in the gateway."""
+    model_registry = getattr(app.state, "model_registry", None)
+
+    model_ids = (
+        model_registry.list_models()
+        if model_registry is not None
+        else ()
+    )
+
+    return {
+        "object": "list",
+        "data": [
+            {
+                "id": model_id,
+                "object": "model",
+                "created": 0,
+                "owned_by": "arcspot",
+            }
+            for model_id in model_ids
+        ],
+    }
+
+
+@app.get("/v1/models/{model_id}/availability")
+async def model_availability(model_id: str):
+    """Returns the operational availability of a model's deployments."""
+    model_registry = getattr(app.state, "model_registry", None)
+
+    if model_registry is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown model: {model_id}",
+        )
+
+    try:
+        deployments = model_registry.resolve(model_id)
+    except UnknownModelError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Unknown model: {model_id}",
+        ) from exc
+
+    worker_snapshot = await app.state.orchestrator.snapshot()
+    worker_by_id = {
+        worker["worker_id"]: worker
+        for worker in worker_snapshot
+    }
+
+    counts = {
+        "total": len(deployments),
+        "healthy": 0,
+        "degraded": 0,
+        "unhealthy": 0,
+        "unknown": 0,
+    }
+
+    routable_workers = []
+    routable_statuses = set()
+    available_capacity = 0
+
+    for deployment in deployments:
+        worker = worker_by_id.get(deployment.worker_id)
+
+        worker_status = (
+            worker["health_status"]
+            if worker is not None
+            else "UNKNOWN"
+        )
+
+        normalized_status = str(worker_status).upper()
+
+        if normalized_status not in {
+            "HEALTHY",
+            "DEGRADED",
+            "UNHEALTHY",
+            "UNKNOWN",
+        }:
+            normalized_status = "UNKNOWN"
+
+        counts[normalized_status.lower()] += 1
+
+        if normalized_status not in {"HEALTHY", "DEGRADED"}:
+            continue
+
+        if worker is None:
+            continue
+
+        free_capacity = max(
+            0,
+            worker["max_concurrency"] - worker["active_requests"],
+        )
+
+        available_capacity += free_capacity
+
+        if free_capacity > 0:
+            routable_workers.append(deployment.worker_id)
+            routable_statuses.add(normalized_status)
+
+    if "HEALTHY" in routable_statuses:
+        overall_status = "available"
+    elif "DEGRADED" in routable_statuses:
+        overall_status = "degraded"
+    elif counts["healthy"] > 0 or counts["degraded"] > 0:
+        overall_status = "busy"
+    elif counts["unhealthy"] == counts["total"]:
+        overall_status = "unavailable"
+    else:
+        overall_status = "unknown"
+
+    return {
+        "model": model_id,
+        "status": overall_status,
+        "deployments": counts,
+        "available_capacity": available_capacity,
+        "routable_workers": routable_workers,
+    }
+
+
+@app.get("/workers/health", dependencies=[Depends(require_admin)])
 async def workers_health():
     manager = getattr(app.state, "worker_manager", None)
 
@@ -443,7 +652,11 @@ async def workers_health():
         health = runtime.health_monitor.snapshot()
 
         worker_data = {
-            **health,
+            "latency_seconds": health.get("latency_seconds"),
+            "consecutive_failures": health.get("consecutive_failures", 0),
+            "last_checked_at": health.get("last_checked_at"),
+            "last_error": "Health check failed." if health.get("last_error") else None,
+            "details": None,
             "worker_id": record["worker_id"],
             "worker": record["worker_id"],
             "provider": record["provider"],
@@ -453,6 +666,16 @@ async def workers_health():
             "max_concurrency": record["max_concurrency"],
             "utilization": record["utilization"],
         }
+
+        # Expose logical token capacity only for budgeted workers.
+        for key in (
+            "token_capacity",
+            "reserved_tokens",
+            "available_tokens",
+            "token_utilization",
+        ):
+            if key in record:
+                worker_data[key] = record[key]
 
         workers.append(worker_data)
 
@@ -475,7 +698,7 @@ async def workers_health():
     }
 
 
-@app.get("/workers/performance")
+@app.get("/workers/performance", dependencies=[Depends(require_admin)])
 async def workers_performance():
     tracker = getattr(
         app.state,
@@ -510,15 +733,142 @@ async def metrics():
 # ============================================================
 
 @app.post("/v1/chat/completions")
-async def chat_completions(request: ChatCompletionRequest, http_request: Request):
+async def chat_completions(
+    request: ChatCompletionRequest,
+    http_request: Request,
+    http_response: Response,
+):
 
     provider = app.state.provider
     provider_name = provider.name
 
+    diagnostic_id = uuid4().hex
     started_at = time.perf_counter()
     streaming = request.stream
+    http_response.headers["X-Request-ID"] = request.request_id
+    http_response.headers["X-Diagnostic-ID"] = diagnostic_id
 
-    # Identifica o cliente pela conexao recebida pelo servidor ASGI.
+    # Resolve the public alias before reserving capacity.
+    # Preserve legacy routing when no deployments are registered.
+    model_registry = getattr(app.state, "model_registry", None)
+    deployment_by_worker = {}
+    eligible_worker_ids = None
+    provider_request = request
+
+    if model_registry is not None and model_registry.list_models():
+        try:
+            deployments = model_registry.resolve(request.model)
+        except UnknownModelError as exc:
+            REQUESTS.labels(
+                provider=provider_name,
+                streaming=str(streaming).lower(),
+                status="404",
+            ).inc()
+            DURATION.labels(
+                provider=provider_name,
+                streaming=str(streaming).lower(),
+            ).observe(time.perf_counter() - started_at)
+
+            raise HTTPException(
+                status_code=404,
+                detail=f"Unknown model: {request.model}",
+            ) from exc
+
+        requirements = ModelCapabilities(
+            streaming=request.stream,
+            max_output_tokens=request.max_tokens,
+        )
+
+        compatible_deployments = tuple(
+            deployment
+            for deployment in deployments
+            if deployment.capabilities.supports(requirements)
+        )
+
+        deployment_by_worker = {
+            deployment.worker_id: deployment
+            for deployment in compatible_deployments
+        }
+        eligible_worker_ids = set(deployment_by_worker)
+
+        if not eligible_worker_ids:
+            REQUESTS.labels(
+                provider=provider_name,
+                streaming=str(streaming).lower(),
+                status="503",
+            ).inc()
+            DURATION.labels(
+                provider=provider_name,
+                streaming=str(streaming).lower(),
+            ).observe(time.perf_counter() - started_at)
+
+            raise HTTPException(
+                status_code=503,
+                detail=(
+                    f"No deployment of model '{request.model}' "
+                    "supports the requested capabilities."
+                ),
+                headers={"Retry-After": "1"},
+            )
+
+    # Identify the client from the connection received by the ASGI server.
+    def refresh_deployment_snapshot():
+        nonlocal deployment_by_worker, eligible_worker_ids
+
+        if model_registry is None or eligible_worker_ids is None:
+            return False
+
+        try:
+            current_deployments = model_registry.resolve(request.model)
+        except UnknownModelError:
+            current_deployments = ()
+
+        compatible = tuple(
+            deployment
+            for deployment in current_deployments
+            if deployment.capabilities.supports(requirements)
+        )
+
+        refreshed_deployment_by_worker = {
+            deployment.worker_id: deployment
+            for deployment in compatible
+        }
+        snapshot_changed = (
+            refreshed_deployment_by_worker != deployment_by_worker
+        )
+
+        deployment_by_worker = refreshed_deployment_by_worker
+        eligible_worker_ids = set(deployment_by_worker)
+
+        return snapshot_changed
+
+    async def validate_reserved_deployment(
+        reserved_lease,
+        expected_deployment,
+        permit,
+    ) -> bool:
+        """Revalidate the tokenized deployment after circuit acquisition."""
+
+        if reserved_lease.worker.token_budget is None:
+            return True
+
+        valid = False
+
+        try:
+            refresh_deployment_snapshot()
+
+            current_deployment = deployment_by_worker.get(
+                reserved_lease.worker.worker_id
+            )
+
+            valid = current_deployment == expected_deployment
+
+            return valid
+
+        finally:
+            if not valid:
+                await permit.abandon()
+
     client_id = (
         http_request.client.host
         if http_request.client is not None
@@ -547,11 +897,16 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
             },
         )
 
-    # Reserva primeiro a capacidade global e a fila limitada.
+    # Reserve global capacity and the bounded queue first.
     controller = app.state.admission_controller
+
+    admission_started_at = time.perf_counter()
 
     try:
         lease = await controller.acquire()
+        admission_wait_seconds = max(
+            0.0, time.perf_counter() - admission_started_at
+        )
 
     except (AdmissionRejected, AdmissionTimeout) as exc:
         REQUESTS.labels(
@@ -567,21 +922,50 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
 
         raise HTTPException(
             status_code=503,
-            detail=str(exc),
+            detail="Admission queue timeout." if isinstance(exc, AdmissionTimeout) else "Capacity exhausted",
             headers={"Retry-After": "1"},
         ) from exc
 
-    # Seleciona workers saudaveis e ignora aqueles com circuit breaker aberto.
+    # Select healthy workers and skip those with open circuit breakers.
     excluded_worker_ids = set()
     open_circuit_retry_after = None
 
+    routing_started_at = time.perf_counter()
+
+    # Allow normal worker traversal plus bounded deployment retries.
+    routing_attempts_remaining = max(
+        8,
+        len(app.state.orchestrator.registry.list_workers()) + 4,
+    )
+
     while True:
         try:
-            worker_lease = await app.state.orchestrator.acquire(
-                exclude_worker_ids=excluded_worker_ids
+            if routing_attempts_remaining <= 0:
+                raise NoAvailableWorker(
+                    "Routing attempt budget exhausted."
+                )
+
+            routing_attempts_remaining -= 1
+            routing_deployments = dict(deployment_by_worker)
+
+            worker_lease = await app.state.orchestrator.acquire_for_request(
+                request=request,
+                exclude_worker_ids=excluded_worker_ids,
+                eligible_worker_ids=eligible_worker_ids,
+                deployments=routing_deployments,
             )
 
         except NoAvailableWorker as exc:
+            snapshot_changed = refresh_deployment_snapshot()
+
+            if (
+                routing_attempts_remaining > 0
+                and snapshot_changed
+                and eligible_worker_ids
+                and eligible_worker_ids - excluded_worker_ids
+            ):
+                continue
+
             try:
                 await lease.release()
             finally:
@@ -613,15 +997,49 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
             raise
 
         try:
+            selected_worker_id = worker_lease.worker.worker_id
+
+            # Revalidate the alias after acquiring the lease: the worker may have been
+            # removed and re-registered while waiting.
+            refresh_deployment_snapshot()
+            deployment = deployment_by_worker.get(selected_worker_id)
+
+            if eligible_worker_ids is not None and deployment is None:
+                excluded_worker_ids.add(selected_worker_id)
+                await worker_lease.release()
+                continue
+
+            # A native token count must match the selected deployment.
+            if (
+                worker_lease.worker.token_budget is not None
+                and deployment != routing_deployments.get(selected_worker_id)
+            ):
+                await worker_lease.release()
+                continue
+
             runtime = app.state.worker_manager.get_worker(
-                worker_lease.worker.worker_id
+                selected_worker_id
             )
 
-            selected_worker_id = worker_lease.worker.worker_id
+
             provider = worker_lease.worker.provider
             provider_name = provider.name
 
+            provider_request = (
+                request.model_copy(update={"model": deployment.model_name})
+                if deployment is not None
+                else request
+            )
+
             circuit_permit = await runtime.circuit_breaker.acquire()
+
+            if not await validate_reserved_deployment(
+                worker_lease,
+                deployment,
+                circuit_permit,
+            ):
+                await worker_lease.release()
+                continue
 
         except CircuitOpenError as exc:
             worker_id = worker_lease.worker.worker_id
@@ -635,7 +1053,7 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                     exc.retry_after,
                 )
 
-            # Libera a capacidade antes de tentar outro worker.
+            # Release capacity before trying another worker.
             try:
                 await worker_lease.release()
             except BaseException:
@@ -651,8 +1069,12 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                 await lease.release()
             raise
 
-        # Worker e circuit permit adquiridos com sucesso.
+        # Worker selected and circuit breaker permit acquired.
         break
+
+    routing_seconds = max(
+        0.0, time.perf_counter() - routing_started_at
+    )
 
     # --------------------------------------------------------
     # STREAMING SSE
@@ -670,12 +1092,34 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
 
             usage = None
             finish_reason = "stop"
+            provider_generation_duration_seconds = None
             inference_started_at = time.perf_counter()
             inference_outcome = "cancelled"
+            provider_wait_elapsed = 0.0
+
+            async def timed_provider_stream(stream):
+                nonlocal provider_wait_elapsed
+
+                iterator = stream.__aiter__()
+
+                while True:
+                    wait_started_at = time.perf_counter()
+
+                    try:
+                        item = await anext(iterator)
+                    except StopAsyncIteration:
+                        return
+                    finally:
+                        provider_wait_elapsed += max(
+                            0.0,
+                            time.perf_counter() - wait_started_at,
+                        )
+
+                    yield item
 
             try:
-                # Providers com suporte a metadados podem fornecer
-                # usage e finish_reason durante o streaming.
+                # Providers with metadata support may supply
+                # usage and finish_reason during streaming.
 
                 generate_with_metadata = getattr(
                     provider,
@@ -685,17 +1129,35 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
 
                 if generate_with_metadata is not None:
 
-                    stream_iterator = generate_with_metadata(request)
+                    stream_iterator = generate_with_metadata(provider_request)
 
-                    async for event in stream_iterator:
+                    async for event in timed_provider_stream(stream_iterator):
 
                         content = event.get("content") or ""
 
-                        # Captura os tokens informados pelo provider.
+                        # Capture token counts reported by the provider.
                         if event.get("usage"):
                             usage = event["usage"]
 
-                        # Preserva o motivo real de finalizaÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o.
+                        candidate_duration = event.get(
+                            "generation_duration_seconds"
+                        )
+                        try:
+                            valid_candidate_duration = (
+                                isinstance(candidate_duration, (int, float))
+                                and not isinstance(candidate_duration, bool)
+                                and math.isfinite(candidate_duration)
+                                and candidate_duration > 0
+                            )
+                        except (OverflowError, TypeError):
+                            valid_candidate_duration = False
+
+                        if valid_candidate_duration:
+                            provider_generation_duration_seconds = float(
+                                candidate_duration
+                            )
+
+                        # Preserve the actual finish reason.
                         if event.get("finish_reason"):
                             finish_reason = event["finish_reason"]
 
@@ -703,7 +1165,7 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
 
                             now = time.perf_counter()
 
-                            # TTFT: tempo atÃƒÆ’Ã‚Â© o primeiro fragmento.
+                            # TTFT: time to the first chunk.
                             if first_chunk_at is None:
 
                                 first_chunk_at = now
@@ -714,7 +1176,7 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                                     first_chunk_at - started_at
                                 )
 
-                            # Intervalo entre fragmentos.
+                            # Interval between chunks.
                             elif previous_chunk_at is not None:
 
                                 CHUNK_INTERVAL.labels(
@@ -747,12 +1209,14 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                             )
 
                 # ------------------------------------------------
-                # FALLBACK PARA PROVIDERS SEM METADADOS
+                # FALLBACK FOR PROVIDERS WITHOUT METADATA
                 # ------------------------------------------------
 
                 else:
 
-                    async for content in provider.generate(request):
+                    async for content in timed_provider_stream(
+                        provider.generate(provider_request)
+                    ):
 
                         if not content:
                             continue
@@ -800,12 +1264,12 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                             f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
                         )
 
-                # O provider terminou a geracao normalmente.
+                # The provider completed generation normally.
                 inference_outcome = "success"
                 await circuit_permit.success()
 
                 # ------------------------------------------------
-                # NOVO: ENCAMINHAMENTO DO USAGE AO CLIENTE SSE
+                # FORWARD USAGE TO THE SSE CLIENT
                 # ------------------------------------------------
 
                 if usage:
@@ -824,7 +1288,7 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                     )
 
                 # ------------------------------------------------
-                # EVENTO FINAL DO STREAMING
+                # FINAL STREAMING EVENT
                 # ------------------------------------------------
 
                 final_chunk = {
@@ -856,14 +1320,14 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                 inference_outcome = "failure"
                 await circuit_permit.failure()
 
-                # Os headers HTTP 200 podem ja ter sido enviados.
-                # Registramos o erro no prÃƒÆ’Ã‚Â³prio fluxo SSE.
+                # HTTP 200 headers may already have been sent.
+                # Report the error within the SSE stream.
 
                 status = "stream_error"
 
                 error = {
                     "error": {
-                        "message": str(exc),
+                        "message": "Inference provider failed.",
                         "type": "inference_provider_error",
                     }
                 }
@@ -883,6 +1347,28 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                     finished_at - inference_started_at,
                 )
 
+                _log_inference_diagnostics(
+                    diagnostic_id=diagnostic_id,
+                    provider=provider_name,
+                    worker_id=selected_worker_id,
+                    streaming=True,
+                    outcome=inference_outcome,
+                    admission_wait_seconds=admission_wait_seconds,
+                    routing_seconds=routing_seconds,
+                    ttft_seconds=(
+                        first_chunk_at - started_at
+                        if first_chunk_at is not None
+                        else None
+                    ),
+                    generation_seconds=(
+                        finished_at - first_chunk_at
+                        if first_chunk_at is not None
+                        else None
+                    ),
+                    inference_seconds=inference_elapsed,
+                    total_seconds=max(0.0, finished_at - started_at),
+                )
+
                 INFERENCE_OUTCOMES.labels(
                     provider=provider_name,
                     outcome=inference_outcome,
@@ -898,23 +1384,23 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                     app.state.worker_performance_tracker.record_success(
                         selected_worker_id,
                         provider_name,
-                        inference_elapsed,
+                        provider_wait_elapsed,
                     )
                 elif inference_outcome == "failure":
                     app.state.worker_performance_tracker.record_failure(
                         selected_worker_id,
                         provider_name,
-                        inference_elapsed,
+                        provider_wait_elapsed,
                     )
 
-                # Quantidade de fragmentos, nÃƒÆ’Ã‚Â£o de tokens.
+                # Number of chunks, not tokens.
                 if chunk_count:
 
                     STREAM_CHUNKS.labels(
                         provider=provider_name
                     ).inc(chunk_count)
 
-                # Tokens reais informados pelo provider.
+                # Actual tokens reported by the provider.
                 completion_tokens = (
                     usage or {}
                 ).get("completion_tokens")
@@ -928,7 +1414,7 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                         provider=provider_name
                     ).inc(completion_tokens)
 
-                # DuraÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o da geraÃƒÆ’Ã‚Â§ÃƒÆ’Ã‚Â£o apÃƒÆ’Ã‚Â³s o primeiro fragmento.
+                # Generation duration after the first chunk.
                 if first_chunk_at is not None:
 
                     generation_seconds = max(
@@ -941,7 +1427,7 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                         streaming="true",
                     ).observe(generation_seconds)
 
-                    # Throughput somente quando hÃƒÆ’Ã‚Â¡ usage real.
+                    # Report throughput only when actual usage is available.
                     if (
                         isinstance(completion_tokens, int)
                         and completion_tokens > 0
@@ -953,6 +1439,28 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                             streaming="true",
                         ).observe(
                             completion_tokens / generation_seconds
+                        )
+
+                if (
+                    inference_outcome == "success"
+                    and provider_generation_duration_seconds is not None
+                ):
+                    PROVIDER_GENERATION_DURATION.labels(
+                        provider=provider_name,
+                        streaming="true",
+                    ).observe(provider_generation_duration_seconds)
+
+                    if (
+                        isinstance(completion_tokens, int)
+                        and not isinstance(completion_tokens, bool)
+                        and completion_tokens > 0
+                    ):
+                        PROVIDER_GENERATION_TOKENS_PER_SECOND.labels(
+                            provider=provider_name,
+                            streaming="true",
+                        ).observe(
+                            completion_tokens
+                            / provider_generation_duration_seconds
                         )
 
                 REQUESTS.labels(
@@ -968,11 +1476,11 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                     finished_at - started_at
                 )
 
-                # Garante a liberacao mesmo quando o stream e cancelado.
+                # Ensure release even when the stream is cancelled.
                 await release_stream_resources()
 
         async def release_stream_resources():
-            # Libera todos os recursos mesmo se uma etapa de cleanup falhar.
+            # Release all resources even if one cleanup step fails.
             try:
                 await circuit_permit.abandon()
             finally:
@@ -984,6 +1492,10 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
         return StreamingResponse(
             event_stream(),
             media_type="text/event-stream",
+            headers={
+                "X-Request-ID": request.request_id,
+                "X-Diagnostic-ID": diagnostic_id,
+            },
             background=BackgroundTask(release_stream_resources),
         )
 
@@ -995,12 +1507,12 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
     inference_outcome = "cancelled"
 
     try:
-        # Cada worker pode ser tentado uma unica vez nesta requisicao.
+        # Each worker can be attempted only once for this request.
         while True:
             attempt_started_at = time.perf_counter()
 
             try:
-                result = await provider.complete(request)
+                result = await provider.complete(provider_request)
 
             except asyncio.CancelledError:
                 inference_outcome = "cancelled"
@@ -1034,36 +1546,77 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                     outcome="failure",
                 ).inc()
 
-                # Contabiliza a falha antes de tentar outro worker.
+                # Count the failure before trying another worker.
                 await circuit_permit.failure()
 
                 excluded_worker_ids.add(selected_worker_id)
 
-                # Mantem a admissao global, mas libera o worker que falhou.
+                # Keep global admission but release the failed worker.
                 await worker_lease.release()
 
-                # Procura outro worker, ignorando circuitos abertos.
+                # Find another worker, skipping open circuits.
                 while True:
                     try:
+                        if routing_attempts_remaining <= 0:
+                            raise NoAvailableWorker(
+                                "Routing attempt budget exhausted."
+                            )
+
+                        routing_attempts_remaining -= 1
+                        routing_deployments = dict(deployment_by_worker)
+
                         next_worker_lease = (
-                            await app.state.orchestrator.acquire(
-                                exclude_worker_ids=excluded_worker_ids
+                            await app.state.orchestrator.acquire_for_request(
+                                request=request,
+                                exclude_worker_ids=excluded_worker_ids,
+                                eligible_worker_ids=eligible_worker_ids,
+                                deployments=routing_deployments,
                             )
                         )
 
                     except NoAvailableWorker:
+                        snapshot_changed = refresh_deployment_snapshot()
+
+                        if (
+                            routing_attempts_remaining > 0
+                            and snapshot_changed
+                            and eligible_worker_ids
+                            and eligible_worker_ids - excluded_worker_ids
+                        ):
+                            continue
+
                         raise HTTPException(
                             status_code=502,
-                            detail=(
-                                "Inference provider error: "
-                                f"{provider_exc}"
-                            ),
+                            detail="Inference provider failed.",
                         ) from provider_exc
 
                     try:
                         next_worker_id = (
                             next_worker_lease.worker.worker_id
                         )
+
+                        # Failover must also validate the current deployment
+                        # without reusing the previous attempt's snapshot.
+                        refresh_deployment_snapshot()
+                        next_deployment = deployment_by_worker.get(
+                            next_worker_id
+                        )
+
+                        if (
+                            eligible_worker_ids is not None
+                            and next_deployment is None
+                        ):
+                            excluded_worker_ids.add(next_worker_id)
+                            await next_worker_lease.release()
+                            continue
+
+                        if (
+                            next_worker_lease.worker.token_budget is not None
+                            and next_deployment
+                            != routing_deployments.get(next_worker_id)
+                        ):
+                            await next_worker_lease.release()
+                            continue
 
                         next_runtime = (
                             app.state.worker_manager.get_worker(
@@ -1075,6 +1628,14 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                             await next_runtime.circuit_breaker.acquire()
                         )
 
+                        if not await validate_reserved_deployment(
+                            next_worker_lease,
+                            next_deployment,
+                            next_circuit_permit,
+                        ):
+                            await next_worker_lease.release()
+                            continue
+
                     except CircuitOpenError:
                         excluded_worker_ids.add(next_worker_id)
                         await next_worker_lease.release()
@@ -1084,7 +1645,7 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                         await next_worker_lease.release()
                         raise
 
-                    # Substitui os recursos da tentativa anterior.
+                    # Replace resources from the previous attempt.
                     worker_lease = next_worker_lease
                     runtime = next_runtime
                     circuit_permit = next_circuit_permit
@@ -1093,11 +1654,19 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
                     provider = worker_lease.worker.provider
                     provider_name = provider.name
 
+                    provider_request = (
+                        request.model_copy(
+                            update={"model": next_deployment.model_name}
+                        )
+                        if next_deployment is not None
+                        else request
+                    )
+
                     break
 
                 continue
 
-            # Sucesso: registra somente a tentativa que respondeu.
+            # Success: record only the attempt that returned a response.
             inference_elapsed = max(
                 0.0,
                 time.perf_counter() - attempt_started_at,
@@ -1140,20 +1709,28 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
             "generation_duration_seconds"
         )
 
-        if (
-            isinstance(generation_seconds, (int, float))
-            and generation_seconds > 0
-        ):
-            GENERATION_DURATION.labels(
+        try:
+            valid_generation_duration = (
+                isinstance(generation_seconds, (int, float))
+                and not isinstance(generation_seconds, bool)
+                and math.isfinite(generation_seconds)
+                and generation_seconds > 0
+            )
+        except (OverflowError, TypeError):
+            valid_generation_duration = False
+
+        if valid_generation_duration:
+            PROVIDER_GENERATION_DURATION.labels(
                 provider=provider_name,
                 streaming="false",
             ).observe(generation_seconds)
 
             if (
                 isinstance(completion_tokens, int)
+                and not isinstance(completion_tokens, bool)
                 and completion_tokens > 0
             ):
-                GENERATION_TOKENS_PER_SECOND.labels(
+                PROVIDER_GENERATION_TOKENS_PER_SECOND.labels(
                     provider=provider_name,
                     streaming="false",
                 ).observe(
@@ -1162,7 +1739,7 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
 
         response = ChatCompletionResponse(
             id=f"chatcmpl-{request.request_id}",
-            model=result.get("model") or request.model,
+            model=request.model,
             choices=[
                 {
                     "index": 0,
@@ -1214,7 +1791,7 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
         raise
 
     except Exception as exc:
-        if inference_outcome != "failure":
+        if inference_outcome not in ("failure", "success"):
             inference_elapsed = max(
                 0.0,
                 time.perf_counter() - inference_started_at,
@@ -1244,16 +1821,34 @@ async def chat_completions(request: ChatCompletionRequest, http_request: Request
 
         raise HTTPException(
             status_code=502,
-            detail=f"Inference provider error: {exc}",
+            detail="Inference provider failed.",
         ) from exc
 
     finally:
+        finished_at = time.perf_counter()
+
+        _log_inference_diagnostics(
+            diagnostic_id=diagnostic_id,
+            provider=provider_name,
+            worker_id=selected_worker_id,
+            streaming=False,
+            outcome=inference_outcome,
+            admission_wait_seconds=admission_wait_seconds,
+            routing_seconds=routing_seconds,
+            ttft_seconds=None,
+            generation_seconds=None,
+            inference_seconds=max(
+                0.0, finished_at - inference_started_at
+            ),
+            total_seconds=max(0.0, finished_at - started_at),
+        )
+
         INFERENCE_OUTCOMES.labels(
             provider=provider_name,
             outcome=inference_outcome,
         ).inc()
 
-        # Libera primeiro a capacidade do worker e depois a admissao global.
+        # Release worker capacity first, then global admission.
         try:
             await worker_lease.release()
         finally:

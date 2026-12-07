@@ -3,7 +3,7 @@ import json
 import math
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -11,25 +11,25 @@ REPORTS_DIR = PROJECT_ROOT / "reports"
 
 
 def load_json(path: Path) -> dict[str, Any]:
-    """Carrega e valida um relatório JSON."""
+    """Loads and validates a JSON report."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise ValueError(f"Não foi possível ler {path}: {exc}") from exc
+        raise ValueError(f"Could not read {path}: {exc}") from exc
 
     if not isinstance(data, dict):
-        raise ValueError(f"Formato inválido em {path}: esperado objeto JSON.")
+        raise ValueError(f"Invalid format in {path}: expected a JSON object.")
 
     return data
 
 
 def find_latest_comparison() -> Path:
-    """Localiza o relatório consolidado mais recente."""
+    """Finds the latest consolidated report."""
     files = list(REPORTS_DIR.glob("benchmark_comparison_*.json"))
 
     if not files:
         raise FileNotFoundError(
-            f"Nenhum relatório encontrado em {REPORTS_DIR}"
+            f"No report found in {REPORTS_DIR}"
         )
 
     def report_timestamp(path: Path) -> datetime:
@@ -47,8 +47,8 @@ def find_latest_comparison() -> Path:
     return max(files, key=report_timestamp)
 
 
-def _is_finite_number(value: Any) -> bool:
-    """Aceita apenas numeros reais finitos, excluindo booleanos."""
+def _is_finite_number(value: Any) -> TypeGuard[int | float]:
+    """Accepts only finite real numbers, excluding booleans."""
     return (
         isinstance(value, (int, float))
         and not isinstance(value, bool)
@@ -71,17 +71,17 @@ def _validate_number(
 
     if not _is_finite_number(value):
         raise ValueError(
-            f"Valor numerico invalido em {field}, experimento {index}."
+            f"Invalid numeric value in {field}, experiment {index}."
         )
 
     if minimum is not None and value < minimum:
         raise ValueError(
-            f"Valor abaixo do minimo em {field}, experimento {index}."
+            f"Value below minimum in {field}, experiment {index}."
         )
 
     if maximum is not None and value > maximum:
         raise ValueError(
-            f"Valor acima do maximo em {field}, experimento {index}."
+            f"Value above maximum in {field}, experiment {index}."
         )
 
 
@@ -93,24 +93,24 @@ def _validate_integer(
 ) -> None:
     if not isinstance(value, int) or isinstance(value, bool):
         raise ValueError(
-            f"Valor inteiro invalido em {field}, experimento {index}."
+            f"Invalid integer value in {field}, experiment {index}."
         )
 
     if value < minimum:
         raise ValueError(
-            f"Valor abaixo do minimo em {field}, experimento {index}."
+            f"Value below minimum in {field}, experiment {index}."
         )
 
 
 def validate_report(data: dict[str, Any]) -> list[dict[str, Any]]:
-    """Valida estrutura, tipos e consistencia das metricas."""
+    """Validates metric structure, types and consistency."""
     if not isinstance(data, dict):
-        raise ValueError("O relatorio precisa ser um objeto JSON.")
+        raise ValueError("The report must be a JSON object.")
 
     experiments = data.get("experiments")
 
     if not isinstance(experiments, list) or not experiments:
-        raise ValueError("O relatorio nao contem experimentos validos.")
+        raise ValueError("The report contains no valid experiments.")
 
     required_fields = [
         "concurrency",
@@ -135,7 +135,7 @@ def validate_report(data: dict[str, Any]) -> list[dict[str, Any]]:
     for index, experiment in enumerate(experiments):
         if not isinstance(experiment, dict):
             raise ValueError(
-                f"Experimento {index} nao e um objeto JSON."
+                f"Experiment {index} is not a JSON object."
             )
 
         missing = [
@@ -146,7 +146,7 @@ def validate_report(data: dict[str, Any]) -> list[dict[str, Any]]:
 
         if missing:
             raise ValueError(
-                f"Experimento {index} sem campos obrigatorios: {missing}"
+                f"Experiment {index} is missing required fields: {missing}"
             )
 
         _validate_integer(
@@ -166,7 +166,7 @@ def validate_report(data: dict[str, Any]) -> list[dict[str, Any]]:
 
         if concurrency in seen_concurrency:
             raise ValueError(
-                f"Concorrencia duplicada: C{concurrency}."
+                f"Duplicate concurrency: C{concurrency}."
             )
 
         seen_concurrency.add(concurrency)
@@ -177,7 +177,7 @@ def validate_report(data: dict[str, Any]) -> list[dict[str, Any]]:
 
         if successful + failed != requests:
             raise ValueError(
-                f"Contagem inconsistente de requisicoes no experimento {index}."
+                f"Inconsistent request counts in experiment {index}."
             )
 
         numeric_fields = [
@@ -186,7 +186,7 @@ def validate_report(data: dict[str, Any]) -> list[dict[str, Any]]:
             ("requests_per_second", 0, None, False),
             ("completion_tokens_per_second", 0, None, True),
             ("latency_p50", 0, None, True),
-            ("latency_p95", 0, None, False),
+            ("latency_p95", 0, None, True),
             ("ttft_p50", 0, None, True),
             ("ttft_p95", 0, None, True),
             ("token_usage_coverage", 0, 1, False),
@@ -205,12 +205,15 @@ def validate_report(data: dict[str, Any]) -> list[dict[str, Any]]:
 
         if experiment["batch_duration_seconds"] <= 0:
             raise ValueError(
-                f"Duracao do benchmark invalida no experimento {index}."
+                f"Invalid benchmark duration in experiment {index}."
             )
 
-        if experiment["latency_p95"] <= 0:
+        if (
+            experiment["latency_p95"] is not None
+            and experiment["latency_p95"] <= 0
+        ):
             raise ValueError(
-                f"Latencia P95 invalida no experimento {index}."
+                f"Invalid P95 latency in experiment {index}."
             )
 
         expected_success_rate = successful / requests
@@ -223,7 +226,7 @@ def validate_report(data: dict[str, Any]) -> list[dict[str, Any]]:
             abs_tol=1e-9,
         ):
             raise ValueError(
-                f"Success rate inconsistente no experimento {index}."
+                f"Inconsistent success rate in experiment {index}."
             )
 
         if not math.isclose(
@@ -233,7 +236,7 @@ def validate_report(data: dict[str, Any]) -> list[dict[str, Any]]:
             abs_tol=1e-9,
         ):
             raise ValueError(
-                f"Error rate inconsistente no experimento {index}."
+                f"Inconsistent error rate in experiment {index}."
             )
 
         coverage = experiment["token_usage_coverage"]
@@ -241,20 +244,20 @@ def validate_report(data: dict[str, Any]) -> list[dict[str, Any]]:
 
         if coverage == 0 and token_rate is not None:
             raise ValueError(
-                f"Throughput de tokens sem cobertura no experimento {index}."
+                f"Token throughput without usage coverage in experiment {index}."
             )
 
         if coverage > 0 and token_rate is None:
             raise ValueError(
-                f"Throughput de tokens ausente com cobertura positiva no experimento {index}."
+                f"Missing token throughput despite positive usage coverage in experiment {index}."
             )
 
         p50 = experiment["latency_p50"]
         p95 = experiment["latency_p95"]
 
-        if p50 is not None and p50 > p95:
+        if p50 is not None and p95 is not None and p50 > p95:
             raise ValueError(
-                f"Latencia P50 maior que P95 no experimento {index}."
+                f"Latency P50 exceeds P95 in experiment {index}."
             )
 
         ttft_p50 = experiment["ttft_p50"]
@@ -266,7 +269,7 @@ def validate_report(data: dict[str, Any]) -> list[dict[str, Any]]:
             and ttft_p50 > ttft_p95
         ):
             raise ValueError(
-                f"TTFT P50 maior que P95 no experimento {index}."
+                f"TTFT P50 exceeds P95 in experiment {index}."
             )
 
         validated.append(experiment)
@@ -278,7 +281,7 @@ def validate_report(data: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def percentage_change(current: float, baseline: float) -> float | None:
-    """Calcula variação percentual em relação à referência."""
+    """Calculates percentage change relative to the baseline."""
     if baseline == 0:
         return None
 
@@ -296,16 +299,16 @@ def _validate_resource_stat(
     value: Any,
     field: str,
 ) -> dict[str, Any]:
-    """Valida estatisticas agregadas de uma metrica de recursos."""
+    """Validates aggregated resource metric statistics."""
     if not isinstance(value, dict):
-        raise ValueError(f"Estatistica de recurso invalida: {field}.")
+        raise ValueError(f"Invalid resource statistic: {field}.")
 
     count = value.get("count")
 
     if not isinstance(count, int) or isinstance(count, bool) or count < 0:
-        raise ValueError(f"Contagem invalida em {field}.")
+        raise ValueError(f"Invalid count in {field}.")
 
-    result = {"count": count}
+    result: dict[str, Any] = {"count": count}
 
     for key in ("min", "mean", "max"):
         number = value.get(key)
@@ -320,14 +323,14 @@ def _validate_resource_stat(
             or not math.isfinite(number)
             or number < 0
         ):
-            raise ValueError(f"Valor invalido em {field}.{key}.")
+            raise ValueError(f"Invalid value in {field}.{key}.")
 
         result[key] = number
 
     if count > 0 and not (
         result["min"] <= result["mean"] <= result["max"]
     ):
-        raise ValueError(f"Ordem estatistica inconsistente em {field}.")
+        raise ValueError(f"Inconsistent statistical ordering in {field}.")
 
     return result
 
@@ -335,7 +338,7 @@ def _validate_resource_stat(
 def analyze_resource_metrics(
     experiments: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    """Consolida recursos do sistema e processos sem inferir gargalos."""
+    """Aggregates system and process resources without inferring bottlenecks."""
     available = [
         item for item in experiments
         if item.get("resource_metrics") is not None
@@ -344,7 +347,7 @@ def analyze_resource_metrics(
     if not available:
         return {
             "available": False,
-            "reason": "Relatorios sem metricas de recursos.",
+            "reason": "Reports contain no resource metrics.",
             "experiments": [],
             "missing_concurrencies": [],
             "warnings": [],
@@ -364,7 +367,7 @@ def analyze_resource_metrics(
 
         if not isinstance(resource, dict):
             raise ValueError(
-                f"resource_metrics invalido no cenario C{concurrency}."
+                f"Invalid resource_metrics in scenario C{concurrency}."
             )
 
         sample_count = resource.get("sample_count")
@@ -380,7 +383,7 @@ def analyze_resource_metrics(
                 or value < 0
             ):
                 raise ValueError(
-                    f"{field} invalido em resource_metrics C{concurrency}."
+                    f"Invalid {field} in resource_metrics C{concurrency}."
                 )
 
         interval = resource.get("sampling_interval_seconds")
@@ -397,17 +400,17 @@ def analyze_resource_metrics(
                 or value <= 0
             ):
                 raise ValueError(
-                    f"{field} invalido em resource_metrics C{concurrency}."
+                    f"Invalid {field} in resource_metrics C{concurrency}."
                 )
 
         raw_system = resource.get("system")
         raw_processes = resource.get("processes")
 
         if not isinstance(raw_system, dict):
-            raise ValueError(f"system ausente ou invalido em C{concurrency}.")
+            raise ValueError(f"Missing or invalid system in C{concurrency}.")
 
         if not isinstance(raw_processes, dict):
-            raise ValueError(f"processes ausente ou invalido em C{concurrency}.")
+            raise ValueError(f"Missing or invalid processes in C{concurrency}.")
 
         system = {
             key: _validate_resource_stat(
@@ -427,7 +430,7 @@ def analyze_resource_metrics(
         for label, process in raw_processes.items():
             if not isinstance(label, str) or not isinstance(process, dict):
                 raise ValueError(
-                    f"Processo invalido em resource_metrics C{concurrency}."
+                    f"Invalid process in resource_metrics C{concurrency}."
                 )
 
             identity = {
@@ -442,7 +445,7 @@ def analyze_resource_metrics(
                 or pid <= 0
             ):
                 raise ValueError(
-                    f"PID invalido para {label} em C{concurrency}."
+                    f"Invalid PID for {label} in C{concurrency}."
                 )
 
             process_errors = process.get("sampling_errors", 0)
@@ -452,13 +455,13 @@ def analyze_resource_metrics(
                 or process_errors < 0
             ):
                 raise ValueError(
-                    f"sampling_errors invalido para {label} em C{concurrency}."
+                    f"Invalid sampling_errors for {label} in C{concurrency}."
                 )
 
             status_counts = process.get("sample_status_counts", {})
             if not isinstance(status_counts, dict):
                 raise ValueError(
-                    f"sample_status_counts invalido para {label} em C{concurrency}."
+                    f"Invalid sample_status_counts for {label} in C{concurrency}."
                 )
 
             for status, count in status_counts.items():
@@ -469,13 +472,13 @@ def analyze_resource_metrics(
                     or count < 0
                 ):
                     raise ValueError(
-                        f"Status de coleta invalido para {label} em C{concurrency}."
+                        f"Invalid collection status for {label} in C{concurrency}."
                     )
 
             raw_metrics = process.get("metrics")
             if not isinstance(raw_metrics, dict):
                 raise ValueError(
-                    f"Metricas ausentes para {label} em C{concurrency}."
+                    f"Missing metrics for {label} in C{concurrency}."
                 )
 
             metrics = {
@@ -495,19 +498,19 @@ def analyze_resource_metrics(
 
             if process_errors:
                 warnings.append(
-                    f"C{concurrency}: {label} teve "
-                    f"{process_errors} erro(s) de coleta."
+                    f"C{concurrency}: {label} had "
+                    f"{process_errors} collection error(s)."
                 )
 
         if sampling_errors:
             warnings.append(
-                f"C{concurrency}: monitor registrou "
-                f"{sampling_errors} erro(s) de coleta."
+                f"C{concurrency}: monitor recorded "
+                f"{sampling_errors} collection error(s)."
             )
 
         if sample_count == 0:
             warnings.append(
-                f"C{concurrency}: nenhuma amostra de recursos foi coletada."
+                f"C{concurrency}: no resource samples were collected."
             )
 
         results.append({
@@ -523,7 +526,7 @@ def analyze_resource_metrics(
 
     if missing:
         warnings.append(
-            "Metricas de recursos ausentes nos cenarios: "
+            "Resource metrics missing for scenarios: "
             + ", ".join(f"C{value}" for value in missing)
             + "."
         )
@@ -540,13 +543,13 @@ def analyze_experiments(
     experiments: list[dict[str, Any]],
     baseline_concurrency: int,
 ) -> dict[str, Any]:
-    """Calcula escalabilidade, latencia e throughput sem inventar dados."""
+    """Calculates scaling, latency and throughput from recorded data."""
     if (
         not isinstance(baseline_concurrency, int)
         or isinstance(baseline_concurrency, bool)
         or baseline_concurrency <= 0
     ):
-        raise ValueError("Baseline de concorrencia invalido.")
+        raise ValueError("Invalid concurrency baseline.")
 
     baseline = next(
         (
@@ -559,7 +562,7 @@ def analyze_experiments(
 
     if baseline is None:
         raise ValueError(
-            f"Concorrencia de referencia C{baseline_concurrency} nao encontrada."
+            f"Baseline concurrency C{baseline_concurrency} not found."
         )
 
     best_throughput = max(
@@ -567,17 +570,30 @@ def analyze_experiments(
         key=lambda item: (
             item["requests_per_second"],
             item["success_rate"],
-            -item["latency_p95"],
+            (
+                -item["latency_p95"]
+                if item["latency_p95"] is not None
+                else float("-inf")
+            ),
         ),
     )
 
-    best_latency = min(
-        experiments,
-        key=lambda item: (
-            -item["success_rate"],
-            item["latency_p95"],
-            item["concurrency"],
-        ),
+    latency_candidates = [
+        item for item in experiments
+        if item["latency_p95"] is not None
+    ]
+
+    best_latency = (
+        min(
+            latency_candidates,
+            key=lambda item: (
+                -item["success_rate"],
+                item["latency_p95"],
+                item["concurrency"],
+            ),
+        )
+        if latency_candidates
+        else None
     )
 
     token_candidates = [
@@ -592,7 +608,11 @@ def analyze_experiments(
             key=lambda item: (
                 item["completion_tokens_per_second"],
                 item["success_rate"],
-                -item["latency_p95"],
+                (
+                    -item["latency_p95"]
+                    if item["latency_p95"] is not None
+                    else float("-inf")
+                ),
             ),
         )
         if token_candidates
@@ -609,9 +629,16 @@ def analyze_experiments(
             baseline["requests_per_second"],
         )
 
-        latency_penalty = percentage_change(
-            experiment["latency_p95"],
-            baseline["latency_p95"],
+        latency_penalty = (
+            percentage_change(
+                experiment["latency_p95"],
+                baseline["latency_p95"],
+            )
+            if (
+                experiment["latency_p95"] is not None
+                and baseline["latency_p95"] is not None
+            )
+            else None
         )
 
         concurrency_multiplier = concurrency / baseline_concurrency
@@ -705,6 +732,11 @@ def analyze_experiments(
                         current["latency_p95"],
                         previous["latency_p95"],
                     )
+                    if (
+                        current["latency_p95"] is not None
+                        and previous["latency_p95"] is not None
+                    )
+                    else None
                 ),
                 "incremental_scaling_efficiency_percent": rounded(
                     efficiency
@@ -713,32 +745,36 @@ def analyze_experiments(
         )
 
     recommendations = {
-        "lowest_latency": {
-            "concurrency": best_latency["concurrency"],
-            "reason": (
-                "Apresentou a menor latencia P95 considerando primeiro a taxa de sucesso."
-            ),
-        },
+        "lowest_latency": (
+            {
+                "concurrency": best_latency["concurrency"],
+                "reason": (
+                    "Had the lowest P95 latency after prioritizing success rate."
+                ),
+            }
+            if best_latency is not None
+            else None
+        ),
         "highest_request_throughput": {
             "concurrency": best_throughput["concurrency"],
             "reason": (
-                "Apresentou o maior throughput de requisicoes por segundo."
+                "Had the highest request throughput per second."
             ),
         },
         "highest_token_throughput": (
             {
                 "concurrency": best_token_throughput["concurrency"],
                 "reason": (
-                    "Apresentou a maior geracao agregada de tokens por segundo."
+                    "Had the highest aggregate generation throughput in tokens per second."
                 ),
             }
             if best_token_throughput is not None
             else None
         ),
         "general_assessment": (
-            "Nao existe um vencedor universal. A configuracao deve ser "
-            "selecionada conforme latencia, capacidade de processamento, "
-            "taxa de sucesso e limites da infraestrutura."
+            "There is no universal winner. Choose the configuration based on "
+            "latency, processing capacity, "
+            "success rate and infrastructure limits."
         ),
     }
 
@@ -749,12 +785,12 @@ def analyze_experiments(
 
         if experiment["failed"] > 0:
             warnings.append(
-                f"C{concurrency}: {experiment['failed']} requisicoes falharam."
+                f"C{concurrency}: {experiment['failed']} requests failed."
             )
 
         if experiment["token_usage_coverage"] < 1:
             warnings.append(
-                f"C{concurrency}: cobertura de uso de tokens abaixo de 100%."
+                f"C{concurrency}: token usage coverage below 100%."
             )
 
     for previous, current in zip(
@@ -774,8 +810,8 @@ def analyze_experiments(
             and current_efficiency < previous_efficiency
         ):
             warnings.append(
-                "Reducao da eficiencia de escala observada entre "
-                f"C{current['from_concurrency']} e "
+                "Reduced scaling efficiency observed between "
+                f"C{current['from_concurrency']} and "
                 f"C{current['to_concurrency']}."
             )
 
@@ -803,7 +839,7 @@ def analyze_experiments(
 
 
 def print_analysis(report: dict[str, Any]) -> None:
-    """Apresenta os resultados no terminal."""
+    """Displays results in the terminal."""
     analysis = report["analysis"]
 
     def fmt(value: Any, digits: int = 3) -> str:
@@ -815,18 +851,18 @@ def print_analysis(report: dict[str, Any]) -> None:
     print("AUTOMATED PERFORMANCE ANALYSIS")
     print("=" * 100)
     print(f"\nEngine: {report.get('engine', 'N/A')}")
-    print(f"Modelo: {report.get('model', 'N/A')}")
-    print(f"Referencia: C{analysis['baseline_concurrency']}")
+    print(f"Model: {report.get('model', 'N/A')}")
+    print(f"Baseline: C{analysis['baseline_concurrency']}")
 
-    print("\nANALISE DE ESCALABILIDADE")
+    print("\nSCALING ANALYSIS")
     print("-" * 100)
     print(
-        f"{'Cenario':<12}"
+        f"{'Scenario':<12}"
         f"{'Req/s':>12}"
         f"{'Tokens/s':>14}"
-        f"{'Ganho (%)':>13}"
-        f"{'P95 penal. (%)':>17}"
-        f"{'Eficiencia (%)':>18}"
+        f"{'Gain (%)':>13}"
+        f"{'P95 penalty (%)':>17}"
+        f"{'Efficiency (%)':>18}"
     )
 
     for item in analysis["scaling_analysis"]:
@@ -839,20 +875,20 @@ def print_analysis(report: dict[str, Any]) -> None:
             f"{fmt(item['scaling_efficiency_percent'], 2):>18}"
         )
 
-    print("\nRECOMENDACOES")
+    print("\nRECOMMENDATIONS")
     print("-" * 100)
 
     recommendations = analysis["recommendations"]
 
     for key, label in [
-        ("lowest_latency", "Menor latencia"),
-        ("highest_request_throughput", "Maior throughput de requisicoes"),
-        ("highest_token_throughput", "Maior throughput de tokens"),
+        ("lowest_latency", "Lowest latency"),
+        ("highest_request_throughput", "Highest request throughput"),
+        ("highest_token_throughput", "Highest token throughput"),
     ]:
         item = recommendations[key]
 
         if item is None:
-            print(f"{label}: N/A (dados insuficientes)")
+            print(f"{label}: N/A (insufficient data)")
         else:
             print(
                 f"{label}: C{item['concurrency']} - {item['reason']}"
@@ -861,13 +897,13 @@ def print_analysis(report: dict[str, Any]) -> None:
     print(f"\n{recommendations['general_assessment']}")
     resource_analysis = analysis.get("resource_analysis", {})
 
-    print("\nANALISE DE RECURSOS")
+    print("\nRESOURCE ANALYSIS")
     print("-" * 100)
 
     if not resource_analysis.get("available"):
         print(resource_analysis.get(
             "reason",
-            "Metricas de recursos indisponiveis.",
+            "Resource metrics unavailable.",
         ))
     else:
         for item in resource_analysis.get("experiments", []):
@@ -882,13 +918,13 @@ def print_analysis(report: dict[str, Any]) -> None:
 
             print(
                 f"\nC{concurrency} | "
-                f"CPU sistema: {cpu:.2f}% | "
-                f"RAM sistema: {memory:.2f}% | "
-                f"RAM disponivel: {available_mib:.1f} MiB"
+                f"System CPU: {cpu:.2f}% | "
+                f"System RAM: {memory:.2f}% | "
+                f"Available RAM: {available_mib:.1f} MiB"
             )
             print(
-                f"Amostras: {item['sample_count']} | "
-                f"Erros de coleta: {item['sampling_errors']}"
+                f"Samples: {item['sample_count']} | "
+                f"Collection errors: {item['sampling_errors']}"
             )
 
             for label, process in item["processes"].items():
@@ -911,42 +947,42 @@ def print_analysis(report: dict[str, Any]) -> None:
                     f"  {label:<20} "
                     f"CPU: {process_cpu:>10} | "
                     f"RSS: {process_rss:>12} | "
-                    f"Erros: {process['sampling_errors']}"
+                    f"Errors: {process['sampling_errors']}"
                 )
 
         print(
-            "\nNota: CPU de processo pode exceder 100% quando utiliza "
-            "multiplos nucleos. RSS e memoria residente do processo; "
-            "nao representa VRAM."
+            "\nNote: process CPU may exceed 100% when using "
+            "multiple cores. RSS is process resident memory; "
+            "it does not represent VRAM."
         )
 
-    print("\nALERTAS")
+    print("\nWARNINGS")
     print("-" * 100)
 
     if analysis["warnings"]:
         for warning in analysis["warnings"]:
             print(f"- {warning}")
     else:
-        print("Nenhum alerta identificado.")
+        print("No warnings identified.")
 
     print("=" * 100)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Analisa relatórios de benchmark do ARCSPOT."
+        description="Analyze ARCSPOT benchmark reports."
     )
 
     parser.add_argument(
         "--input",
         type=Path,
-        help="Caminho do relatório consolidado.",
+        help="Path to the consolidated report.",
     )
 
     parser.add_argument(
         "--output",
         type=Path,
-        help="Caminho do relatório de análise.",
+        help="Path to the analysis report.",
     )
 
     args = parser.parse_args()
@@ -968,7 +1004,7 @@ def main() -> None:
         or baseline_concurrency <= 0
     ):
         raise ValueError(
-            "O relatorio nao informa um baseline_concurrency valido."
+            "The report does not provide a valid baseline_concurrency."
         )
 
     analysis = analyze_experiments(
@@ -1015,7 +1051,7 @@ def main() -> None:
 
     print_analysis(report)
 
-    print(f"\nRelatório de análise salvo em: {output_path}")
+    print(f"\nAnalysis report saved to: {output_path}")
 
 
 if __name__ == "__main__":

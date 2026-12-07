@@ -1,0 +1,81 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ns0:svg xmlns:ns0="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" role="img" aria-labelledby="title description">
+  <ns0:title id="title">ARCSPOT AI Infrastructure architecture</ns0:title>
+  <ns0:desc id="description">Clients send JSON or streaming requests to a Python gateway. Model resolution, rate limiting and bounded admission lead to an orchestrator and two worker runtimes, each with health monitoring and circuit breaking. Providers call two llama.cpp servers on one Windows host. The administrative control plane manages discovery and worker lifecycle. Prometheus scrapes gateway metrics for Grafana dashboards.</ns0:desc>
+  <ns0:defs>
+    </ns0:defs>
+  <ns0:rect width="1200" height="820" rx="18" fill="#f8fafc" />
+  <ns0:rect x="36" y="40" width="6" height="84" rx="3" fill="#2563eb" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" x="61" y="77" font-size="36" font-weight="700">ARCSPOT AI Infrastructure</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" x="61" y="111" font-size="18">Admission, routing and failure handling for model serving</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" font-weight="700" letter-spacing="1.3" x="36" y="169">CLIENT</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" font-weight="700" letter-spacing="1.3" x="270" y="169">GATEWAY PROCESS</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" font-weight="700" letter-spacing="1.3" x="830" y="169">MODEL SERVER PROCESSES</ns0:text>
+
+  <ns0:rect x="36" y="293" width="176" height="132" rx="12" fill="#fff" stroke="#cbd5e1" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="20" font-weight="700" x="56" y="326">Applications</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="56" y="355">OpenAI client</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="56" y="379">JSON / SSE</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="56" y="405">Request + response</ns0:text>
+  <ns0:path fill="none" stroke="#2563eb" stroke-width="2" d="M212 351 H270" />
+
+  <ns0:rect x="270" y="191" width="490" height="357" rx="16" fill="#fff" stroke="#93b8f9" stroke-width="1.5" />
+  <ns0:path d="M286 191 H744 Q760 191 760 207 V246 H270 V207 Q270 191 286 191" fill="#eff6ff" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="20" font-weight="700" x="290" y="223">FastAPI gateway</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="741" y="222" text-anchor="end">Python · :8002</ns0:text>
+
+  <ns0:rect x="290" y="264" width="228" height="46" rx="8" fill="#f8fafc" stroke="#dbe3ee" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="306" y="293">Model alias + capabilities</ns0:text>
+  <ns0:path fill="none" stroke="#2563eb" stroke-width="2" d="M404 310 V327" />
+  <ns0:rect x="290" y="329" width="228" height="46" rx="8" fill="#f8fafc" stroke="#dbe3ee" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="306" y="358">Per-client rate limiting</ns0:text>
+  <ns0:path fill="none" stroke="#2563eb" stroke-width="2" d="M404 375 V392" />
+  <ns0:rect x="290" y="394" width="228" height="46" rx="8" fill="#f8fafc" stroke="#dbe3ee" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="306" y="423">Bounded admission + queue</ns0:text>
+  <ns0:path fill="none" stroke="#2563eb" stroke-width="2" d="M404 440 V457" />
+  <ns0:rect x="290" y="459" width="228" height="65" rx="8" fill="#eff6ff" stroke="#93b8f9" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="306" y="485" font-weight="700">Orchestrator</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="306" y="507">Health, slots + token leases</ns0:text>
+
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="559" y="286">Worker runtimes</ns0:text>
+  <ns0:rect x="556" y="305" width="184" height="89" rx="10" fill="#f5f3ff" stroke="#c4b5fd" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="569" y="331" font-weight="700">llama-9931</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="569" y="355">Health + circuit breaker</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="569" y="378">llama.cpp provider</ns0:text>
+  <ns0:rect x="556" y="412" width="184" height="89" rx="10" fill="#f5f3ff" stroke="#c4b5fd" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="569" y="438" font-weight="700">llama-9932</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="569" y="462">Health + circuit breaker</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="569" y="485">llama.cpp provider</ns0:text>
+  <ns0:path fill="none" stroke="#2563eb" stroke-width="2" d="M518 491 H536 V350 H553" />
+  <ns0:path fill="none" stroke="#2563eb" stroke-width="2" d="M536 457 H553" />
+
+  <ns0:rect x="830" y="305" width="334" height="89" rx="10" fill="#142238" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#fff" x="851" y="335" font-size="18" font-weight="700">llama.cpp · :9931</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#cbd5e1" x="851" y="362" font-size="14">Qwen2.5-0.5B · Q4_K_M · Vulkan</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#a8bad1" x="851" y="382" font-size="13">2 gateway slots · 2,048 logical tokens</ns0:text>
+  <ns0:rect x="830" y="412" width="334" height="89" rx="10" fill="#142238" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#fff" x="851" y="442" font-size="18" font-weight="700">llama.cpp · :9932</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#cbd5e1" x="851" y="469" font-size="14">Qwen2.5-0.5B · Q4_K_M · Vulkan</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#a8bad1" x="851" y="489" font-size="13">2 gateway slots · 2,048 logical tokens</ns0:text>
+  <ns0:path fill="none" stroke="#2563eb" stroke-width="2" d="M740 350 H827" />
+  <ns0:path fill="none" stroke="#2563eb" stroke-width="2" d="M740 457 H827" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="997" y="528" text-anchor="middle">Two model server processes · one Windows host</ns0:text>
+
+  <ns0:rect x="270" y="590" width="490" height="140" rx="12" fill="#fff" stroke="#cbd5e1" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="20" font-weight="700" x="290" y="622">Administrative control plane</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="290" y="652">Authenticated worker registration + draining</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="290" y="679">Discovery leases · generations · reconciliation</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="290" y="708">Components in the gateway process</ns0:text>
+  <ns0:path fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 5" d="M515 590 V552" />
+
+  <ns0:rect x="830" y="590" width="334" height="140" rx="12" fill="#fff" stroke="#cbd5e1" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="20" font-weight="700" x="851" y="622">Observability</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="851" y="653">Prometheus → Grafana</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="851" y="680">Metrics, dashboards + alerts</ns0:text>
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="851" y="708">Request diagnostics + resource samples</ns0:text>
+  <ns0:path fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 5" d="M760 530 H790 V652 H826" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="785" y="575" text-anchor="middle">/metrics</ns0:text>
+
+  <ns0:path d="M36 762 H1164" stroke="#dbe3ee" />
+  <ns0:text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="36" y="791">Validated local configuration · alias arcspot-chat · global admission capacity 4</ns0:text>
+  <ns0:path d="M263 347 L270 351 L263 355" fill="none" stroke="#2563eb" stroke-width="1.6" /><ns0:path d="M400 320 L404 327 L408 320" fill="none" stroke="#2563eb" stroke-width="1.6" /><ns0:path d="M400 385 L404 392 L408 385" fill="none" stroke="#2563eb" stroke-width="1.6" /><ns0:path d="M400 450 L404 457 L408 450" fill="none" stroke="#2563eb" stroke-width="1.6" /><ns0:path d="M546 346 L553 350 L546 354" fill="none" stroke="#2563eb" stroke-width="1.6" /><ns0:path d="M546 453 L553 457 L546 461" fill="none" stroke="#2563eb" stroke-width="1.6" /><ns0:path d="M820 346 L827 350 L820 354" fill="none" stroke="#2563eb" stroke-width="1.6" /><ns0:path d="M820 453 L827 457 L820 461" fill="none" stroke="#2563eb" stroke-width="1.6" /><ns0:path d="M511 559 L515 552 L519 559" fill="none" stroke="#64748b" stroke-width="1.6" /><ns0:path d="M819 648 L826 652 L819 656" fill="none" stroke="#64748b" stroke-width="1.6" /></ns0:svg>

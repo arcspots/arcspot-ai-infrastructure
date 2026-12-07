@@ -8,7 +8,7 @@ from prometheus_client import Counter
 
 
 # ============================================================
-# MÉTRICAS PROMETHEUS — RATE LIMITING
+# PROMETHEUS METRICS — RATE LIMITING
 # ============================================================
 
 RATE_LIMIT_REJECTIONS = Counter(
@@ -18,12 +18,12 @@ RATE_LIMIT_REJECTIONS = Counter(
 
 
 # ============================================================
-# ESTADO DE CADA CLIENTE
+# PER-CLIENT STATE
 # ============================================================
 
 @dataclass
 class ClientBucket:
-    """Armazena os tokens disponíveis e o instante da última atualização."""
+    """Stores available tokens and the time of the last update."""
 
     tokens: float
     updated_at: float
@@ -35,14 +35,14 @@ class ClientBucket:
 
 class TokenBucketRateLimiter:
     """
-    Limita a frequência de requisições por cliente.
+    Limits the request rate per client.
 
-    Cada cliente possui um balde com capacidade máxima de tokens.
-    Uma requisição consome um token; os tokens são recuperados
-    gradualmente conforme a taxa de reposição configurada.
+    Each client has a bucket with a maximum token capacity.
+    Each request consumes one token; tokens are replenished
+    gradually at the configured refill rate.
 
-    O armazenamento de clientes é limitado para evitar crescimento
-    ilimitado de memória.
+    Client storage is bounded to prevent
+    unbounded memory growth.
     """
 
     def __init__(
@@ -64,25 +64,25 @@ class TokenBucketRateLimiter:
         self.refill_rate = refill_rate
         self.max_clients = max_clients
 
-        # OrderedDict permite remover o cliente menos recentemente usado.
+        # OrderedDict allows eviction of the least recently used client.
         self._clients: OrderedDict[str, ClientBucket] = OrderedDict()
 
-        # Protege atualizações concorrentes dos baldes.
+        # Protect concurrent bucket updates.
         self._lock = asyncio.Lock()
 
     @property
     def tracked_clients(self) -> int:
-        """Quantidade de clientes atualmente armazenados."""
+        """Number of clients currently stored."""
         return len(self._clients)
 
     async def allow(self, client_id: str) -> tuple[bool, float]:
         """
-        Verifica se o cliente pode realizar uma requisição.
+        Checks whether the client may make a request.
 
-        Retorna:
-            (True, 0): requisição permitida.
-            (False, segundos): requisição rejeitada e tempo estimado
-                               até a disponibilidade de um token.
+        Returns:
+            (True, 0): request allowed.
+            (False, seconds): request rejected and estimated time
+                               until a token becomes available.
         """
 
         if not client_id:
@@ -94,11 +94,11 @@ class TokenBucketRateLimiter:
 
             bucket = self._clients.get(client_id)
 
-            # Primeiro acesso: cria um balde cheio.
+            # First access: create a full bucket.
             if bucket is None:
 
-                # Remove o cliente menos recentemente utilizado
-                # quando o armazenamento atinge sua capacidade.
+                # Evict the least recently used client
+                # when storage reaches its capacity.
                 if len(self._clients) >= self.max_clients:
                     self._clients.popitem(last=False)
 
@@ -111,7 +111,7 @@ class TokenBucketRateLimiter:
 
             else:
 
-                # Recupera tokens de acordo com o tempo decorrido.
+                # Replenish tokens based on elapsed time.
                 elapsed = max(0.0, now - bucket.updated_at)
 
                 bucket.tokens = min(
@@ -121,17 +121,17 @@ class TokenBucketRateLimiter:
 
                 bucket.updated_at = now
 
-                # Atualiza a posição do cliente no LRU.
+                # Update the client's LRU position.
                 self._clients.move_to_end(client_id)
 
-            # Consome um token quando existe capacidade.
+            # Consume one token when capacity is available.
             if bucket.tokens >= 1.0:
 
                 bucket.tokens -= 1.0
 
                 return True, 0.0
 
-            # Calcula quanto tempo falta para recuperar um token.
+            # Calculate the time needed to replenish one token.
             missing_tokens = 1.0 - bucket.tokens
 
             retry_after = missing_tokens / self.refill_rate

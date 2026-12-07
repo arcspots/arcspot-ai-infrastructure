@@ -1,49 +1,98 @@
 groups:
-  - name: arcspot-infrastructure
-    rules:
-      - alert: ArcspotGatewayDown
-        expr: up{job="arcspot-gateway"} == 0
-        for: 30s
-        labels:
-          severity: critical
-        annotations:
-          summary: "ARCSPOT Gateway indisponivel"
-          description: "Prometheus nao consegue coletar metricas do Gateway."
-
-      - alert: ArcspotInferenceFailureRateHigh
-        expr: |
-          (
-            sum(rate(arcspot_inference_outcomes_total{outcome="failure"}[5m]))
-            /
-            clamp_min(sum(rate(arcspot_inference_outcomes_total[5m])), 1e-9)
-          ) > 0.05
-        for: 2m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Taxa de falha de inferencia elevada"
-          description: "Mais de 5% das inferencias falharam nos ultimos 5 minutos."
-
-      - alert: ArcspotRoutingLatencyHigh
-        expr: |
-          histogram_quantile(
-            0.95,
-            sum by (le) (
-              rate(arcspot_worker_routing_duration_seconds_bucket[5m])
-            )
-          ) > 0.05
-        for: 2m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Latencia de roteamento elevada"
-          description: "O percentil 95 do roteamento ultrapassou 50 milissegundos."
-
-      - alert: ArcspotWorkerUtilizationHigh
-        expr: arcspot_worker_utilization_ratio > 0.90
-        for: 2m
-        labels:
-          severity: warning
-        annotations:
-          summary: "Worker com utilizacao elevada"
-          description: "Um worker permaneceu acima de 90% de utilizacao."
+- name: arcspot-infrastructure
+  rules:
+  - alert: ArcspotGatewayDown
+    expr: up{job=~"arcspot-gateway(-experimental)?"} == 0
+    for: 30s
+    labels:
+      severity: critical
+    annotations:
+      summary: ARCSPOT Gateway unavailable
+      description: Prometheus cannot scrape Gateway metrics.
+  - alert: ArcspotInferenceFailureRateHigh
+    expr: (sum by (job, instance) (rate(arcspot_inference_outcomes_total{job=~"arcspot-gateway(-experimental)?",outcome="failure"}[5m])) / clamp_min(sum by (job, instance) (rate(arcspot_inference_outcomes_total{job=~"arcspot-gateway(-experimental)?"}[5m])), 0.000000001)) > 0.05
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: High inference failure rate
+      description: More than 5% of inference requests failed in the last 5 minutes.
+  - alert: ArcspotRoutingLatencyHigh
+    expr: histogram_quantile(0.95, sum by (job, instance, le) (rate(arcspot_worker_routing_duration_seconds_bucket{job=~"arcspot-gateway(-experimental)?"}[5m]))) > 0.05
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: High routing latency
+      description: Routing P95 exceeded 50 milliseconds.
+  - alert: ArcspotWorkerUtilizationHigh
+    expr: arcspot_worker_utilization_ratio > 0.90
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: High worker utilization
+      description: A worker sustained utilization above 90%.
+  - alert: ArcspotWorkerUnhealthy
+    expr: arcspot_worker_health_status == 0
+    for: 30s
+    labels:
+      severity: critical
+    annotations:
+      summary: Worker unavailable
+      description: The worker remained UNHEALTHY for at least 30 seconds.
+  - alert: ArcspotWorkerUnknown
+    expr: arcspot_worker_health_status == -1
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: Unknown worker health status
+      description: The worker had no validated health status for at least 1 minute.
+  - alert: ArcspotCircuitBreakerOpen
+    expr: arcspot_circuit_breaker_state{state="open"} == 1
+    for: 1m
+    labels:
+      severity: warning
+    annotations:
+      summary: Open circuit breaker
+      description: The circuit breaker remained open for at least 1 minute.
+  - alert: ArcspotQueueRejections
+    expr: increase(arcspot_inference_queue_rejected_total[5m]) > 0
+    labels:
+      severity: warning
+    annotations:
+      summary: Inference queue rejections
+      description: Admission queue rejections were recorded in the last 5 minutes.
+  - alert: ArcspotWorkerSaturated
+    expr: arcspot_worker_available_capacity == 0
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: Worker has no available capacity
+      description: The worker had no available capacity for at least 2 minutes.
+  - alert: ArcspotTokenBudgetUtilizationHigh
+    expr: arcspot_worker_token_utilization_ratio{job=~"arcspot-gateway(-experimental)?"} > 0.9
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: Worker token budget utilization is high
+      description: Worker {{ $labels.worker }} on {{ $labels.instance }} has sustained logical token utilization above 90%.
+  - alert: ArcspotTokenBudgetRejections
+    expr: increase(arcspot_token_budget_rejections_total{job=~"arcspot-gateway(-experimental)?"}[5m]) > 0
+    for: 0s
+    labels:
+      severity: warning
+    annotations:
+      summary: Token budget rejected routing attempts
+      description: Gateway {{ $labels.instance }} observed token budget rejections over the last five minutes. This can be expected during intentional load tests.
+  - alert: ArcspotTokenBudgetInvariantViolation
+    expr: (arcspot_worker_reserved_tokens{job=~"arcspot-gateway(-experimental)?"} > arcspot_worker_token_capacity{job=~"arcspot-gateway(-experimental)?"}) or (arcspot_worker_reserved_tokens{job=~"arcspot-gateway(-experimental)?"} < 0) or (arcspot_worker_available_tokens{job=~"arcspot-gateway(-experimental)?"} < 0) or ((arcspot_worker_reserved_tokens{job=~"arcspot-gateway(-experimental)?"} + arcspot_worker_available_tokens{job=~"arcspot-gateway(-experimental)?"}) != arcspot_worker_token_capacity{job=~"arcspot-gateway(-experimental)?"})
+    for: 30s
+    labels:
+      severity: critical
+    annotations:
+      summary: Token budget accounting invariant violated
+      description: Worker {{ $labels.worker }} on {{ $labels.instance }} has inconsistent logical token accounting.

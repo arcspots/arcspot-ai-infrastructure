@@ -1,4 +1,5 @@
 import asyncio
+import threading
 
 import pytest
 
@@ -193,3 +194,104 @@ async def test_monitor_aggregates_system_metric_errors(monkeypatch):
     assert result["system"]["memory_percent"]["count"] == (
         result["sample_count"]
     )
+
+
+@pytest.mark.asyncio
+async def test_monitor_can_stop_before_start():
+    monitor = ResourceMonitor(interval_seconds=0.01)
+
+    result = await monitor.stop()
+
+    assert result["sample_count"] == 0
+    assert result["sampling_errors"] == 0
+    assert result["duration_seconds"] is None
+
+
+@pytest.mark.asyncio
+async def test_monitor_recovers_after_sampling_exception(monkeypatch):
+    monitor = ResourceMonitor(interval_seconds=0.01)
+    original_collect = monitor._collect_sample_sync
+    calls = 0
+
+    def collect_with_initial_failure():
+        nonlocal calls
+        calls += 1
+
+        if calls == 1:
+            raise RuntimeError("temporary collection failure")
+
+        return original_collect()
+
+    monkeypatch.setattr(
+        monitor,
+        "_collect_sample_sync",
+        collect_with_initial_failure,
+    )
+
+    await monitor.start()
+
+    try:
+        await asyncio.sleep(0.06)
+    finally:
+        result = await monitor.stop()
+
+    assert calls >= 2
+    assert result["sampling_errors"] == 1
+    assert result["sample_count"] >= 1
+
+@pytest.mark.asyncio
+async def test_monitor_stop_cancellation_preserves_task_for_retry(monkeypatch):
+    monitor = ResourceMonitor(interval_seconds=0.01)
+
+    collection_started = threading.Event()
+    release_collection = threading.Event()
+    collection_finished = threading.Event()
+    original_collect = monitor._collect_sample_sync
+
+    def blocked_collection():
+        collection_started.set()
+        try:
+            release_collection.wait(timeout=5)
+            return original_collect()
+        finally:
+            collection_finished.set()
+
+    monkeypatch.setattr(
+        monitor,
+        "_collect_sample_sync",
+        blocked_collection,
+    )
+
+    await monitor.start()
+    monitor_task = monitor._task
+
+    try:
+        assert await asyncio.to_thread(collection_started.wait, 3)
+
+        stop_task = asyncio.create_task(monitor.stop())
+        await asyncio.sleep(0.05)
+        stop_task.cancel()
+
+        result = await asyncio.gather(
+            stop_task,
+            return_exceptions=True,
+        )
+
+        assert isinstance(result[0], asyncio.CancelledError)
+        assert not monitor_task.cancelled()
+        assert monitor._task is monitor_task
+
+        with pytest.raises(RuntimeError, match="already running"):
+            await monitor.start()
+
+    finally:
+        release_collection.set()
+
+    assert await asyncio.to_thread(collection_finished.wait, 3)
+
+    result = await monitor.stop()
+
+    assert monitor_task.done()
+    assert monitor._task is None
+    assert result["sample_count"] == 1
+

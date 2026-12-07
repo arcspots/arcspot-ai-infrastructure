@@ -53,3 +53,15 @@ reports/
 
 # Historical README backup
 README.before_sprint041_20261107_194047.md
+
+# Local experiment outputs
+/results/
+
+# Local publication exclusions
+*.pe*_backup
+/*.zip
+/.vscode/
+/observability/prometheus.pe0542.yml
+
+# Previous delivery manifest
+/inflight-failover-manifest.json

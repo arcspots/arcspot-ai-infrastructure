@@ -5,7 +5,7 @@ from prometheus_client import Counter, Gauge, Histogram
 
 
 # ============================================================
-# MÉTRICAS PROMETHEUS — CONTROLE DE CAPACIDADE
+# PROMETHEUS METRICS — CAPACITY CONTROL
 # ============================================================
 
 ACTIVE_REQUESTS = Gauge(
@@ -35,28 +35,28 @@ QUEUE_WAIT_DURATION = Histogram(
 
 
 # ============================================================
-# EXCEÇÕES DE ADMISSÃO
+# ADMISSION EXCEPTIONS
 # ============================================================
 
 class AdmissionRejected(Exception):
-    """A fila atingiu sua capacidade máxima."""
+    """The queue has reached its maximum capacity."""
 
 
 class AdmissionTimeout(Exception):
-    """A requisição excedeu o tempo máximo de espera."""
+    """The request exceeded the maximum queue wait time."""
 
 
 # ============================================================
-# CONTROLADOR DE ADMISSÃO
+# ADMISSION CONTROLLER
 # ============================================================
 
 class AdmissionController:
     """
-    Controla a quantidade de inferências simultâneas e a fila.
+    Controls concurrent inference requests and the queue.
 
-    A fila é limitada e protegida por asyncio.Condition.
-    O contador de requisições ativas é atualizado de maneira
-    atômica dentro do lock.
+    The queue is bounded and protected by asyncio.Condition.
+    The active request counter is updated
+    atomically while holding the lock.
     """
 
     def __init__(
@@ -93,18 +93,18 @@ class AdmissionController:
 
     async def acquire(self):
         """
-        Reserva uma vaga imediatamente ou aguarda na fila.
+        Reserves a slot immediately or waits in the queue.
 
-        A verificação da capacidade e a atualização dos
-        contadores acontecem dentro da mesma seção crítica.
+        Capacity checks and counter updates
+        happen within the same critical section.
         """
 
         started_at = time.perf_counter()
 
         async with self._condition:
 
-            # Não permite que novas requisições ultrapassem
-            # requisições que já estão aguardando.
+            # Prevent new requests from overtaking
+            # requests that are already waiting.
             if (
                 self._active < self.max_concurrency
                 and self._waiting == 0
@@ -116,7 +116,7 @@ class AdmissionController:
 
                 return AdmissionLease(self)
 
-            # A fila já atingiu seu limite.
+            # The queue has already reached its limit.
             if self._waiting >= self.max_queue_size:
                 QUEUE_REJECTED.inc()
 
@@ -124,13 +124,13 @@ class AdmissionController:
                     "Inference capacity exhausted. Queue is full."
                 )
 
-            # Registra a entrada na fila.
+            # Record entry into the queue.
             self._waiting += 1
             WAITING_REQUESTS.set(self._waiting)
 
             try:
 
-                # Aguarda uma vaga respeitando o timeout.
+                # Wait for a slot within the timeout.
                 await asyncio.wait_for(
                     self._condition.wait_for(
                         lambda: self._active < self.max_concurrency
@@ -138,7 +138,7 @@ class AdmissionController:
                     timeout=self.queue_timeout_seconds,
                 )
 
-                # Reserva a vaga enquanto ainda possui o lock.
+                # Reserve the slot while still holding the lock.
                 self._active += 1
                 ACTIVE_REQUESTS.set(self._active)
 
@@ -152,7 +152,7 @@ class AdmissionController:
 
             finally:
 
-                # Executado em sucesso, timeout ou cancelamento.
+                # Run on success, timeout or cancellation.
                 self._waiting -= 1
                 WAITING_REQUESTS.set(self._waiting)
 
@@ -163,7 +163,7 @@ class AdmissionController:
             return AdmissionLease(self)
 
     async def release(self):
-        """Libera uma vaga e acorda as requisições aguardando."""
+        """Releases a slot and wakes waiting requests."""
 
         async with self._condition:
 
@@ -179,15 +179,15 @@ class AdmissionController:
 
 
 # ============================================================
-# LEASE — CONTROLE SEGURO DA LIBERAÇÃO
+# LEASE — SAFE RELEASE
 # ============================================================
 
 class AdmissionLease:
     """
-    Representa uma vaga reservada no controlador.
+    Represents a slot reserved in the controller.
 
-    A liberação é idempotente: chamar release mais de uma vez
-    não libera a mesma vaga novamente.
+    Release is idempotent: calling release more than once
+    does not release the same slot again.
     """
 
     def __init__(self, controller: AdmissionController):

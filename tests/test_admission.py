@@ -1,4 +1,4 @@
-﻿import asyncio
+import asyncio
 
 import pytest
 
@@ -173,3 +173,33 @@ async def test_admission_release_survives_caller_cancellation():
 
     await lease.release()
     assert controller.active == 0
+
+
+@pytest.mark.parametrize(
+    ("configuration", "message"),
+    [
+        ({"max_concurrency": 0}, "max_concurrency must be at least 1"),
+        ({"max_queue_size": -1}, "max_queue_size cannot be negative"),
+        ({"queue_timeout_seconds": 0}, "queue_timeout_seconds must be positive"),
+    ],
+)
+def test_admission_rejects_invalid_configuration(configuration, message):
+    with pytest.raises(ValueError, match=message):
+        AdmissionController(**configuration)
+
+
+@pytest.mark.asyncio
+async def test_release_without_active_slot_raises_runtime_error():
+    controller = AdmissionController(
+        max_concurrency=1,
+        max_queue_size=0,
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match="Admission controller released without an active slot",
+    ):
+        await controller.release()
+
+    assert controller.active == 0
+    assert controller.waiting == 0

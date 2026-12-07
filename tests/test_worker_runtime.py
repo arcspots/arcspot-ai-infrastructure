@@ -1,5 +1,6 @@
-﻿import asyncio
+import asyncio
 
+import httpx
 import pytest
 
 from app.worker_runtime import (
@@ -208,7 +209,7 @@ def test_stopped_runtime_cannot_restart():
             await runtime.start()
 
     asyncio.run(scenario())
-def test_runtime_health_callback_exception_does_not_stop_worker():
+def test_runtime_health_callback_exception_does_not_stop_worker(caplog):
     async def scenario():
         provider = FakeProvider()
 
@@ -227,6 +228,99 @@ def test_runtime_health_callback_exception_does_not_stop_worker():
         assert runtime.state == WorkerRuntimeState.RUNNING
 
         await runtime.stop()
+
+    asyncio.run(scenario())
+
+    records = [r for r in caplog.records if r.name == "app.worker_runtime" and r.levelname == "ERROR"]
+    assert records
+    assert all(r.exc_info is None for r in records)
+    assert all("RuntimeError" in r.getMessage() for r in records)
+    assert all("worker-callback-error" in r.getMessage() for r in records)
+    assert "callback failure" not in caplog.text
+
+
+def test_runtime_start_recovers_after_repeated_cancellation_during_cleanup(
+    monkeypatch,
+):
+    async def scenario():
+        provider = FakeProvider()
+        runtime = WorkerRuntime("worker-repeated-start-cancel", provider)
+
+        original_check = runtime.health_monitor.check_once
+        original_wait = asyncio.wait
+
+        check_started = asyncio.Event()
+        allow_check = asyncio.Event()
+        wait_started = asyncio.Event()
+        allow_wait = asyncio.Event()
+
+        async def blocked_check():
+            check_started.set()
+            await allow_check.wait()
+            return await original_check()
+
+        async def blocked_wait(tasks, timeout=None, **kwargs):
+            wait_started.set()
+            await allow_wait.wait()
+            return await original_wait(
+                tasks,
+                timeout=timeout,
+                **kwargs,
+            )
+
+        runtime.health_monitor.check_once = blocked_check
+        start_task = asyncio.create_task(runtime.start())
+
+        try:
+            await asyncio.wait_for(check_started.wait(), timeout=2)
+
+            with monkeypatch.context() as patch:
+                patch.setattr(
+                    "app.worker_runtime.asyncio.wait",
+                    blocked_wait,
+                )
+
+                start_task.cancel()
+
+                await asyncio.wait_for(
+                    wait_started.wait(),
+                    timeout=2,
+                )
+
+                # Second cancellation during start() cleanup.
+                start_task.cancel()
+
+                with pytest.raises(asyncio.CancelledError):
+                    await start_task
+
+            assert runtime.state == WorkerRuntimeState.FAILED
+            monitor_task = runtime._health_task
+            assert monitor_task is not None
+            assert not monitor_task.done()
+            assert provider.closed is False
+
+            # The monitor task must remain recoverable through stop().
+            allow_check.set()
+            await runtime.stop()
+
+            assert runtime.state == WorkerRuntimeState.STOPPED
+            assert runtime._health_task is None
+            assert monitor_task.done()
+            assert provider.closed is True
+
+        finally:
+            allow_wait.set()
+            allow_check.set()
+
+            if not start_task.done():
+                start_task.cancel()
+                await asyncio.gather(
+                    start_task,
+                    return_exceptions=True,
+                )
+
+            if runtime.state != WorkerRuntimeState.STOPPED:
+                await runtime.stop()
 
     asyncio.run(scenario())
 
@@ -347,6 +441,46 @@ def test_runtime_stop_fails_when_provider_close_raises():
 
     asyncio.run(scenario())
 
+def test_runtime_stop_retries_after_provider_close_failure():
+    async def scenario():
+        class RetryCloseProvider(FakeProvider):
+            def __init__(self):
+                super().__init__()
+                self.close_calls = 0
+
+            async def aclose(self):
+                self.close_calls += 1
+                if self.close_calls == 1:
+                    raise RuntimeError("temporary provider close failure")
+                self.closed = True
+
+        provider = RetryCloseProvider()
+        runtime = WorkerRuntime("worker-close-retry", provider)
+
+        await runtime.start()
+
+        with pytest.raises(
+            RuntimeError,
+            match="temporary provider close failure",
+        ):
+            await runtime.stop()
+
+        assert runtime.state == WorkerRuntimeState.FAILED
+        assert runtime._provider_closed is False
+        assert runtime._provider_close_task is None
+        assert provider.close_calls == 1
+
+        await runtime.stop()
+
+        assert runtime.state == WorkerRuntimeState.STOPPED
+        assert runtime._provider_closed is True
+        assert runtime._provider_close_task is None
+        assert provider.close_calls == 2
+        assert provider.closed is True
+
+    asyncio.run(scenario())
+
+
 def test_runtime_start_handles_missing_stop_event():
     async def scenario():
         runtime = WorkerRuntime("worker-no-stop-event", FakeProvider())
@@ -428,7 +562,7 @@ def test_runtime_start_preserves_pending_monitor_after_timeout(monkeypatch):
         with monkeypatch.context() as patch:
             patch.setattr("app.worker_runtime.asyncio.wait", fake_wait)
 
-            with pytest.raises(RuntimeError, match="n?o encerrou"):
+            with pytest.raises(RuntimeError, match="não encerrou"):
                 await runtime.stop()
 
         assert runtime._health_task is task
@@ -456,8 +590,8 @@ def test_runtime_stop_handles_missing_stop_event():
 
         runtime._stop_event = None
 
-        # Sem evento e sem tarefa registrada, o encerramento
-        # deve fechar o provider normalmente.
+        # With no event or registered task, shutdown
+        # must close the provider normally.
         runtime._health_task = None
 
         await runtime.stop()
@@ -510,3 +644,203 @@ def test_runtime_stop_skips_already_closed_provider():
         assert runtime._provider_closed is True
 
     asyncio.run(scenario())
+
+
+def test_runtime_stop_shields_httpx_client_close_from_cancellation():
+    async def scenario():
+        class BlockingTransport(httpx.AsyncBaseTransport):
+            def __init__(self):
+                self.close_started = asyncio.Event()
+                self.allow_close = asyncio.Event()
+                self.close_calls = 0
+                self.closed = False
+
+            async def handle_async_request(self, request):
+                raise NotImplementedError
+
+            async def aclose(self):
+                self.close_calls += 1
+                self.close_started.set()
+                await self.allow_close.wait()
+                self.closed = True
+
+        transport = BlockingTransport()
+        client = httpx.AsyncClient(transport=transport)
+
+        class HttpxProvider(FakeProvider):
+            def __init__(self):
+                super().__init__()
+                self.client = client
+                self.close_calls = 0
+
+            async def aclose(self):
+                self.close_calls += 1
+                await self.client.aclose()
+
+        provider = HttpxProvider()
+        runtime = WorkerRuntime("worker-httpx-close", provider)
+        await runtime.start()
+
+        stop_task = asyncio.create_task(runtime.stop())
+        await asyncio.wait_for(transport.close_started.wait(), timeout=2)
+
+        stop_task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await stop_task
+
+        assert client.is_closed is True
+        assert transport.closed is False
+        assert transport.close_calls == 1
+        assert runtime._provider_close_task is not None
+        assert not runtime._provider_close_task.cancelled()
+        assert provider.close_calls == 1
+
+        transport.allow_close.set()
+        await asyncio.wait_for(runtime.stop(), timeout=2)
+
+        assert runtime.state == WorkerRuntimeState.STOPPED
+        assert runtime._provider_closed is True
+        assert transport.closed is True
+        assert transport.close_calls == 1
+        assert provider.close_calls == 1
+        assert runtime._provider_close_task is None
+
+    asyncio.run(scenario())
+
+
+def test_runtime_stop_recovers_after_provider_close_cancellation():
+    async def scenario():
+        class BlockingCloseProvider(FakeProvider):
+            def __init__(self):
+                super().__init__()
+                self.close_started = asyncio.Event()
+                self.allow_close = asyncio.Event()
+                self.close_calls = 0
+
+            async def aclose(self):
+                self.close_calls += 1
+                self.close_started.set()
+                await self.allow_close.wait()
+                self.closed = True
+
+        provider = BlockingCloseProvider()
+        runtime = WorkerRuntime("worker-close-cancellation", provider)
+
+        await runtime.start()
+
+        stop_task = asyncio.create_task(runtime.stop())
+
+        await asyncio.wait_for(
+            provider.close_started.wait(),
+            timeout=2,
+        )
+
+        stop_task.cancel()
+
+        with pytest.raises(asyncio.CancelledError):
+            await stop_task
+
+        assert runtime.state == WorkerRuntimeState.STOPPING
+        assert runtime._provider_closed is False
+        assert provider.closed is False
+
+        provider.allow_close.set()
+
+        await asyncio.wait_for(runtime.stop(), timeout=2)
+
+        assert runtime.state == WorkerRuntimeState.STOPPED
+        assert runtime._provider_closed is True
+        assert provider.closed is True
+        assert provider.close_calls == 1
+
+    asyncio.run(scenario())
+
+def test_runtime_stop_recovers_after_cancellation_while_waiting_for_health_monitor(
+    monkeypatch,
+):
+    async def scenario():
+        class TrackingProvider(FakeProvider):
+            def __init__(self):
+                super().__init__()
+                self.close_calls = 0
+
+            async def aclose(self):
+                self.close_calls += 1
+                await super().aclose()
+
+        provider = TrackingProvider()
+        runtime = WorkerRuntime("worker-stop-monitor-cancellation", provider)
+
+        monitor_release = asyncio.Event()
+        wait_started = asyncio.Event()
+        original_wait = asyncio.wait
+
+        async def blocked_monitor(ready, stop_event):
+            ready.set_result({
+                "status": "ok",
+                "provider": provider.name,
+            })
+            await monitor_release.wait()
+
+        async def observed_wait(tasks, timeout=None, **kwargs):
+            wait_started.set()
+            return await original_wait(
+                tasks,
+                timeout=timeout,
+                **kwargs,
+            )
+
+        runtime._run_health_monitor = blocked_monitor
+        stop_task = None
+
+        try:
+            await runtime.start()
+
+            monitor_task = runtime._health_task
+            assert monitor_task is not None
+            assert not monitor_task.done()
+
+            with monkeypatch.context() as patch:
+                patch.setattr(
+                    "app.worker_runtime.asyncio.wait",
+                    observed_wait,
+                )
+
+                stop_task = asyncio.create_task(runtime.stop())
+
+                await asyncio.wait_for(wait_started.wait(), timeout=2)
+
+                stop_task.cancel()
+
+                with pytest.raises(asyncio.CancelledError):
+                    await stop_task
+
+            assert runtime.state == WorkerRuntimeState.STOPPING
+            assert runtime._health_task is monitor_task
+            assert not monitor_task.done()
+            assert provider.closed is False
+            assert provider.close_calls == 0
+
+            monitor_release.set()
+
+            await asyncio.wait_for(runtime.stop(), timeout=2)
+
+            assert monitor_task.done()
+            assert runtime._health_task is None
+            assert runtime.state == WorkerRuntimeState.STOPPED
+            assert runtime._provider_closed is True
+            assert provider.closed is True
+            assert provider.close_calls == 1
+
+        finally:
+            monitor_release.set()
+
+            if stop_task is not None and not stop_task.done():
+                stop_task.cancel()
+                await asyncio.gather(stop_task, return_exceptions=True)
+
+            if runtime.state != WorkerRuntimeState.STOPPED:
+                await runtime.stop()
+
+    asyncio.run(scenario())
+

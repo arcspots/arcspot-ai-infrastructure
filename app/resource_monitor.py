@@ -1,4 +1,4 @@
-﻿"""Compatibilidade pública para o monitor de recursos."""
+﻿"""Public compatibility interface for the resource monitor."""
 
 from app.resource_monitoring import ResourceMonitor
 

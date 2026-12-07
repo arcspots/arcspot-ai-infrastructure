@@ -152,10 +152,10 @@ async def test_streaming_request_holds_admission_slot_until_response_finishes(mo
                 )
             )
 
-            # Aguarda a primeira requisição ocupar a vaga.
+            # Wait for the first request to occupy the slot.
             await wait_for_counts(controller, active=1, waiting=0)
 
-            # A segunda requisição deve aguardar na fila.
+            # The second request must wait in the queue.
             second_task = asyncio.create_task(
                 client.post(
                     "/v1/chat/completions",
@@ -165,7 +165,7 @@ async def test_streaming_request_holds_admission_slot_until_response_finishes(mo
 
             await wait_for_counts(controller, active=1, waiting=1)
 
-            # A primeira ainda deve estar transmitindo.
+            # The first request should still be streaming.
             assert not first_task.done()
             assert not second_task.done()
             assert controller.active == 1
@@ -177,7 +177,7 @@ async def test_streaming_request_holds_admission_slot_until_response_finishes(mo
             assert "text/event-stream" in first_response.headers["content-type"]
             assert "data: [DONE]" in first_response.text
 
-            # A segunda requisição deve assumir a vaga liberada.
+            # The second request must take the released slot.
             second_response = await second_task
 
             assert second_response.status_code == 200

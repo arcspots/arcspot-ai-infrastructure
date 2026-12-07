@@ -1,19 +1,19 @@
 # ARCSPOT AI Infrastructure — Sprint 02
 
-## O que mudou
+## Changes
 
-- Adicionado `LlamaCppProvider`, adapter assíncrono para a API OpenAI-compatible do llama.cpp.
-- Seleção de provider por `ARCSPOT_PROVIDER`: `mock` ou `llama_cpp`.
-- Streaming SSE encaminhado pelo gateway.
-- Respostas não-streaming preservam `usage` e `finish_reason` reportados pelo llama.cpp.
-- Métricas separam tokens reportados de fragmentos de streaming.
-- O MockProvider continua disponível para testes sem modelo.
+- Added `LlamaCppProvider`, an asynchronous adapter for the OpenAI-compatible llama.cpp API.
+- Provider selection through `ARCSPOT_PROVIDER`: `mock` or `llama_cpp`.
+- SSE streaming forwarded by the gateway.
+- Non-streaming responses preserve llama.cpp-reported `usage` and `finish_reason`.
+- Metrics separate reported tokens from streaming chunks.
+- MockProvider remains available for tests without a model.
 
-## Configuração
+## Configuration
 
-Copie `.env.example` para `.env` se quiser manter a configuração documentada. O projeto lê as variáveis do ambiente do processo; para carregar `.env` automaticamente, instale e configure `python-dotenv` em uma etapa posterior. Nesta sprint, configure-as no PowerShell.
+Copy `.env.example` to `.env` to keep the configuration documented. The project reads process environment variables; automatic `.env` loading requires installing and configuring `python-dotenv` in a later step. For this sprint, set variables in PowerShell.
 
-## Executar no Windows
+## Run on Windows
 
 Terminal 1 — llama.cpp:
 ```powershell
@@ -30,21 +30,21 @@ $env:LLAMA_CPP_MODEL = "Qwen2.5-0.5B-Instruct"
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-## Testes
+## Tests
 
 ```powershell
 python -m pytest -v
 ```
 
-Os testes usam o MockProvider e não precisam do servidor llama.cpp ativo.
+Tests use MockProvider and do not require a running llama.cpp server.
 
-## Teste de inferência pelo gateway
+## Gateway inference test
 
 ```powershell
 $body = @{
     model = "arcspot-qwen"
     messages = @(
-        @{ role = "user"; content = "Explique inferencia distribuida de LLMs em tres frases." }
+        @{ role = "user"; content = "Explain distributed LLM inference in three sentences." }
     )
     temperature = 0.2
     max_tokens = 100
@@ -59,7 +59,7 @@ Invoke-RestMethod `
     -Body $utf8
 ```
 
-## Teste de streaming
+## Streaming test
 
 ```powershell
 $body = @{
@@ -81,10 +81,10 @@ Invoke-WebRequest `
     -Body $utf8
 ```
 
-## Métricas e interpretação
+## Metrics and interpretation
 
-- `arcspot_generation_tokens_total`: tokens informados pelo provider em respostas não-streaming.
-- `arcspot_stream_chunks_total`: fragmentos de conteúdo recebidos durante streaming; não equivalem necessariamente a tokens.
-- TTFT e inter-token latency serão medidos no benchmark de streaming da próxima etapa.
+- `arcspot_generation_tokens_total`: tokens reported by the provider in non-streaming responses.
+- `arcspot_stream_chunks_total`: content chunks received during streaming; these do not necessarily correspond to tokens.
+- TTFT and inter-token latency will be measured in the next stage's streaming benchmark.
 
-O projeto valida a integração de software com um modelo local. Não representa, por si só, experiência de produção com clusters distribuídos ou GPU.
+The project validates software integration with a local model. By itself, this does not demonstrate production experience with distributed clusters or GPUs.

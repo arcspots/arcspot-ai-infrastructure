@@ -7,7 +7,7 @@ from app.schemas import ChatCompletionRequest
 
 
 class MockProvider(InferenceProvider):
-    """Provider determinístico para validar o gateway sem carregar um modelo."""
+    """Deterministic provider for validating the gateway without loading a model."""
 
     name = "mock"
 
@@ -18,7 +18,7 @@ class MockProvider(InferenceProvider):
         self.default_tokens = int(os.getenv("ARCSPOT_MOCK_TOKENS", "24"))
 
     async def health_check(self) -> dict:
-        """O provider mock nao depende de um servidor externo."""
+        """The mock provider does not depend on an external server."""
         return {"status": "ok", "provider": self.name, "source": "mock"}
 
     async def generate(self, request: ChatCompletionRequest) -> AsyncIterator[str]:
@@ -26,7 +26,7 @@ class MockProvider(InferenceProvider):
         words = (user_text or "ARCSPOT inference test").split()
         target_count = min(request.max_tokens, self.default_tokens)
 
-        # Fragmentos sintéticos: não são tokens reais de um tokenizer.
+        # Synthetic chunks are not actual tokenizer tokens.
         for index in range(target_count):
             await asyncio.sleep(self.token_delay_seconds)
             yield f"{words[index % len(words)]} "
@@ -36,7 +36,7 @@ class MockProvider(InferenceProvider):
         async for chunk in self.generate(request):
             chunks.append(chunk)
 
-        # A contagem é explicitamente sintética e serve apenas aos testes do mock.
+        # The count is explicitly synthetic and used only for mock tests.
         return {
             "content": "".join(chunks),
             "model": request.model,

@@ -29,7 +29,7 @@ class WorkerRuntimeState(str, Enum):
 
 
 class WorkerRuntime:
-    """Administra os recursos e o ciclo de vida de um worker."""
+    """Manages worker resources and lifecycle."""
 
     def __init__(
         self,
@@ -47,8 +47,14 @@ class WorkerRuntime:
         if not worker_id or not worker_id.strip():
             raise ValueError("worker_id não pode ser vazio.")
 
-        if max_concurrency < 1:
-            raise ValueError("max_concurrency precisa ser pelo menos 1.")
+        if (
+            isinstance(max_concurrency, bool)
+            or not isinstance(max_concurrency, int)
+            or max_concurrency < 1
+        ):
+            raise ValueError(
+                "max_concurrency precisa ser um inteiro >= 1."
+            )
 
         self.worker_id = worker_id
         self.provider = provider
@@ -66,8 +72,8 @@ class WorkerRuntime:
             worker_name=worker_id,
         )
 
-        # O identificador exclusivo impede que circuit breakers
-        # de workers diferentes compartilhem as mesmas métricas.
+        # The unique identifier prevents circuit breakers
+        # from different workers from sharing the same metrics.
         self.circuit_breaker = CircuitBreaker(
             provider=f"{worker_id}:{provider_name}",
             failure_threshold=circuit_failure_threshold,
@@ -80,6 +86,14 @@ class WorkerRuntime:
         self._stop_event: asyncio.Event | None = None
         self._lifecycle_lock = asyncio.Lock()
         self._provider_closed = False
+        self._provider_close_task: asyncio.Task[None] | None = None
+
+    @staticmethod
+    def _consume_provider_close_result(task: asyncio.Task[None]) -> None:
+        # Avoid "Task exception was never retrieved" if the caller was
+        # cancelled and the operation fails before another stop() call.
+        if not task.cancelled():
+            task.exception()
 
     @property
     def state(self) -> WorkerRuntimeState:
@@ -106,10 +120,11 @@ class WorkerRuntime:
             if inspect.isawaitable(result):
                 await result
 
-        except Exception:
-            logger.exception(
-                "Falha ao comunicar saúde do worker %s.",
+        except Exception as exc:
+            logger.error(
+                "Worker health notification failed for %s: %s.",
                 self.worker_id,
+                type(exc).__name__,
             )
 
     async def _run_health_monitor(
@@ -132,8 +147,8 @@ class WorkerRuntime:
             if not ready.done():
                 ready.set_result(snapshot)
 
-            # Aguarda a pr?xima verifica??o ou o sinal de encerramento.
-            # O Event permite parar o monitor sem cancelamento for?ado.
+            # Wait for the next check or the shutdown signal.
+            # The Event allows stopping the monitor without forced cancellation.
             try:
                 await asyncio.wait_for(
                     stop_event.wait(),
@@ -143,7 +158,7 @@ class WorkerRuntime:
                 continue
 
     async def start(self) -> dict[str, Any]:
-        """Inicia o monitor e aguarda a primeira verificação de saúde."""
+        """Starts the monitor and awaits the first health check."""
 
         async with self._lifecycle_lock:
             if self._state == WorkerRuntimeState.RUNNING:
@@ -174,34 +189,36 @@ class WorkerRuntime:
             except BaseException:
                 task = self._health_task
 
-                if self._stop_event is not None:
-                    self._stop_event.set()
+                try:
+                    if self._stop_event is not None:
+                        self._stop_event.set()
 
-                if task is not None:
-                    done, _ = await asyncio.wait(
-                        {task},
-                        timeout=self.health_monitor.timeout_seconds + 5.0,
-                    )
+                    if task is not None:
+                        done, _ = await asyncio.wait(
+                            {task},
+                            timeout=self.health_monitor.timeout_seconds + 5.0,
+                        )
 
-                    if done:
-                        try:
-                            await task
-                        except BaseException:
-                            # A exce??o original de start() continua sendo propagada.
-                            pass
-                        finally:
-                            # S? libera a refer?ncia depois que a tarefa terminou.
-                            if self._health_task is task:
-                                self._health_task = None
+                        if done:
+                            try:
+                                await task
+                            except BaseException:
+                                # Preserve the original start() exception.
+                                pass
+                            finally:
+                                # Release the reference only after the task has finished.
+                                if self._health_task is task:
+                                    self._health_task = None
+                finally:
+                    self._state = WorkerRuntimeState.FAILED
 
-                self._state = WorkerRuntimeState.FAILED
                 raise
 
             self._state = WorkerRuntimeState.RUNNING
             return snapshot
 
     async def stop(self) -> None:
-        """Encerra o monitor e fecha os recursos do provider."""
+        """Stops the monitor and closes provider resources."""
 
         async with self._lifecycle_lock:
             if self._state == WorkerRuntimeState.STOPPED:
@@ -209,7 +226,7 @@ class WorkerRuntime:
 
             self._state = WorkerRuntimeState.STOPPING
 
-            # Mant?m a refer?ncia at? confirmar que o monitor terminou.
+            # Keep the reference until the monitor is confirmed to have stopped.
             task = self._health_task
 
             if self._stop_event is not None:
@@ -224,14 +241,14 @@ class WorkerRuntime:
                 if not done:
                     self._state = WorkerRuntimeState.FAILED
                     raise RuntimeError(
-                        f"Worker {self.worker_id!r} n?o encerrou "
+                        f"Worker {self.worker_id!r} não encerrou "
                         "o monitor dentro do tempo limite."
                     )
 
                 try:
                     await task
                 except BaseException:
-                    # A tarefa terminou; n?o precisamos manter sua refer?ncia.
+                    # The task has finished; its reference is no longer needed.
                     if task.done():
                         self._health_task = None
 
@@ -241,12 +258,35 @@ class WorkerRuntime:
                 self._health_task = None
 
             if not self._provider_closed:
+                close_task = self._provider_close_task
+
+                if close_task is None:
+                    close_task = asyncio.create_task(
+                        self.provider.aclose(),
+                        name=f"worker-provider-close-{self.worker_id}",
+                    )
+                    close_task.add_done_callback(
+                        self._consume_provider_close_result
+                    )
+                    self._provider_close_task = close_task
+
                 try:
-                    await self.provider.aclose()
-                    self._provider_closed = True
-                except Exception:
+                    await asyncio.shield(close_task)
+                except asyncio.CancelledError:
+                    # Caller cancellation must not cancel provider cleanup.
+                    if close_task.cancelled():
+                        self._provider_close_task = None
+                        self._state = WorkerRuntimeState.FAILED
+                    raise
+                except BaseException:
+                    # Provider cleanup failed; a later stop() call may retry.
+                    # Retry closing the provider.
+                    self._provider_close_task = None
                     self._state = WorkerRuntimeState.FAILED
                     raise
+
+                self._provider_closed = True
+                self._provider_close_task = None
 
             self.health_monitor.remove_metrics()
             self._state = WorkerRuntimeState.STOPPED

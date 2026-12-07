@@ -1,0 +1,15 @@
+{
+  "http_status": 200,
+  "response_request_id": "demo-complete",
+  "events": [
+    {
+      "data": "{\"id\":\"chatcmpl-demo-complete\",\"object\":\"chat.completion.chunk\",\"model\":\"arcspot-chat\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}],\"usage\":null}"
+    },
+    {
+      "data": "{\"id\":\"chatcmpl-demo-complete\",\"object\":\"chat.completion.chunk\",\"model\":\"arcspot-chat\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":null}"
+    },
+    {
+      "data": "[DONE]"
+    }
+  ]
+}

@@ -1,37 +1,37 @@
-# ARCSPOT AI Infrastructure — atualização de métricas
+# ARCSPOT AI Infrastructure — metrics update
 
-Este pacote contém substituições para:
+This package contains replacements for:
 
 - `app/main.py`
 - `app/providers/llama_cpp.py`
 
-## Instalação
+## Installation
 
-Faça uma cópia de segurança dos dois arquivos atuais e substitua-os pelos arquivos deste pacote, mantendo a estrutura de diretórios.
+Back up both existing files and replace them with the files in this package, preserving the directory structure.
 
-## Novas métricas
+## New metrics
 
-- `arcspot_time_to_first_chunk_seconds`: tempo até o primeiro fragmento de conteúdo.
-- `arcspot_stream_chunk_interarrival_seconds`: intervalo entre fragmentos consecutivos; não representa latência entre tokens.
-- `arcspot_generation_duration_seconds`: duração após o primeiro fragmento até o encerramento do stream, ou timing de geração reportado pelo llama.cpp em chamadas não-streaming.
-- `arcspot_generation_tokens_per_second`: tokens reportados pelo provider divididos pela duração de geração, quando ambos existem.
-- `arcspot_generation_tokens_total`: tokens de conclusão reportados pelo provider. Uso sintético do MockProvider é excluído.
+- `arcspot_time_to_first_chunk_seconds`: time to the first content chunk.
+- `arcspot_stream_chunk_interarrival_seconds`: interval between consecutive chunks; this does not represent inter-token latency.
+- `arcspot_generation_duration_seconds`: duration from the first chunk to stream completion, or generation timing reported by llama.cpp for non-streaming calls.
+- `arcspot_generation_tokens_per_second`: provider-reported tokens divided by generation duration, when both are available.
+- `arcspot_generation_tokens_total`: completion tokens reported by the provider. Synthetic MockProvider usage is excluded.
 
-As métricas anteriores de requisições, duração total, tokens reportados e fragmentos continuam disponíveis.
+Existing metrics for requests, total duration, reported tokens and chunks remain available.
 
-## Uso de usage no streaming
+## Streaming usage metadata
 
-O suporte a `stream_options: {"include_usage": true}` depende da versão/build do servidor compatível com OpenAI. Por segurança, está desativado por padrão. Depois de confirmar que seu `llama.cpp` aceita essa opção e retorna `usage` no evento final, habilite na mesma sessão PowerShell:
+Support for `stream_options: {"include_usage": true}` depends on the OpenAI-compatible server version or build. It is disabled by default for compatibility. After confirming that your `llama.cpp` accepts this option and returns `usage` in the final event, enable it in the same PowerShell session:
 
 ```powershell
 $env:LLAMA_CPP_STREAM_INCLUDE_USAGE = "true"
 ```
 
-Sem esse metadado, o sistema mede TTFT, intervalos entre fragmentos e duração do stream, mas não inventa contagem de tokens nem tokens/s para streaming.
+Without this metadata, the system measures TTFT, chunk intervals and stream duration, but does not invent token counts or tokens/s for streaming.
 
-## Executar
+## Run
 
-Com o ambiente virtual ativado:
+With the virtual environment activated:
 
 ```powershell
 $env:ARCSPOT_PROVIDER = "llama_cpp"
@@ -41,12 +41,12 @@ python -m pytest -v
 uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Consulte `http://127.0.0.1:8000/metrics` após chamadas de chat.
+Check `http://127.0.0.1:8000/metrics` after chat requests.
 
-## Observações importantes
+## Interpretation notes
 
-- O histograma de chunk inter-arrival mede fragmentos SSE de texto, não tokens individuais.
-- O TTFT é medido no Gateway desde o início do tratamento da requisição até o primeiro fragmento não vazio.
-- Em streaming, um erro ocorrido depois do início da resposta não pode alterar o status HTTP já enviado. Por isso a métrica usa `status="stream_error"` para esse caso.
-- `arcspot_generation_duration_seconds` para streaming começa no primeiro fragmento; não inclui o tempo de prefill antes do primeiro fragmento.
-- A duração não-streaming usa `timings.predicted_ms` quando o servidor o fornece. Não se usa a duração total HTTP como se fosse duração pura de geração.
+- The chunk inter-arrival histogram measures SSE text chunks, not individual tokens.
+- Gateway TTFT is measured from the start of request handling to the first non-empty chunk.
+- A streaming error after the response starts cannot change the HTTP status already sent. The metric therefore uses `status="stream_error"` for this case.
+- Streaming `arcspot_generation_duration_seconds` starts at the first chunk; it excludes prefill time before that chunk.
+- Non-streaming duration uses `timings.predicted_ms` when provided by the server. Total HTTP duration is not treated as pure generation time.

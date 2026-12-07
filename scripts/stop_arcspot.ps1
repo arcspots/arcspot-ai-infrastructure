@@ -51,7 +51,7 @@ foreach ($service in $Services) {
     $owner = Get-PortOwner -Port $port
 
     if (-not $owner) {
-        Write-Host "Ja esta parado: porta $port livre." -ForegroundColor DarkGray
+        Write-Host "Already stopped: port $port is free." -ForegroundColor DarkGray
         continue
     }
 
@@ -60,25 +60,25 @@ foreach ($service in $Services) {
         -ErrorAction SilentlyContinue
 
     if (-not $process) {
-        Write-Warning "Processo PID $owner nao encontrado. Ignorando."
+        Write-Warning "Process PID $owner not found. Skipping."
         continue
     }
 
     if ($process.CommandLine -notmatch $service.Pattern) {
-        Write-Warning "PID $owner nao corresponde ao ARCSPOT. Processo preservado."
+        Write-Warning "PID $owner does not match ARCSPOT. Process left running."
         continue
     }
 
-    Write-Host "Processo ARCSPOT identificado: PID $owner" -ForegroundColor Yellow
+    Write-Host "ARCSPOT process identified: PID $owner" -ForegroundColor Yellow
 
     if ($PSCmdlet.ShouldProcess(
         "$name PID $owner",
-        "Encerrar processo e seus processos filhos"
+        "Stop process and its child processes"
     )) {
         & taskkill.exe /PID $owner /T /F | Out-Host
 
         if ($LASTEXITCODE -ne 0) {
-            throw "Falha ao encerrar $name (PID $owner)."
+            throw "Failed to stop $name (PID $owner)."
         }
 
         $timeout = [Diagnostics.Stopwatch]::StartNew()
@@ -92,24 +92,24 @@ foreach ($service in $Services) {
         }
 
         if (Get-PortOwner -Port $port) {
-            throw "A porta $port continua ocupada apos encerrar $name."
+            throw "Port $port is still in use after stopping $name."
         }
 
-        Write-Host "$name encerrado com sucesso." -ForegroundColor Green
+        Write-Host "$name stopped successfully." -ForegroundColor Green
     }
 }
 
-Write-Host "`n========== RESUMO ==========" -ForegroundColor Cyan
+Write-Host "`n========== SUMMARY ==========" -ForegroundColor Cyan
 
 foreach ($service in $Services) {
     $owner = Get-PortOwner -Port $service.Port
 
     if ($owner) {
-        Write-Host "$($service.Name): porta $($service.Port) ocupada (PID $owner)." -ForegroundColor Yellow
+        Write-Host "$($service.Name): port $($service.Port) is in use (PID $owner)." -ForegroundColor Yellow
     }
     else {
-        Write-Host "$($service.Name): parado." -ForegroundColor Green
+        Write-Host "$($service.Name): stopped." -ForegroundColor Green
     }
 }
 
-Write-Host "`nROTINA DE ENCERRAMENTO CONCLUIDA." -ForegroundColor Green
+Write-Host "`nSHUTDOWN ROUTINE COMPLETED." -ForegroundColor Green

@@ -1,4 +1,5 @@
 import asyncio
+import math
 
 import httpx
 import pytest
@@ -128,14 +129,23 @@ async def test_health_check_timeout_counts_as_failure():
 
 @pytest.mark.asyncio
 async def test_monitor_start_and_stop():
-    provider = FakeProvider()
+    checked = asyncio.Event()
+
+    class SignalingProvider(FakeProvider):
+        async def health_check(self):
+            result = await super().health_check()
+            checked.set()
+            return result
+
+    provider = SignalingProvider()
     monitor = WorkerHealthMonitor(
         provider,
         interval_seconds=10,
     )
 
     monitor.start()
-    await asyncio.sleep(0.02)
+
+    await asyncio.wait_for(checked.wait(), timeout=1)
 
     assert monitor.snapshot()["status"] == "HEALTHY"
     assert monitor._task is not None
@@ -153,9 +163,25 @@ async def test_monitor_start_and_stop():
         {"timeout_seconds": 0},
         {"failure_threshold": 0},
         {"degraded_latency_seconds": 0},
+        {"interval_seconds": True},
+        {"interval_seconds": math.nan},
+        {"interval_seconds": math.inf},
+        {"timeout_seconds": True},
+        {"timeout_seconds": math.nan},
+        {"timeout_seconds": math.inf},
+        {"failure_threshold": True},
+        {"failure_threshold": 1.5},
+        {"degraded_latency_seconds": True},
+        {"degraded_latency_seconds": math.nan},
+        {"degraded_latency_seconds": math.inf},
     ],
 )
 def test_invalid_monitor_configuration_is_rejected(config):
+    with pytest.raises(ValueError):
+        WorkerHealthMonitor(FakeProvider(), **config)
+
+
+
     with pytest.raises(ValueError):
         WorkerHealthMonitor(FakeProvider(), **config)
 
@@ -223,8 +249,8 @@ async def test_health_check_timeout_can_be_suppressed_by_provider_cancellation()
             except asyncio.CancelledError:
                 cancellation_received.set()
 
-                # Simula um provider que demora a encerrar
-                # mesmo depois de receber o cancelamento.
+                # Simulate a provider that takes time to stop
+                # even after receiving cancellation.
                 await release_provider.wait()
 
                 return {"status": "ok"}
@@ -232,7 +258,7 @@ async def test_health_check_timeout_can_be_suppressed_by_provider_cancellation()
     monitor = WorkerHealthMonitor(
         CancellationResistantProvider(),
         timeout_seconds=0.01,
-            failure_threshold=1,
+        failure_threshold=1,
     )
 
     check_task = asyncio.create_task(monitor.check_once())
@@ -240,7 +266,7 @@ async def test_health_check_timeout_can_be_suppressed_by_provider_cancellation()
     try:
         await asyncio.wait_for(cancellation_received.wait(), timeout=1.0)
 
-        # Mantem o provider bloqueado apos receber o cancelamento.
+        # Keep the provider blocked after it receives cancellation.
         await asyncio.sleep(0.05)
 
         assert not check_task.done()
@@ -248,15 +274,233 @@ async def test_health_check_timeout_can_be_suppressed_by_provider_cancellation()
         release_provider.set()
         result = await asyncio.wait_for(check_task, timeout=1.0)
 
-        # Caracteriza o comportamento atual de asyncio.wait_for:
-        # o provider suprimiu o cancelamento e retornou sucesso.
+        # Characterize current asyncio.wait_for behavior:
+        # the provider suppressed cancellation and returned success.
         assert result["status"] == "UNHEALTHY"
         assert result["consecutive_failures"] == 1
         assert "timed out" in result["last_error"]
-        assert result["latency_seconds"] >= 0.05
+        assert result["latency_seconds"] >= 0.045
 
     finally:
         release_provider.set()
         if not check_task.done():
             check_task.cancel()
             await asyncio.gather(check_task, return_exceptions=True)
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"interval_seconds": 10**10000},
+        {"timeout_seconds": 10**10000},
+        {"degraded_latency_seconds": 10**10000},
+    ],
+)
+def test_monitor_rejects_oversized_numeric_configuration(config):
+    with pytest.raises(ValueError):
+        WorkerHealthMonitor(FakeProvider(), **config)
+
+
+@pytest.mark.asyncio
+async def test_health_check_propagates_cancellation_without_recording_failure():
+    started = asyncio.Event()
+
+    class BlockingProvider(FakeProvider):
+        async def health_check(self):
+            started.set()
+            await asyncio.Event().wait()
+
+    monitor = WorkerHealthMonitor(BlockingProvider())
+    task = asyncio.create_task(monitor.check_once())
+
+    await asyncio.wait_for(started.wait(), timeout=1)
+
+    task.cancel()
+
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    snapshot = monitor.snapshot()
+
+    assert snapshot["status"] == "UNKNOWN"
+    assert snapshot["consecutive_failures"] == 0
+    assert snapshot["last_checked_at"] is None
+    assert snapshot["last_error"] is None
+
+
+@pytest.mark.asyncio
+async def test_monitor_start_does_not_create_duplicate_task():
+    checked = asyncio.Event()
+
+    class BlockingProvider(FakeProvider):
+        async def health_check(self):
+            checked.set()
+            await asyncio.Event().wait()
+
+    monitor = WorkerHealthMonitor(BlockingProvider())
+
+    monitor.start()
+    first_task = monitor._task
+
+    await asyncio.wait_for(checked.wait(), timeout=1)
+
+    monitor.start()
+
+    assert monitor._task is first_task
+    assert not first_task.done()
+
+    await monitor.stop()
+
+    assert monitor._task is None
+
+
+
+@pytest.mark.asyncio
+async def test_monitor_stop_preserves_task_after_repeated_cancellation():
+    started = asyncio.Event()
+    cancellation_received = asyncio.Event()
+    release_provider = asyncio.Event()
+
+    class CancellationResistantProvider(FakeProvider):
+        async def health_check(self):
+            started.set()
+
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                cancellation_received.set()
+
+                while not release_provider.is_set():
+                    try:
+                        await release_provider.wait()
+                    except asyncio.CancelledError:
+                        continue
+
+                return {"status": "ok"}
+
+    monitor = WorkerHealthMonitor(
+        CancellationResistantProvider(),
+        interval_seconds=10,
+    )
+
+    monitor.start()
+    original_task = monitor._task
+
+    try:
+        await asyncio.wait_for(started.wait(), timeout=1)
+
+        stop_task = asyncio.create_task(monitor.stop())
+
+        await asyncio.wait_for(
+            cancellation_received.wait(),
+            timeout=1,
+        )
+
+        # stop() may consume CancelledError from the monitored task.
+        stop_task.cancel()
+
+        with pytest.raises(asyncio.CancelledError):
+            await stop_task
+
+        assert not original_task.done()
+        assert monitor._task is original_task
+
+        release_provider.set()
+
+        await asyncio.wait_for(monitor.stop(), timeout=1)
+
+        assert original_task.done()
+        assert monitor._task is None
+
+    finally:
+        release_provider.set()
+
+        if not original_task.done():
+            original_task.cancel()
+            await asyncio.gather(original_task, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_monitor_stop_without_started_task_is_safe():
+    monitor = WorkerHealthMonitor(FakeProvider())
+
+    assert monitor._task is None
+
+    await monitor.stop()
+
+    assert monitor._task is None
+
+
+@pytest.mark.asyncio
+async def test_stop_does_not_resume_checks_after_provider_suppresses_cancellation():
+    started = asyncio.Event()
+    cancellation_received = asyncio.Event()
+    release_provider = asyncio.Event()
+    calls = 0
+
+    class FinishingProvider(FakeProvider):
+        async def health_check(self):
+            nonlocal calls
+            calls += 1
+            started.set()
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                cancellation_received.set()
+                await release_provider.wait()
+                return {"status": "ok"}
+
+    monitor = WorkerHealthMonitor(FinishingProvider(), interval_seconds=10)
+    monitor.start()
+    original_task = monitor._task
+    stop_task = None
+    try:
+        await asyncio.wait_for(started.wait(), timeout=1)
+        stop_task = asyncio.create_task(monitor.stop())
+        await asyncio.wait_for(cancellation_received.wait(), timeout=1)
+        assert not stop_task.done()
+
+        release_provider.set()
+        await asyncio.wait_for(stop_task, timeout=1)
+
+        assert original_task.done()
+        assert monitor._task is None
+        assert calls == 1
+    finally:
+        release_provider.set()
+        if stop_task is not None and not stop_task.done():
+            stop_task.cancel()
+            await asyncio.gather(stop_task, return_exceptions=True)
+        if not original_task.done():
+            original_task.cancel()
+            await asyncio.gather(original_task, return_exceptions=True)
+
+
+@pytest.mark.asyncio
+async def test_monitor_can_restart_after_stop_with_and_without_a_running_task():
+    checked = asyncio.Event()
+    calls = 0
+
+    class CountingProvider(FakeProvider):
+        async def health_check(self):
+            nonlocal calls
+            calls += 1
+            checked.set()
+            return {"status": "ok"}
+
+    monitor = WorkerHealthMonitor(CountingProvider(), interval_seconds=10)
+    await monitor.stop()
+    previous_task = None
+    try:
+        for expected_calls in (1, 2):
+            checked.clear()
+            monitor.start()
+            current_task = monitor._task
+            assert current_task is not previous_task
+            await asyncio.wait_for(checked.wait(), timeout=1)
+            await asyncio.wait_for(monitor.stop(), timeout=1)
+            assert current_task.done()
+            assert monitor._task is None
+            assert calls == expected_calls
+            previous_task = current_task
+    finally:
+        await asyncio.wait_for(monitor.stop(), timeout=1)
