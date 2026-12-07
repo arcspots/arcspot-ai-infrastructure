@@ -1,0 +1,227 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>When an inference worker disappears · ARCSPOT</title><meta name="description" content="A measured study of LLM serving, token budgets, worker failover and streaming errors on two local llama.cpp workers."><style>
+*{box-sizing:border-box}html{scroll-padding-top:1.5rem}body{margin:0;background:#101719;color:#dce4df;font:17px/1.68 "Source Sans 3","Segoe UI",sans-serif}a{color:#82dfbf;text-decoration-thickness:1px;text-underline-offset:4px}a:hover{color:#c1ffe4}a:focus-visible,summary:focus-visible{outline:2px solid #ffda8c;outline-offset:3px}.wrap{max-width:900px;margin:auto;padding:0 clamp(18px,5vw,54px)}header{border-bottom:1px solid #344541;padding:19px 0}header .wrap{display:flex;justify-content:space-between;align-items:center}header strong{letter-spacing:.14em;color:#b0f6d7}header a,small,figcaption,time,.meta,th,summary{font:14px/1.5 "IBM Plex Mono",Consolas,monospace}h1,h2{font-family:"Source Sans 3","Segoe UI",sans-serif;color:#f1f5ed;line-height:1.12;letter-spacing:-.035em}h1{font-size:clamp(39px,7vw,74px);max-width:760px;margin:.32em 0}h2{font-size:clamp(26px,4vw,37px);margin:2.1em 0 .6em}.intro{font-size:1.2em;color:#c2d0cc}.meta,small,figcaption{color:#a5b9b1}.hero{padding-top:54px}.hero small{color:#82dfbf}details{margin:32px 0 50px;padding:18px 24px;background:#192522;border-left:3px solid #77d8ae}summary{cursor:pointer;color:#d3eddf}li{margin:5px 0}figure{margin:28px 0}svg{display:block;width:100%;height:auto}.diagram,.scroll{overflow-x:auto}.diagram svg{min-width:650px}figcaption{margin-top:10px}.scroll{margin:26px 0}table{width:100%;border-collapse:collapse;font-size:.92em}td,th{border-bottom:1px solid #3b4b46;padding:10px;text-align:left}th{color:#9de1c3;background:#192522}code{font: .9em Consolas,monospace;color:#e6d4ad;overflow-wrap:anywhere}footer{margin:56px 0 32px;border-top:1px solid #344541;padding-top:18px}@media print{body{background:white;color:black}h1,h2,a,code{color:black}details,header{display:none}.diagram svg{min-width:0}}
+</style><header id="top"><div class="wrap"><strong>ARCSPOT</strong><a href="https://github.com/arcspots/arcspot-ai-infrastructure">Source repository ↗</a></div></header><main class="wrap"><article><div class="hero"><small>Inference infrastructure / Engineering study</small><h1>When an inference worker disappears</h1><p class="intro">I stopped a model server while it was generating. One client received a complete answer from a second worker. Another received 82 fragments and an error. The difference was what the gateway had already promised each client.</p><p class="meta">Alyson Ribeiro · <time datetime="2026-12-07">7 December 2026</time> · Revision <a href="https://github.com/arcspots/arcspot-ai-infrastructure/tree/b7e8ad7">b7e8ad7</a></p></div><details open><summary>Contents</summary><ol><li><a href="#what-happens-when-a-worker-disappears">What happens when a worker disappears?</a></li><li><a href="#following-a-request-through-the-gateway">Following a request through the gateway</a></li><li><a href="#separating-prompt-processing-from-generation">Separating prompt processing from generation</a></li><li><a href="#checking-the-measurement-itself">Checking the measurement itself</a></li><li><a href="#testing-a-worker-outage-and-its-recovery">Testing a worker outage and its recovery</a></li><li><a href="#interrupting-a-request-during-generation">Interrupting a request during generation</a></li><li><a href="#understanding-a-blank-dashboard">Understanding a blank dashboard</a></li><li><a href="#a-ci-failure-exposed-a-flaw-in-the-experiment-fixture">A CI failure exposed a flaw in the experiment fixture</a></li><li><a href="#measuring-performance-and-defining-the-next-work">Measuring performance and defining the next work</a></li><li><a href="#code-and-experiment-protocols">Code and experiment protocols</a></li></ol></details><h2 id="what-happens-when-a-worker-disappears">What happens when a worker disappears?</h2>
+<p>A client can see the same symptom for two different reasons. The gateway might have rejected a request before any model saw it. Or a model might have produced half an answer and then lost its connection. Retrying is useful in the first stages of a request. Once text reaches the reader, replaying the prompt on another worker can duplicate or contradict what the reader already saw.</p>
+<p>I built ARCSPOT to make that distinction visible at the API boundary. I started with a mock provider to exercise HTTP responses, streaming and cancellation under controlled conditions. I then connected the same gateway to a real model server. That second step exposed questions the mock could never settle, including the time spent reading the prompt and the throughput cost of serving several clients at once.</p>
+<h2 id="following-a-request-through-the-gateway">Following a request through the gateway</h2>
+<p>The request path begins with model resolution and capability checks. Rate limiting and global admission then decide whether the request can enter the execution layer. The orchestrator selects an eligible worker according to health, available capacity and recorded performance.</p>
+<figure><div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" width="1200" height="820" viewBox="0 0 1200 820" role="img" aria-labelledby="title description">
+  <title id="title">ARCSPOT AI Infrastructure architecture</title>
+  <desc id="description">Clients send JSON or streaming requests to a Python gateway. Model resolution, rate limiting and bounded admission lead to an orchestrator and two worker runtimes, each with health monitoring and circuit breaking. Providers call two llama.cpp servers on one Windows host. The administrative control plane manages discovery and worker lifecycle. Prometheus scrapes gateway metrics for Grafana dashboards.</desc>
+  <defs>
+    </defs>
+  <rect width="1200" height="820" rx="18" fill="#f8fafc" />
+  <rect x="36" y="40" width="6" height="84" rx="3" fill="#2563eb" />
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" x="61" y="77" font-size="36" font-weight="700">ARCSPOT AI Infrastructure</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" x="61" y="111" font-size="18">Admission, routing and failure handling for model serving</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" font-weight="700" letter-spacing="1.3" x="36" y="169">CLIENT</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" font-weight="700" letter-spacing="1.3" x="270" y="169">GATEWAY PROCESS</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" font-weight="700" letter-spacing="1.3" x="830" y="169">MODEL SERVER PROCESSES</text>
+
+  <rect x="36" y="293" width="176" height="132" rx="12" fill="#fff" stroke="#cbd5e1" />
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="20" font-weight="700" x="56" y="326">Applications</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="56" y="355">OpenAI client</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="56" y="379">JSON / SSE</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="56" y="405">Request + response</text>
+  <path fill="none" stroke="#2563eb" stroke-width="2" d="M212 351 H270" />
+
+  <rect x="270" y="191" width="490" height="357" rx="16" fill="#fff" stroke="#93b8f9" stroke-width="1.5" />
+  <path d="M286 191 H744 Q760 191 760 207 V246 H270 V207 Q270 191 286 191" fill="#eff6ff" />
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="20" font-weight="700" x="290" y="223">FastAPI gateway</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="741" y="222" text-anchor="end">Python · :8002</text>
+
+  <rect x="290" y="264" width="228" height="46" rx="8" fill="#f8fafc" stroke="#dbe3ee" />
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="306" y="293">Model alias + capabilities</text>
+  <path fill="none" stroke="#2563eb" stroke-width="2" d="M404 310 V327" />
+  <rect x="290" y="329" width="228" height="46" rx="8" fill="#f8fafc" stroke="#dbe3ee" />
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="306" y="358">Per-client rate limiting</text>
+  <path fill="none" stroke="#2563eb" stroke-width="2" d="M404 375 V392" />
+  <rect x="290" y="394" width="228" height="46" rx="8" fill="#f8fafc" stroke="#dbe3ee" />
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="306" y="423">Bounded admission + queue</text>
+  <path fill="none" stroke="#2563eb" stroke-width="2" d="M404 440 V457" />
+  <rect x="290" y="459" width="228" height="65" rx="8" fill="#eff6ff" stroke="#93b8f9" />
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="306" y="485" font-weight="700">Orchestrator</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="306" y="507">Health, slots + token leases</text>
+
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="559" y="286">Worker runtimes</text>
+  <rect x="556" y="305" width="184" height="89" rx="10" fill="#f5f3ff" stroke="#c4b5fd" />
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="569" y="331" font-weight="700">llama-9931</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="569" y="355">Health + circuit breaker</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="569" y="378">llama.cpp provider</text>
+  <rect x="556" y="412" width="184" height="89" rx="10" fill="#f5f3ff" stroke="#c4b5fd" />
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="569" y="438" font-weight="700">llama-9932</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="569" y="462">Health + circuit breaker</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="569" y="485">llama.cpp provider</text>
+  <path fill="none" stroke="#2563eb" stroke-width="2" d="M518 491 H536 V350 H553" />
+  <path fill="none" stroke="#2563eb" stroke-width="2" d="M536 457 H553" />
+
+  <rect x="830" y="305" width="334" height="89" rx="10" fill="#142238" />
+  <text font-family="Inter, Arial, sans-serif" fill="#fff" x="851" y="335" font-size="18" font-weight="700">llama.cpp · :9931</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#cbd5e1" x="851" y="362" font-size="14">Qwen2.5-0.5B · Q4_K_M · Vulkan</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#a8bad1" x="851" y="382" font-size="13">2 gateway slots · 2,048 logical tokens</text>
+  <rect x="830" y="412" width="334" height="89" rx="10" fill="#142238" />
+  <text font-family="Inter, Arial, sans-serif" fill="#fff" x="851" y="442" font-size="18" font-weight="700">llama.cpp · :9932</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#cbd5e1" x="851" y="469" font-size="14">Qwen2.5-0.5B · Q4_K_M · Vulkan</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#a8bad1" x="851" y="489" font-size="13">2 gateway slots · 2,048 logical tokens</text>
+  <path fill="none" stroke="#2563eb" stroke-width="2" d="M740 350 H827" />
+  <path fill="none" stroke="#2563eb" stroke-width="2" d="M740 457 H827" />
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="997" y="528" text-anchor="middle">Two model server processes · one Windows host</text>
+
+  <rect x="270" y="590" width="490" height="140" rx="12" fill="#fff" stroke="#cbd5e1" />
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="20" font-weight="700" x="290" y="622">Administrative control plane</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="290" y="652">Authenticated worker registration + draining</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="290" y="679">Discovery leases · generations · reconciliation</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="290" y="708">Components in the gateway process</text>
+  <path fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 5" d="M515 590 V552" />
+
+  <rect x="830" y="590" width="334" height="140" rx="12" fill="#fff" stroke="#cbd5e1" />
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="20" font-weight="700" x="851" y="622">Observability</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="851" y="653">Prometheus → Grafana</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#142238" font-size="15" x="851" y="680">Metrics, dashboards + alerts</text>
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="851" y="708">Request diagnostics + resource samples</text>
+  <path fill="none" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 5" d="M760 530 H790 V652 H826" />
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="785" y="575" text-anchor="middle">/metrics</text>
+
+  <path d="M36 762 H1164" stroke="#dbe3ee" />
+  <text font-family="Inter, Arial, sans-serif" fill="#53657b" font-size="13" x="36" y="791">Validated local configuration · alias arcspot-chat · global admission capacity 4</text>
+  <path d="M263 347 L270 351 L263 355" fill="none" stroke="#2563eb" stroke-width="1.6" /><path d="M400 320 L404 327 L408 320" fill="none" stroke="#2563eb" stroke-width="1.6" /><path d="M400 385 L404 392 L408 385" fill="none" stroke="#2563eb" stroke-width="1.6" /><path d="M400 450 L404 457 L408 450" fill="none" stroke="#2563eb" stroke-width="1.6" /><path d="M546 346 L553 350 L546 354" fill="none" stroke="#2563eb" stroke-width="1.6" /><path d="M546 453 L553 457 L546 461" fill="none" stroke="#2563eb" stroke-width="1.6" /><path d="M820 346 L827 350 L820 354" fill="none" stroke="#2563eb" stroke-width="1.6" /><path d="M820 453 L827 457 L820 461" fill="none" stroke="#2563eb" stroke-width="1.6" /><path d="M511 559 L515 552 L519 559" fill="none" stroke="#64748b" stroke-width="1.6" /><path d="M819 648 L826 652 L819 656" fill="none" stroke="#64748b" stroke-width="1.6" /></svg></div><figcaption>Deployment used for the outage experiments. Both native workers share one host and GPU.</figcaption></figure>
+<p>The validated pool admitted four concurrent requests, with two slots per worker. Each worker also had a logical token budget of 2,048. For budgeted workers, the provider applies the native chat template and counts prompt tokens before the orchestrator reserves capacity for the prompt and requested output limit.</p>
+<p>Every reservation has an owner. Admission and worker capacity use explicit leases. Release starts once in a retained task and is awaited through <code>asyncio.shield</code>. This lets cleanup continue when its caller is cancelled. The worker lease also carries the token reservation that must be returned.</p>
+<p>The circuit breaker uses execution permits stamped with a generation. A late outcome from an older state generation cannot overwrite the current circuit state. Registration and removal similarly validate ownership while workers join, drain or leave.</p>
+<p>These rules make cancellation and cleanup observable parts of the design. Their behavior is exercised through targeted regression tests.</p>
+<h2 id="separating-prompt-processing-from-generation">Separating prompt processing from generation</h2>
+<p>I used Qwen2.5-0.5B-Instruct, quantized to Q4_K_M, with llama.cpp and Vulkan. The public client used the model alias <code>arcspot-chat</code>. I ran the prefill experiment directly against one native slot. Sequential requests and a warmup for each case let me vary prompt length and cache reuse while the model stayed loaded. Each row below covers three repetitions of 20 measured requests per cache setting.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Input</th>
+<th style="text-align: right;">Tokens reused with cache</th>
+<th style="text-align: right;">Median prefill, cache off</th>
+<th style="text-align: right;">Median prefill, cache on</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>44 tokens</td>
+<td style="text-align: right;">43</td>
+<td style="text-align: right;">43.7–44.0 ms</td>
+<td style="text-align: right;">12.8–12.9 ms</td>
+</tr>
+<tr class="even">
+<td>268 tokens</td>
+<td style="text-align: right;">267</td>
+<td style="text-align: right;">346.8–349.2 ms</td>
+<td style="text-align: right;">13.1 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>The longer prompt took about 26.5 times as long to process with reuse disabled. That gain belongs to prefill on a nearly identical prefix. A long generated answer still incurs the cost of decoding every output token.</p>
+<p>Next I sent traffic through one gateway worker. Each concurrency level had three runs of 100 requests with a 64-token output cap. All 900 requests succeeded. The table shows the median of the three run-level results in each column. TTFT is the elapsed time until the client receives its first token.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Concurrent requests</th>
+<th style="text-align: right;">Completion tokens/s, whole batch</th>
+<th style="text-align: right;">Client latency P50</th>
+<th style="text-align: right;">TTFT P50</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td style="text-align: right;">67.06</td>
+<td style="text-align: right;">440 ms</td>
+<td style="text-align: right;">71 ms</td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td style="text-align: right;">82.24</td>
+<td style="text-align: right;">755 ms</td>
+<td style="text-align: right;">156 ms</td>
+</tr>
+<tr class="odd">
+<td>4</td>
+<td style="text-align: right;">92.21</td>
+<td style="text-align: right;">1,293 ms</td>
+<td style="text-align: right;">183 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p>Four concurrent requests delivered about 38% more tokens per second than one. A typical request also took nearly three times as long. Both observations matter when choosing how much work to admit. The output cap allowed shorter answers, and the unique prompts could still share cached text.</p>
+<p>I also fixed the output length at 128 tokens and traced the native backend. With 12 requests per setting, throughput rose from 79.71 to 153.04 tokens/s between concurrency one and four. Median client time rose from 1.60 to 3.34 seconds. This workload bypassed the gateway and answered a different question about decode under concurrent load.</p>
+<h2 id="checking-the-measurement-itself">Checking the measurement itself</h2>
+<p>The first GPU sensor capture ended before the measured four-request-concurrency window began. Pairing its last readings with that phase would have assigned warmup activity to measured requests. I aligned timestamps with the benchmark, kept the valid single-request measurements, and changed the collector to issue finite queries and flush each sample. The follow-up collected 47 complete samples with zero collector errors.</p>
+<p>Windows tracing placed much of the sampled process activity inside llama.cpp. The available symbols and device-wide counters left the limiting native function unresolved. That result is why I would collect finer-grained evidence before investing in a C++ optimization or a Rust component.</p>
+<h2 id="testing-a-worker-outage-and-its-recovery">Testing a worker outage and its recovery</h2>
+<p>The first real-worker sequence covered distribution, isolation and recovery. Both backends ran on one Windows host and shared one GPU. During the isolation phase, I stopped the secondary backend and waited until the gateway marked it unhealthy before sending the measured load.</p>
+<div class="scroll"><table>
+<thead>
+<tr class="header">
+<th>Phase</th>
+<th style="text-align: right;">Requests</th>
+<th style="text-align: right;">Client concurrency</th>
+<th style="text-align: right;">Primary successes</th>
+<th style="text-align: right;">Secondary successes</th>
+<th style="text-align: right;">Completion tokens/s</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Distribution</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">110.48</td>
+</tr>
+<tr class="even">
+<td>Isolation</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">91.67</td>
+</tr>
+<tr class="odd">
+<td>Recovery</td>
+<td style="text-align: right;">40</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">20</td>
+<td style="text-align: right;">104.95</td>
+</tr>
+</tbody>
+</table></div>
+<p>All 100 requests succeeded and each returned 64 completion tokens, for a total of 6,400 server-reported output tokens. Worker execution counters and correlated request diagnostics agreed with the distributions.</p>
+<p>The gateway first reported the stopped worker unhealthy after 7.18 seconds. After relaunch, it first reported the recovered worker routable after 3.63 seconds. These observations include polling overhead. The gateway remained running throughout this sequence.</p>
+<p>Each phase was a single batch, and the isolation phase used lower concurrency. The table establishes behavior in this setup. Additional controlled repetitions are required to estimate comparative capacity or a persistent performance change.</p>
+<h2 id="interrupting-a-request-during-generation">Interrupting a request during generation</h2>
+<p>An outage observed before a request starts exercises a different path from an interruption during execution. I tested both non-streaming and streaming requests while a native backend was actively processing a new task.</p>
+<p>For the non-streaming experiment, the client sent one POST. The first worker attempt failed when its backend was interrupted. The gateway excluded that worker, retried through the surviving worker and returned HTTP 200 with 128 completion tokens. The recorded worker deltas showed one failed execution and one successful execution.</p>
+<p>For streaming, the client had already received content. The recorded stream contained 82 content fragments, followed by an <code>inference_provider_error</code> payload and <code>[DONE]</code>. The gateway recorded one failed attempt on the interrupted worker and zero attempts on the surviving worker for that request.</p>
+<p>HTTP 200 had already opened the response. The error event informed the client that generation was incomplete. The terminator closed that stream. A client therefore needs to inspect the stream's terminal outcome as well as its HTTP status.</p>
+<p>After restoration, both workers passed fresh health checks, capacity returned to four slots and the gateway retained its process identity. Saved request captures and before/after counters allow the interruption contract to be audited again.</p>
+<p>SSE content fragments and model tokens are different measurements. The 82-fragment count describes the captured stream. Token throughput in the benchmark comes from server-reported usage.</p>
+<h2 id="understanding-a-blank-dashboard">Understanding a blank dashboard</h2>
+<p>During one restart, Grafana showed empty panels while Prometheus still reported the main gateway on port 8001 as healthy. The dashboard was following a different job. Its target on port 8002 was down, and Prometheus reported a refused connection. The missing target explained the empty worker-health and capacity panels. Low traffic alone would not explain a failed scrape.</p>
+<p>After recovering the experimental gateway, I checked its health response, waited for its own Prometheus target to report up, and sent 40 requests through port 8002. All 40 succeeded. Native benchmarks sent directly to llama.cpp bypass gateway request counters, so I use gateway traffic when demonstrating those panels.</p>
+<h2 id="a-ci-failure-exposed-a-flaw-in-the-experiment-fixture">A CI failure exposed a flaw in the experiment fixture</h2>
+<p>The first published CI matrix passed five environments and failed Windows with Python 3.12. Several failures originated in a shared native-server fixture. It simulated generation with a 200-millisecond deadline, leaving a narrow window for the controller to observe and interrupt the task. Its health-check timeout was also only 100 milliseconds.</p>
+<p>I reproduced the observation race by deliberately delaying verification beyond the fixture's generation window. The correction coordinates completion with events, waits for healthy idle workers during setup and gives local health requests a practical deadline. I also fixed report generation when a rejected request produces no worker attempts.</p>
+<p>The corrected revision passed all six CI combinations, covering Python 3.11, 3.12 and 3.13 on Linux and Windows. The full local Linux/Python 3.12 run passed 1,369 tests. Windows intentionally skips a separate POSIX signal integration check.</p>
+<p><a href="https://github.com/arcspots/arcspot-ai-infrastructure/actions/runs/47895454557">Successful CI run for the corrected revision</a></p>
+<h2 id="measuring-performance-and-defining-the-next-work">Measuring performance and defining the next work</h2>
+<p>Prometheus metrics and Grafana dashboards expose request rates, latency, token throughput, active requests, worker health and capacity. Separate experiments examined native prefill caching, fixed-output decode and execution activity. Those measurements need their own workload descriptions because output lengths, warmup and cache state affect comparisons.</p>
+<p>The current implementation also exposes two concrete engineering questions. The chat-completion handler concentrates roughly 1,100 lines of request lifecycle code, making it the next candidate for incremental service extraction. For performance, native token counting across worker candidates adds preparation before selection. Profiling both workers together can establish how much that preparation contributes to client latency.</p>
+<p>The system has been validated on one host. Gateway state is held in one process, and multi-host coordination remains future work. Administrative authentication protects worker management and diagnostics; per-client inference authentication is another planned extension.</p>
+<p>The next iteration will extract request responsibilities while preserving the HTTP, streaming and capacity-release contracts, then measure the request path before choosing a native optimization.</p>
+<h2 id="code-and-experiment-protocols">Code and experiment protocols</h2>
+<ul>
+<li><a href="https://github.com/arcspots/arcspot-ai-infrastructure/blob/b7e8ad7dabc77f458bba1ea05a6944c385c2c176/app/admission.py">Admission leases and cancellation</a></li>
+<li><a href="https://github.com/arcspots/arcspot-ai-infrastructure/blob/b7e8ad7dabc77f458bba1ea05a6944c385c2c176/app/orchestration.py">Request routing and execution</a></li>
+<li><a href="https://github.com/arcspots/arcspot-ai-infrastructure/blob/b7e8ad7dabc77f458bba1ea05a6944c385c2c176/scripts/profile_prefill.py">Native prefill experiment</a></li>
+<li><a href="https://github.com/arcspots/arcspot-ai-infrastructure/blob/b7e8ad7dabc77f458bba1ea05a6944c385c2c176/docs/performance/ARCSPOT_execution_trace_review_20261206.md">Execution trace and sampling limits</a></li>
+<li><a href="https://github.com/arcspots/arcspot-ai-infrastructure/blob/b7e8ad7dabc77f458bba1ea05a6944c385c2c176/docs/validation/inflight_failover_protocol.md">In-flight failover protocol</a></li>
+<li><a href="https://github.com/arcspots/arcspot-ai-infrastructure/blob/b7e8ad7dabc77f458bba1ea05a6944c385c2c176/tests/test_streaming_failure_contract.py">Streaming failure contract test</a></li>
+</ul>
+</article><footer><a href="#top">Back to the beginning ↑</a></footer></main></html>
