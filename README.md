@@ -14,7 +14,7 @@ Written in asynchronous Python and designed around failure.
 ![llama.cpp](https://img.shields.io/badge/backend-llama.cpp-0f172a)
 ![Prometheus](https://img.shields.io/badge/metrics-Prometheus-E6522C?logo=prometheus&logoColor=white)
 ![Grafana](https://img.shields.io/badge/dashboards-Grafana-F46800?logo=grafana&logoColor=white)
-![CI](https://img.shields.io/badge/CI-Ubuntu%20%2B%20Windows-2088FF?logo=githubactions&logoColor=white)
+[![Tests](https://github.com/arcspots/arcspot-ai-infrastructure/actions/workflows/ci.yml/badge.svg)](https://github.com/arcspots/arcspot-ai-infrastructure/actions/workflows/ci.yml)
 ![Status](https://img.shields.io/badge/status-active%20development-orange)
 
 [Architecture](#4-architecture) ·
