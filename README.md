@@ -4,8 +4,9 @@
 
 ### The reliability layer between your application and your model server
 
-An OpenAI-compatible inference gateway with admission control, health-aware routing, circuit breaking,
-worker lifecycle management and built-in observability. Written in asynchronous Python and designed around failure.
+An OpenAI-compatible inference gateway with admission control, token-aware and health-aware routing,
+circuit breaking, worker lifecycle management and built-in observability.<br/>
+Written in asynchronous Python and designed around failure.
 
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
@@ -13,14 +14,18 @@ worker lifecycle management and built-in observability. Written in asynchronous 
 ![llama.cpp](https://img.shields.io/badge/backend-llama.cpp-0f172a)
 ![Prometheus](https://img.shields.io/badge/metrics-Prometheus-E6522C?logo=prometheus&logoColor=white)
 ![Grafana](https://img.shields.io/badge/dashboards-Grafana-F46800?logo=grafana&logoColor=white)
+![CI](https://img.shields.io/badge/CI-Ubuntu%20%2B%20Windows-2088FF?logo=githubactions&logoColor=white)
 ![Status](https://img.shields.io/badge/status-active%20development-orange)
 
-[Architecture](#3-architecture) ·
-[Failure behaviour](#4-request-lifecycle-and-failure-behaviour) ·
-[Quickstart](#9-quickstart) ·
-[Validation](#10-validation-and-performance) ·
-[Limitations](#14-known-limitations) ·
-[Roadmap](#15-roadmap)
+[Architecture](#4-architecture) ·
+[Failure behaviour](#5-request-lifecycle-and-failure-behaviour) ·
+[Security](#7-security-model) ·
+[Quickstart](#12-quickstart) ·
+[Validation](#13-validation-and-performance) ·
+[Limitations](#18-known-limitations) ·
+[Roadmap](#19-roadmap)
+
+📖 **Engineering write-up:** [When an inference worker disappears](https://arcspots.github.io/arcspot-ai-infrastructure/)
 
 <br/>
 
@@ -33,7 +38,7 @@ worker lifecycle management and built-in observability. Written in asynchronous 
 > The gateway routed around an unavailable worker, retried an interrupted non-streaming request, and
 > reported an interrupted stream to the client without replaying it. It is **not** a managed production
 > service: gateway state lives in one process, and cross-host operation has not been validated.
-> See [results](#10-validation-and-performance), [limitations](#14-known-limitations) and the [roadmap](#15-roadmap).
+> See [results](#13-validation-and-performance), [limitations](#18-known-limitations) and the [roadmap](#19-roadmap).
 
 ### At a glance
 
@@ -45,28 +50,57 @@ worker lifecycle management and built-in observability. Written in asynchronous 
 | Single-worker gateway runs | **900 / 900** requests | 3 concurrency levels × 3 repetitions × 100 requests |
 | Mid-request non-streaming fault | **HTTP 200** | one client POST, two worker attempts, transparent retry |
 | Mid-stream fault | **SSE error + `[DONE]`** | partial output never replayed, capacity fully released |
+| Regression suite | **1,369 tests** | revision `b7e8ad7`; CI on Ubuntu and Windows × Python 3.11 / 3.12 / 3.13 |
+
+### In one minute
+
+| ARCSPOT **is** | ARCSPOT **is not** |
+|---|---|
+| A gateway that sits in front of one or more model servers and decides *whether*, *where* and *how safely* a request runs | An inference engine. Tokens are produced by `llama.cpp` (or Ollama); ARCSPOT never touches model weights |
+| A study of failure semantics: overload, worker loss, mid-stream interruption, cancellation, stale events | A replacement for LiteLLM, vLLM's router or a managed AI gateway |
+| A single-process system with explicit, documented limits | A distributed control plane (yet). State lives in one process |
+| Small, independently tested components with ADRs | A single proxy function |
 
 ---
 
 ## Contents
 
+**Part I · Overview**
 1. [Why this exists](#1-why-this-exists)
 2. [Highlights](#2-highlights)
-3. [Architecture](#3-architecture)
-4. [Request lifecycle and failure behaviour](#4-request-lifecycle-and-failure-behaviour)
-5. [Design deep dives](#5-design-deep-dives)
-6. [Observability](#6-observability)
-7. [API reference](#7-api-reference)
-8. [Configuration](#8-configuration)
-9. [Quickstart](#9-quickstart)
-10. [Validation and performance](#10-validation-and-performance)
-11. [Testing](#11-testing)
-12. [Engineering decisions](#12-engineering-decisions)
-13. [Project structure](#13-project-structure)
-14. [Known limitations](#14-known-limitations)
-15. [Roadmap](#15-roadmap)
+3. [Core concepts](#3-core-concepts)
+
+**Part II · Design**
+
+4. [Architecture](#4-architecture)
+5. [Request lifecycle and failure behaviour](#5-request-lifecycle-and-failure-behaviour)
+6. [Design deep dives](#6-design-deep-dives)
+7. [Security model](#7-security-model)
+
+**Part III · Operating ARCSPOT**
+
+8. [Observability](#8-observability)
+9. [API reference](#9-api-reference)
+10. [Streaming client contract](#10-streaming-client-contract)
+11. [Configuration](#11-configuration)
+12. [Quickstart](#12-quickstart)
+
+**Part IV · Evidence**
+
+13. [Validation and performance](#13-validation-and-performance)
+14. [Testing and CI](#14-testing-and-ci)
+15. [Engineering decisions](#15-engineering-decisions)
+
+**Part V · Reference**
+
+16. [Project structure](#16-project-structure)
+17. [Documentation map](#17-documentation-map)
+18. [Known limitations](#18-known-limitations)
+19. [Roadmap](#19-roadmap)
 
 ---
+
+# Part I · Overview
 
 ## 1. Why this exists
 
@@ -75,16 +109,15 @@ questions, and the inference engine answers none of them:
 
 | Question | How ARCSPOT answers it |
 |---|---|
-| What happens when 200 requests arrive and the backend can serve 4? | **Admission control**: bounded concurrency, a bounded queue, a queue timeout and explicit `503` rejection with `Retry-After`. |
+| What happens when 200 requests arrive and the backend can serve 4? | **Admission control**: bounded concurrency, a bounded FIFO queue, a queue timeout and explicit `503` rejection with `Retry-After`. |
 | Which worker should take this request? | **Health-aware routing** over healthy workers with free capacity, ranked by latency, load and failure history. |
-| What if a worker fails halfway through a request? | A non-streaming request can retry on another worker. An open stream reports an SSE error without replaying partial output. |
+| Will this prompt even fit on that worker? | **Token-aware admission per worker**: prompt tokens are counted with the engine's own tokenizer and reserved together with `max_tokens`. |
+| What if a worker fails halfway through a request? | A non-streaming request retries on another worker. An open stream reports an SSE error without replaying partial output. |
 | How do we stop hammering a worker that keeps failing? | A per-worker **circuit breaker** with a single recovery probe. |
 | How do workers join and leave without corrupting state? | **Leases, generations and shielded rollback** for registration, draining and shutdown. |
 | What happens when a client disconnects mid-generation? | The attempt is recorded as `cancelled`, **not** as a worker failure, and every reservation is released. |
-| How do we know what is going on? | Prometheus metrics, per-request timing breakdowns, a Grafana dashboard and alert rules. |
-
-ARCSPOT explores that layer as a set of small, independently tested components rather than a
-single proxy function.
+| Who may add a backend at runtime? | A **fail-closed admin plane**: bearer token, exact endpoint allowlist, private-network IPv4 only. |
+| How do we know what is going on? | Prometheus metrics, per-request timing breakdowns, a Grafana dashboard and 12 alert rules. |
 
 ## 2. Highlights
 
@@ -106,14 +139,28 @@ Cancellation, partial registration, stale events and shutdown races are handled 
 <tr>
 <td valign="top">
 
-**🧩 Pluggable providers**<br/>
-One interface (`generate`, `complete`, `health_check`, `aclose`) with `mock`, `llama.cpp` and `Ollama` implementations. `llama.cpp` is the validated real-inference path.
+**🧮 Token-aware routing**<br/>
+Optional per-worker token budgets. Prompts are measured with the backend's native chat template and tokenizer, then checked against context limits and remaining budget.
 
 </td>
 <td valign="top">
 
 **⚖️ Multi-worker pools**<br/>
-Several workers can serve the same public model alias, each with its own capacity, health monitor and circuit breaker.
+Several workers serve the same public model alias, each with its own capacity, token budget, health monitor and circuit breaker.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**🧩 Pluggable providers**<br/>
+One interface (`generate`, `complete`, `count_prompt_tokens`, `health_check`, `aclose`) with `mock`, `llama.cpp` and `Ollama` implementations.
+
+</td>
+<td valign="top">
+
+**🔐 Fail-closed control plane**<br/>
+Runtime worker registration and draining behind a constant-time bearer check and an exact, private-network endpoint allowlist.
 
 </td>
 </tr>
@@ -121,19 +168,46 @@ Several workers can serve the same public model alias, each with its own capacit
 <td valign="top">
 
 **📈 Observable by default**<br/>
-Prometheus metrics, health and performance endpoints, structured per-request diagnostics, a provisioned Grafana dashboard and alert rules.
+Prometheus metrics across ten areas, per-request timing diagnostics, a provisioned Grafana dashboard and 12 alert rules.
 
 </td>
 <td valign="top">
 
-**🧪 Tested failure paths**<br/>
-The regression suite covers routing, provider errors, cancellation, lifecycle races and capacity release. The single-host validation used two real workers.
+**🧪 Evidence, not claims**<br/>
+1,369 regression tests, fault-injection experiments with saved evidence, and an offline checker for client-visible SSE traces.
 
 </td>
 </tr>
 </table>
 
-## 3. Architecture
+## 3. Core concepts
+
+The rest of this document uses these terms precisely.
+
+| Term | Meaning |
+|---|---|
+| **Model alias** | The public name a client sends in `model`, for example `arcspot-chat`. One alias can map to many deployments. |
+| **Deployment** | One worker serving one alias, with declared **capabilities** (`streaming`, `max_context_tokens`, `max_output_tokens`, `tool_calling`). |
+| **Worker** | A managed backend: provider client, capacity, optional token budget, health monitor, circuit breaker and performance tracker. |
+| **Lease** | An explicit, owned reservation of shared capacity: an admission slot, a worker slot or a token reservation. Released exactly once. |
+| **Permit** | A circuit-breaker ticket for one execution attempt. It ends as `success`, `failure` or `abandon`. |
+| **Generation** | A version stamp on breaker state or on a worker registration. Late events from an older generation are ignored. |
+| **Discovery lease** | A time-limited registration of a dynamic worker (TTL default 30 s). An expired lease leads to removal by the reconciler. |
+| **Draining** | A worker that accepts no new requests while in-flight requests finish, before it is revoked. |
+
+---
+
+# Part II · Design
+
+## 4. Architecture
+
+ARCSPOT is organised in three planes that share one process:
+
+| Plane | Responsibility | Main modules |
+|---|---|---|
+| **Data plane** | Accept, admit, route and execute inference requests; stream results | `main.py`, `rate_limit.py`, `admission.py`, `model_registry.py`, `orchestration.py`, `token_budget.py`, `providers/` |
+| **Control plane** | Register, validate, drain, revoke and reconcile workers | `admin/`, `worker_manager.py`, `worker_runtime.py`, `worker_discovery.py`, `dynamic_worker_registrar.py`, `worker_discovery_monitor.py` |
+| **Observability plane** | Measure every stage and expose it | Prometheus metrics in each module, `resource_monitoring/`, `observability/` |
 
 The diagram at the top of this page is the system view. The one below follows a single request through the
 data plane and shows where each rejection happens.
@@ -148,7 +222,7 @@ flowchart LR
         reg["① Model registry<br/>alias → deployments"]
         rl["② Rate limiter<br/>token bucket per client"]
         adm["③ Admission control<br/>slots + bounded queue"]
-        orch["④ Orchestrator<br/>health-aware worker lease"]
+        orch["④ Orchestrator<br/>health + token-aware lease"]
         reg --> rl --> adm --> orch
     end
 
@@ -197,24 +271,26 @@ Workers can also join and leave at runtime through lease-based discovery:
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
 flowchart LR
     admin(["🔐 Admin API<br/>POST / DELETE /admin/workers"])
-    disc["Worker discovery<br/>lease · generation · heartbeat"]
+    pol{{"endpoint policy<br/>allowlist · private IPv4"}}
+    disc["Worker discovery<br/>lease · generation · TTL"]
     regr["Dynamic registrar<br/>validate · register · rollback"]
     wm["Worker manager<br/>register · drain · shutdown"]
     mr["Model registry<br/>deployments"]
     rec(["⏱ Reconciler<br/>every 5 s"])
 
-    admin --> regr
+    admin --> pol --> regr
     regr <-->|lease + generation| disc
     regr --> wm
     regr --> mr
     rec -. expired leases .-> disc
-    rec -. orphan recovery .-> regr
+    rec -. orphan recovery · retried revocations .-> regr
 
     classDef ctl fill:#f1f5f9,stroke:#475569,color:#0f172a
     classDef key fill:#ecfdf5,stroke:#059669,color:#064e3b
-    class disc,wm,mr ctl
+    classDef guard fill:#fef9c3,stroke:#ca8a04,color:#422006
+    class disc,wm,mr,admin,rec ctl
     class regr key
-    class admin,rec ctl
+    class pol guard
 ```
 
 ### Component map
@@ -222,26 +298,28 @@ flowchart LR
 | Layer | Component | Module | Responsibility |
 |---|---|---|---|
 | **Edge** | API gateway | [`app/main.py`](app/main.py) | Routes, request pipeline, SSE streaming, application lifecycle |
-| | Rate limiting | [`app/rate_limit.py`](app/rate_limit.py) | Token bucket per client |
-| | Admission control | [`app/admission.py`](app/admission.py) | Concurrency limit, bounded queue, explicit leases |
+| | Rate limiting | [`app/rate_limit.py`](app/rate_limit.py) | Token bucket per client, LRU-bounded client table |
+| | Admission control | [`app/admission.py`](app/admission.py) | Concurrency limit, bounded FIFO queue, explicit leases |
 | **Routing** | Model registry | [`app/model_registry.py`](app/model_registry.py) | Model alias to deployments, capability matching |
-| | Orchestrator | [`app/orchestration.py`](app/orchestration.py) | Worker selection, capacity tracking, worker leases |
-| | Token budget | [`app/token_budget.py`](app/token_budget.py) | Per-worker token reservations |
+| | Orchestrator | [`app/orchestration.py`](app/orchestration.py) | Worker selection, capacity tracking, token demand, worker leases |
+| | Token budget | [`app/token_budget.py`](app/token_budget.py) | Per-worker token reservations with invariant checks |
 | **Worker** | Worker runtime | [`app/worker_runtime.py`](app/worker_runtime.py) | Per-worker lifecycle state machine |
 | | Health monitor | [`app/worker_health.py`](app/worker_health.py) | Periodic provider health checks |
-| | Circuit breaker | [`app/circuit_breaker.py`](app/circuit_breaker.py) | `CLOSED` / `OPEN` / `HALF_OPEN` with execution permits |
+| | Circuit breaker | [`app/circuit_breaker.py`](app/circuit_breaker.py) | `CLOSED` / `OPEN` / `HALF_OPEN` with generation-stamped permits |
 | | Performance tracker | [`app/worker_performance.py`](app/worker_performance.py) | EWMA latency, success and failure counters |
 | | Providers | [`app/providers/`](app/providers) | `mock`, `llama_cpp`, `ollama` behind one interface |
-| **Control plane** | Worker manager | [`app/worker_manager.py`](app/worker_manager.py) | Registration, draining, removal, safe shutdown |
+| **Control plane** | Admin API | [`app/admin/`](app/admin) | Authentication, endpoint policy, registration and removal routes |
+| | Worker manager | [`app/worker_manager.py`](app/worker_manager.py) | Registration, draining, removal, safe shutdown |
 | | Discovery | [`app/worker_discovery.py`](app/worker_discovery.py) | Lease-based registration with generations |
 | | Registrar | [`app/dynamic_worker_registrar.py`](app/dynamic_worker_registrar.py) | Discovered worker to managed worker, with rollback |
-| | Reconciler | [`app/worker_discovery_monitor.py`](app/worker_discovery_monitor.py) | Expired-lease cleanup and orphan recovery |
+| | Reconciler | [`app/worker_discovery_monitor.py`](app/worker_discovery_monitor.py) | Expired-lease cleanup, orphan recovery, revocation retries |
+| | Config validation | [`app/worker_config.py`](app/worker_config.py) | Strict `ARCSPOT_WORKERS_JSON` validation |
 | **Ops** | Resource monitoring | [`app/resource_monitoring/`](app/resource_monitoring) | CPU, memory and process sampling |
 
-## 4. Request lifecycle and failure behaviour
+## 5. Request lifecycle and failure behaviour
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "actorBkg": "#0f172a", "actorTextColor": "#f8fafc", "actorBorder": "#334155", "signalColor": "#475569", "signalTextColor": "#64748b", "noteBkgColor": "#fef9c3", "noteBorderColor": "#ca8a04", "noteTextColor": "#422006", "activationBkgColor": "#e0f2fe", "labelBoxBkgColor": "#e0f2fe", "labelBoxBorderColor": "#0284c7", "labelTextColor": "#0c4a6e", "loopTextColor": "#0c4a6e", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "sequenceNumberColor": "#ffffff"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff", "actorBkg": "#0f172a", "actorTextColor": "#f8fafc", "actorBorder": "#334155", "signalColor": "#475569", "noteBkgColor": "#fef9c3", "noteBorderColor": "#ca8a04", "noteTextColor": "#422006", "activationBkgColor": "#e0f2fe", "labelBoxBkgColor": "#e0f2fe", "labelBoxBorderColor": "#0284c7", "labelTextColor": "#0c4a6e", "loopTextColor": "#0c4a6e"}}}%%
 sequenceDiagram
     autonumber
     actor C as Client
@@ -275,10 +353,10 @@ sequenceDiagram
     end
 
     rect rgba(139,92,246,0.10)
-        Note over G,B: Phase 3 · routing
+        Note over G,B: Phase 3 · routing (bounded attempt budget)
         loop until a worker accepts
             G->>O: acquire(model, exclude = failed workers)
-            O-->>G: worker lease (healthy, free slot)
+            O-->>G: worker lease (healthy, free slot, token budget)
             G->>B: acquire permit
             B-->>G: permit, or CircuitOpen and the worker is skipped
         end
@@ -310,15 +388,29 @@ sequenceDiagram
 The order is deliberate: everything cheap and rejectable (model lookup, rate limit, admission)
 happens before anything that reserves scarce capacity.
 
+### Stage by stage
+
+| # | Stage | What is checked | Reserved on success | Diagnostic field |
+|---|---|---|---|---|
+| 1 | Model resolution | Alias exists; at least one deployment declares the needed capabilities | nothing | — |
+| 2 | Rate limiting | Client bucket has a token | one bucket token | — |
+| 3 | Admission | Free global slot, or room in the FIFO queue before the timeout | admission lease | `admission_wait_ms` |
+| 4 | Routing | Eligible worker, free slot, token budget, closed (or probing) circuit | worker lease, token reservation, breaker permit | `routing_ms` |
+| 5 | Execution | Provider call; first chunk for streams | — | `ttft_ms`, `generation_ms`, `inference_ms` |
+| 6 | Finalisation | Outcome recorded once; all reservations released in reverse order | — | `total_ms`, `outcome` |
+
+Routing is bounded: a request gets at most `max(8, number_of_workers + 4)` routing attempts before it is
+rejected, so a pool that keeps changing underneath a request cannot loop it forever.
+
 ### Failure matrix
 
 | | Condition | Behaviour | Response |
 |---|---|---|---|
 | 🟥 | Unknown model alias | Rejected before any capacity is reserved | `404` |
 | 🟥 | No deployment declares the requested capabilities | Rejected | `503` + `Retry-After: 1` |
-| 🟧 | Client exceeded its rate limit | Rejected | `429` + `Retry-After` |
+| 🟧 | Client exceeded its rate limit | Rejected | `429` + `Retry-After` (seconds until a token, rounded up, min 1) |
 | 🟧 | Admission queue full, or queue wait timed out | Rejected explicitly | `503` + `Retry-After: 1` |
-| 🟧 | No healthy worker has free capacity | Not queued; rejected | `503` + `Retry-After` (shortest open-circuit recovery, or 1) |
+| 🟧 | No healthy worker has a free slot or enough token budget | Not queued; rejected | `503` + `Retry-After` (shortest open-circuit recovery, or 1) |
 | 🟩 | Worker's circuit is open | Worker skipped, next candidate tried | transparent to the client |
 | 🟩 | Provider error, **non-streaming** | Failure counted, worker excluded, request retried on another worker | `502` only when no other worker is left |
 | 🟨 | Provider error, **streaming** | Headers are already sent, so the error is emitted as an SSE event followed by `[DONE]`; no failover | `200` + `data: {"error": {"type": "inference_provider_error", ...}}` |
@@ -330,9 +422,9 @@ happens before anything that reserves scarce capacity.
 Successful responses carry an `X-Request-ID` header, and the same identifier appears in the completion
 `id` (`chatcmpl-<request id>`).
 
-## 5. Design deep dives
+## 6. Design deep dives
 
-### 5.1 Admission control
+### 6.1 Admission control
 
 [`app/admission.py`](app/admission.py) protects the execution layer before it is overloaded.
 
@@ -361,8 +453,9 @@ flowchart LR
 - At most `ARCSPOT_MAX_CONCURRENCY` requests execute at once. Up to `ARCSPOT_MAX_QUEUE_SIZE`
   more may wait for at most `ARCSPOT_QUEUE_TIMEOUT_SECONDS`. Everything else is rejected immediately.
 - A new arrival never overtakes waiting requests: it may enter directly only when the queue is empty.
-- Slots are represented by **explicit leases**. Releasing a lease runs in its own shielded task and
-  is idempotent, so cancelling a request in the middle of a release cannot leak a slot (ADR 0001).
+- Slots are represented by **explicit leases** (`AdmissionLease`). Releasing a lease runs in its own
+  shielded task and is idempotent, so cancelling a request in the middle of a release cannot leak a slot
+  ([ADR 0001](docs/adr/0001-leases-with-shielded-release.md)).
 
 Observed with the mock provider (global limit 4, queue 10, two workers with 2 slots each):
 **20 simultaneous requests produced exactly 14 successful responses and 6 immediate `503`s with
@@ -373,7 +466,19 @@ Observed with the mock provider (global limit 4, queue 10, two workers with 2 sl
 > passes admission but finds no worker with a free slot is rejected, not queued. Keep
 > `ARCSPOT_MAX_CONCURRENCY` close to the sum of the workers' `max_concurrency`.
 
-### 5.2 Health-aware routing
+### 6.2 Rate limiting
+
+[`app/rate_limit.py`](app/rate_limit.py) implements one token bucket per client.
+
+| Property | Behaviour |
+|---|---|
+| Algorithm | Token bucket: `ARCSPOT_RATE_LIMIT_CAPACITY` tokens, refilled at `ARCSPOT_RATE_LIMIT_REFILL_RATE` per second |
+| Client key | The connection address (see [limitations](#18-known-limitations)) |
+| Memory bound | At most `ARCSPOT_RATE_LIMIT_MAX_CLIENTS` buckets; the least recently used client is evicted first |
+| Rejection | `429` with `Retry-After` set to the time until the next token, rounded up, at least 1 s |
+| Position | Before admission, so a noisy client never occupies a queue slot |
+
+### 6.3 Health-aware routing
 
 [`app/orchestration.py`](app/orchestration.py) selects a worker in four steps, inside one lock so two
 requests can never claim the same slot:
@@ -381,10 +486,10 @@ requests can never claim the same slot:
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
 flowchart LR
-    all["all workers<br/>for the alias"] --> f1{"1 · eligible?<br/>HEALTHY or DEGRADED<br/>not excluded<br/>free slot"}
+    all["all workers<br/>for the alias"] --> f1{"1 · eligible?<br/>HEALTHY or DEGRADED<br/>not excluded<br/>free slot + token budget"}
     f1 -- none --> no["503 · Retry-After"]
     f1 --> f2["2 · health tier<br/>HEALTHY beats DEGRADED"]
-    f2 --> f3{"3 · every candidate<br/>has minimum history?"}
+    f2 --> f3{"3 · every candidate<br/>has 3+ successes?"}
     f3 -- no --> cold["cold start<br/>least utilised<br/>tie: active requests, worker id"]
     f3 -- yes --> warm["warm routing<br/>lowest adjusted latency score"]
     cold --> lease(["worker lease"])
@@ -399,11 +504,11 @@ flowchart LR
 ```
 
 1. **Eligibility.** The worker must be `HEALTHY` or `DEGRADED`, not excluded by this request, serve
-   the requested model alias and have `active_requests < max_concurrency`.
+   the requested model alias, have `active_requests < max_concurrency` and, when budgeted, enough tokens.
 2. **Health first.** `HEALTHY` candidates always win over `DEGRADED` ones.
-3. **Cold start.** Until *every* candidate has at least a minimum number of successful executions,
-   the least-utilised worker is chosen (ties broken by active requests, then worker id). Routing on
-   a handful of samples would be noise.
+3. **Cold start.** Until *every* candidate has at least `ARCSPOT_ROUTER_MIN_SUCCESSFUL_EXECUTIONS`
+   successes (default 3), the least-utilised worker is chosen (ties broken by active requests, then
+   worker id). Routing on a handful of samples would be noise.
 4. **Warm routing.** Once all candidates have history, the lowest adjusted latency wins:
 
 ```text
@@ -412,7 +517,7 @@ score = ewma_latency × (1 + utilisation) × (1 + failure_rate)
 
 | Term | Definition |
 |---|---|
-| `ewma_latency` | Exponentially weighted moving average (`alpha = 0.2`) of successful executions |
+| `ewma_latency` | Exponentially weighted moving average of successful executions (`ARCSPOT_WORKER_PERFORMANCE_EWMA_ALPHA`, default `0.2`) |
 | `failure_rate` | `failed / attempts` |
 | `utilisation` | `active_requests / max_concurrency`; with a token budget, the greater of that and `reserved_tokens / token_capacity` |
 
@@ -420,19 +525,42 @@ Observed with a two-worker mock pool: eight concurrent requests were split four 
 one worker unreachable every request was served by the healthy one while
 `/v1/models/{id}/availability` reported `healthy: 1, unhealthy: 1`.
 
-### 5.3 Health monitoring and circuit breaking
+### 6.4 Token budgets
 
-Two independent mechanisms watch each worker. They answer different questions.
+Request slots treat a 10-token prompt and a 4,000-token prompt as equal. A **token budget** makes the
+real cost visible. It is optional and configured per worker with `token_capacity`.
 
-<table>
-<tr>
-<th width="50%">Health monitor · <em>is the worker reachable and fast?</em></th>
-<th width="50%">Circuit breaker · <em>are real requests failing?</em></th>
-</tr>
-<tr>
-<td valign="top">
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
+flowchart LR
+    rq(["request<br/>messages + max_tokens"]) --> cnt["count prompt tokens<br/>native chat template + /tokenize"]
+    cnt -- count failed or invalid --> skip["worker skipped<br/>(fail closed)"]
+    cnt --> dem["demand =<br/>prompt_tokens + max_tokens"]
+    dem --> ctx{"demand ≤<br/>max_context_tokens?"}
+    ctx -- no --> skip
+    ctx -- yes --> bud{"demand ≤<br/>available budget?"}
+    bud -- no --> blk["budget blocked<br/>token_budget_rejections_total"]
+    bud -- yes --> res["reserve with the worker lease<br/>released when the lease ends"]
 
-Runs `health_check()` every `health_interval_seconds` ([`app/worker_health.py`](app/worker_health.py)).
+    classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warn fill:#fef9c3,stroke:#ca8a04,color:#422006
+    classDef bad fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef neutral fill:#f1f5f9,stroke:#475569,color:#0f172a
+    class res ok
+    class skip,blk warn
+    class rq,cnt,dem,ctx,bud neutral
+```
+
+- Tokens are counted by the **backend's own tokenizer** (`llama.cpp` `/tokenize` applied to the chat
+  template), not estimated in Python.
+- A worker whose count fails is skipped rather than given an unbounded reservation.
+- Reservations live on the same lease as the request slot, so they are released by the same shielded path.
+- `ArcspotTokenBudgetInvariantViolation` alerts if `reserved + available ≠ capacity` or either goes negative.
+
+### 6.5 Health monitoring
+
+[`app/worker_health.py`](app/worker_health.py) answers *is the worker reachable and fast?* It calls
+`health_check()` every `health_interval_seconds` with a hard timeout.
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
@@ -456,10 +584,20 @@ stateDiagram-v2
     class UNKNOWN idle
 ```
 
-</td>
-<td valign="top">
+| Outcome of one check | Resulting status | `arcspot_worker_health_status` |
+|---|---|---:|
+| Success, latency ≤ `degraded_latency_seconds` (1.5 s) | `HEALTHY` | `1` |
+| Success but slow, or fewer than `failure_threshold` (3) consecutive failures | `DEGRADED` | `0.5` |
+| `failure_threshold` consecutive failures or timeouts | `UNHEALTHY` | `0` |
+| No check completed yet | `UNKNOWN` | `-1` |
 
-Reacts to inference outcomes, not probes ([`app/circuit_breaker.py`](app/circuit_breaker.py)).
+A successful check resets the failure streak. Error messages are truncated to 1,000 characters before
+being stored, so a misbehaving backend cannot bloat the health record.
+
+### 6.6 Circuit breaking
+
+[`app/circuit_breaker.py`](app/circuit_breaker.py) answers a different question: *are real requests failing?*
+It reacts to inference outcomes, not probes.
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
@@ -482,19 +620,14 @@ stateDiagram-v2
     class OPEN bad
 ```
 
-</td>
-</tr>
-</table>
-
-Details that matter:
-
-- **Single probe.** In `HALF_OPEN` exactly one request tests recovery; all others are rejected.
-- **Generation-stamped permits.** A permit remembers the state generation it was issued in. If the
-  circuit changed state while the request ran, the late result is ignored, so a slow success from
-  before an outage cannot close a circuit that has just opened (ADR 0002).
-- **Three outcomes, not two.** `success`, `failure` and `abandon`. A client that gives up is not
-  evidence that the worker is broken.
-- **Metrics never break requests.** Metric update failures are swallowed on the hot path.
+| Rule | Detail |
+|---|---|
+| **Single probe** | In `HALF_OPEN` exactly one permit is a probe; every other acquire raises `CircuitOpen` and the worker is skipped. |
+| **Generation-stamped permits** | Each permit stores the breaker generation it was issued in. A result from an older generation is ignored, so a slow success from before an outage cannot close a circuit that has just opened ([ADR 0002](docs/adr/0002-generation-tokens-for-stale-events.md)). |
+| **Three outcomes** | `success` closes a probing circuit or resets the streak; `failure` counts toward opening; `abandon` counts nothing. |
+| **Abandoned probe** | Returns the circuit to `OPEN` and restarts the recovery period **without** counting a failure, so a cancelled probe can never leave `HALF_OPEN` blocked. |
+| **Retry hint** | `CircuitOpen` carries the remaining recovery time, used for the `503 Retry-After` when every candidate is open. |
+| **Metrics never break requests** | Metric updates are wrapped and swallowed on the hot path. |
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
@@ -518,7 +651,7 @@ flowchart LR
     class drop stale
 ```
 
-### 5.4 Worker lifecycle and dynamic registration
+### 6.7 Worker lifecycle and dynamic registration
 
 Each managed worker runs through an explicit state machine
 ([`app/worker_runtime.py`](app/worker_runtime.py)):
@@ -550,7 +683,7 @@ Dynamic registration ([`app/dynamic_worker_registrar.py`](app/dynamic_worker_reg
 multi-step operation that must never leave half-registered state behind:
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "actorBkg": "#0f172a", "actorTextColor": "#f8fafc", "actorBorder": "#334155", "signalColor": "#475569", "noteBkgColor": "#fef9c3", "noteBorderColor": "#ca8a04", "noteTextColor": "#422006", "labelBoxBkgColor": "#fee2e2", "labelBoxBorderColor": "#dc2626", "labelTextColor": "#7f1d1d", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff", "actorBkg": "#0f172a", "actorTextColor": "#f8fafc", "actorBorder": "#334155", "signalColor": "#475569", "noteBkgColor": "#fef9c3", "noteBorderColor": "#ca8a04", "noteTextColor": "#422006", "activationBkgColor": "#e0f2fe", "labelBoxBkgColor": "#fee2e2", "labelBoxBorderColor": "#dc2626", "labelTextColor": "#7f1d1d", "loopTextColor": "#7f1d1d"}}}%%
 sequenceDiagram
     autonumber
     participant API as Admin API
@@ -584,27 +717,75 @@ sequenceDiagram
 
 Any failure after step 2, including a cancellation, triggers a **shielded rollback** of exactly what
 was created. If rollback itself fails, that error is attached to the original one as a note instead
-of replacing it. A reconciler runs every 5 seconds, removes workers whose lease expired and recovers
+of replacing it.
+
+**Removal** is asynchronous: `DELETE /admin/workers/{id}` answers `202`, the worker starts **draining**
+(no new requests, in-flight requests finish) and is then revoked. If revocation fails, the reconciler
+retries it. The reconciler runs every 5 seconds, removes workers whose lease expired and recovers
 orphaned registrations.
 
-### 5.5 Cancellation safety
+### 6.8 Cancellation safety
 
 In `asyncio`, any `await` can be cancelled: client disconnects, timeouts and shutdown all do it. Most
 resource leaks in async services are cancellations landing at the wrong moment. ARCSPOT applies three
 rules everywhere:
 
-| # | Rule | Guards against |
-|---|---|---|
-| 1 | Reservations are **explicit leases or permits**, never implicit | capacity that cannot be traced back to an owner |
-| 2 | Releases are **shielded and idempotent** | a cancellation interrupting the release itself |
-| 3 | Stale events are discarded by **generation**, not trusted by arrival | late results overwriting newer state |
+| # | Rule | Guards against | ADR |
+|---|---|---|---|
+| 1 | Reservations are **explicit leases or permits**, never implicit | capacity that cannot be traced back to an owner | [0001](docs/adr/0001-leases-with-shielded-release.md) |
+| 2 | Releases are **shielded and idempotent** | a cancellation interrupting the release itself | [0001](docs/adr/0001-leases-with-shielded-release.md) |
+| 3 | Stale events are discarded by **generation**, not trusted by arrival | late results overwriting newer state | [0002](docs/adr/0002-generation-tokens-for-stale-events.md) |
 
-Long-running loops also stop through an explicit flag in addition to task cancellation. A provider
-that swallows `CancelledError` would otherwise keep a loop alive on Python 3.12+, where `wait_for`
-no longer runs the awaited call in an inner task (ADR 0003). This is the reason the CI
+Long-running loops (health monitors, the reconciler) also stop through an explicit flag in addition to
+task cancellation. A provider that swallows `CancelledError` would otherwise keep a loop alive on
+Python 3.12+, where `wait_for` no longer runs the awaited call in an inner task
+([ADR 0003](docs/adr/0003-explicit-stop-flag-for-background-loops.md)). This is the reason the CI
 matrix covers 3.11, 3.12 and 3.13.
 
-## 6. Observability
+## 7. Security model
+
+The inference API is intended for a trusted network. The **administrative control plane**, which can
+point the gateway at new backends, is locked down and fails closed.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
+flowchart LR
+    rq(["admin request"]) --> t{"ARCSPOT_ADMIN_TOKEN<br/>configured and valid?"}
+    t -- no --> d503["503 · control plane disabled"]
+    t -- yes --> b{"Bearer token matches?<br/>constant-time compare"}
+    b -- no --> d401["401"]
+    b -- yes --> e{"POST /admin/workers:<br/>endpoint passes policy?"}
+    e -- allowlist missing or invalid --> p503["503 · policy unavailable"]
+    e -- not allowed --> d403["403"]
+    e -- yes --> ok["health-validated registration<br/>201"]
+
+    classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef bad fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    classDef neutral fill:#f1f5f9,stroke:#475569,color:#0f172a
+    class ok ok
+    class d503,d401,p503,d403 bad
+    class rq,t,b,e neutral
+```
+
+| Control | Implementation |
+|---|---|
+| **Admin token** | `ARCSPOT_ADMIN_TOKEN` must be ≥ 32 ASCII characters without whitespace. If it is missing or weak, every admin route returns `503` instead of running unauthenticated. |
+| **Comparison** | `secrets.compare_digest` on the encoded token, so response time does not leak how much of a guess was correct. |
+| **Endpoint allowlist** | `ARCSPOT_ADMIN_ALLOWED_ENDPOINTS` is a JSON array of exact URLs. Missing, empty or malformed → registration disabled (`503`). |
+| **Endpoint shape** | Only `http(s)://<IPv4>:<port>/v1` in canonical form. Hostnames, IPv6, extra paths and non-canonical spellings are rejected. |
+| **Network scope** | Only `127.0.0.1` and private ranges `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`. |
+| **Payload limits** | `worker_id` matches `^[A-Za-z0-9][A-Za-z0-9_.-]*$` (≤ 128); `max_concurrency` 1–32; `lease_ttl_seconds` 5–3600; exactly one model; provider `llama_cpp` only. |
+| **Diagnostics** | `/workers/health` and `/workers/performance` sit behind the same token, because they reveal topology. |
+
+> [!WARNING]
+> There is **no per-client authentication on inference routes**. Keep the gateway on loopback or behind a
+> trusted access layer. See [limitations](#18-known-limitations).
+
+---
+
+# Part III · Operating ARCSPOT
+
+## 8. Observability
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
@@ -614,8 +795,8 @@ flowchart LR
         h["/health · /workers/*<br/>/v1/models/{id}/availability"]
         log["structured log<br/>one line per request"]
     end
-    prom[("Prometheus<br/>scrape + alert rules")]
-    graf["Grafana<br/>provisioned dashboard"]
+    prom[("Prometheus<br/>scrape every 5 s<br/>12 alert rules")]
+    graf["Grafana<br/>17-panel dashboard"]
     bench["benchmark.py<br/>JSON report"]
     diag["analyze_diagnostics.py<br/>latency attribution"]
 
@@ -633,13 +814,13 @@ flowchart LR
 
 ### Endpoints
 
-| Endpoint | Purpose |
-|---|---|
-| `GET /health` | Gateway liveness, service name and version |
-| `GET /workers/health` | Per-worker health, circuit breaker state and runtime state |
-| `GET /workers/performance` | Per-worker attempts, successes, failures, EWMA latency |
-| `GET /v1/models/{id}/availability` | Healthy, degraded and unhealthy deployments, free capacity, routable workers |
-| `GET /metrics` | Prometheus exposition |
+| Endpoint | Auth | Purpose |
+|---|:---:|---|
+| `GET /health` | | Gateway liveness, service name and version |
+| `GET /v1/models/{id}/availability` | | Healthy, degraded, unhealthy and unknown deployments, free capacity, routable workers |
+| `GET /workers/health` | 🔐 | Per-worker health, circuit breaker state and runtime state |
+| `GET /workers/performance` | 🔐 | Per-worker attempts, successes, failures, EWMA latency |
+| `GET /metrics` | | Prometheus exposition |
 
 ### Metrics
 
@@ -652,7 +833,7 @@ Selected metrics, all prefixed `arcspot_`:
 | Inference | `inference_outcomes_total`, `time_to_first_chunk_seconds`, `stream_chunks_total`, `stream_chunk_interarrival_seconds`, `generation_duration_seconds`, `generation_tokens_total`, `generation_tokens_per_second`, `provider_generation_*` |
 | Routing | `worker_routing_decisions_total`, `worker_routing_duration_seconds`, `worker_routing_unavailable_total`, `worker_active_requests`, `worker_available_capacity`, `worker_max_concurrency`, `worker_utilization_ratio` |
 | Worker performance | `worker_inference_attempts_total`, `worker_inference_executions_total`, `worker_inference_latency_seconds`, `worker_inference_latency_ewma_seconds`, `worker_inference_consecutive_failures` |
-| Health | `worker_health_status`, `worker_health_checks_total`, `worker_health_latency_seconds`, `worker_health_consecutive_failures` |
+| Health | `worker_health_status` (`1` / `0.5` / `0` / `-1`), `worker_health_checks_total`, `worker_health_latency_seconds`, `worker_health_consecutive_failures` |
 | Circuit breaker | `circuit_breaker_state`, `circuit_breaker_transitions_total`, `circuit_breaker_rejected_total` |
 | Token budget | `worker_token_capacity`, `worker_reserved_tokens`, `worker_available_tokens`, `worker_token_utilization_ratio`, `token_budget_rejections_total` |
 | Discovery | `discovery_expired_workers_total`, `discovery_removed_workers_total`, `discovery_cleanup_failures_total`, `discovery_draining_workers` |
@@ -670,56 +851,113 @@ admission_wait_ms  routing_ms  ttft_ms  generation_ms  inference_ms  total_ms
 [`scripts/analyze_diagnostics.py`](scripts/analyze_diagnostics.py) correlates these lines with a
 benchmark report, so latency can be attributed to queueing, routing, time to first token or generation.
 
-### Dashboard and alerts
+### Alert rules
 
-[`observability/`](observability) contains the Prometheus scrape config, alert rules and a provisioned
-Grafana dashboard for request rate, P95 latency, tokens per second, worker utilisation,
-health, queue rejections, rate limiting and circuit breaker state.
+[`observability/rules/arcspot-alerts.yml`](observability/rules/arcspot-alerts.yml) defines 12 rules:
 
 | Alert | Severity | Fires when |
 |---|---|---|
 | `ArcspotGatewayDown` | 🔴 critical | the gateway target is down for 30 s |
+| `ArcspotWorkerUnhealthy` | 🔴 critical | a worker reports `UNHEALTHY` for 30 s |
+| `ArcspotTokenBudgetInvariantViolation` | 🔴 critical | reserved or available tokens go negative, or `reserved + available ≠ capacity`, for 30 s |
 | `ArcspotInferenceFailureRateHigh` | 🟠 warning | more than 5% of inferences fail (5 min window) for 2 min |
 | `ArcspotRoutingLatencyHigh` | 🟠 warning | routing latency P95 exceeds 50 ms (5 min window) for 2 min |
 | `ArcspotWorkerUtilizationHigh` | 🟠 warning | worker utilisation stays above 90% for 2 min |
+| `ArcspotWorkerSaturated` | 🟠 warning | a worker has no free slot for 2 min |
+| `ArcspotWorkerUnknown` | 🟠 warning | a worker stays `UNKNOWN` for 1 min |
+| `ArcspotCircuitBreakerOpen` | 🟠 warning | a circuit stays open for 1 min |
+| `ArcspotQueueRejections` | 🟠 warning | any admission rejection in the last 5 min |
+| `ArcspotTokenBudgetUtilizationHigh` | 🟠 warning | token utilisation stays above 90% for 2 min |
+| `ArcspotTokenBudgetRejections` | 🟠 warning | any token-budget rejection in the last 5 min |
 
-The local [Prometheus configuration](observability/prometheus.yml) scrapes two jobs: `arcspot-gateway`
-for port `8001` and `arcspot-gateway-experimental` for port `8002`. In Grafana, select the job and time
-range for the experiment. Native benchmarks sent directly to llama.cpp bypass the gateway's inference counters.
+### Dashboard
 
-## 7. API reference
+The provisioned Grafana dashboard ([`observability/grafana/`](observability/grafana)) has 17 panels:
+request rate, inference tokens/s, HTTP and inference P95 latency, worker utilisation, health status,
+active and waiting requests, available and maximum capacity, inference outcomes, circuit breaker state,
+queue and rate-limit rejections, routing P95, scrape health and health-check latency.
 
-| Method | Endpoint | Auth | Purpose |
-|---|---|:---:|---|
-| `POST` | `/v1/chat/completions` | | Chat completion, JSON or SSE streaming |
-| `GET` | `/v1/models` | | List public model aliases |
-| `GET` | `/v1/models/{model_id}/availability` | | Operational availability of a model |
-| `GET` | `/workers/health` | 🔐 | Worker health |
-| `GET` | `/workers/performance` | 🔐 | Worker performance |
-| `GET` | `/admin/workers`, `/admin/workers/{worker_id}`, `/admin/deployments` | 🔐 | Inspect the worker pool and deployments |
-| `POST` | `/admin/workers` | 🔐 | Register an allowlisted llama.cpp endpoint after health validation |
-| `DELETE` | `/admin/workers/{worker_id}` | 🔐 | Begin draining a dynamically registered worker |
-| `GET` | `/health` | | Gateway health |
-| `GET` | `/metrics` | | Prometheus metrics |
+The local [Prometheus configuration](observability/prometheus.yml) scrapes every 5 s and defines two jobs:
+`arcspot-gateway` (port `8001`) and `arcspot-gateway-experimental` (port `8002`). Native benchmarks
+sent directly to llama.cpp bypass the gateway's inference counters.
 
-<sub>🔐 requires the admin bearer token. See the [admin token setup](#two-workers-behind-one-alias).</sub>
+> [!NOTE]
+> The dashboard provisioning file points at an absolute local path. Edit `path` in
+> `observability/grafana/provisioning/dashboards/arcspot.yml` before using it on another machine.
 
-Interactive documentation is served at `/docs`.
+## 9. API reference
 
-### Request fields
+| Method | Endpoint | Auth | Success | Purpose |
+|---|---|:---:|:---:|---|
+| `POST` | `/v1/chat/completions` | | `200` | Chat completion, JSON or SSE streaming |
+| `GET` | `/v1/models` | | `200` | List public model aliases |
+| `GET` | `/v1/models/{model_id}/availability` | | `200` | Operational availability of a model (`404` if unknown) |
+| `GET` | `/health` | | `200` | Gateway health |
+| `GET` | `/metrics` | | `200` | Prometheus metrics |
+| `GET` | `/workers/health` | 🔐 | `200` | Worker health |
+| `GET` | `/workers/performance` | 🔐 | `200` | Worker performance |
+| `GET` | `/admin/workers` | 🔐 | `200` | List managed workers, including token budget state |
+| `GET` | `/admin/workers/{worker_id}` | 🔐 | `200` | One worker (`404` if unknown) |
+| `GET` | `/admin/deployments` | 🔐 | `200` | Alias-to-worker deployments and capabilities |
+| `POST` | `/admin/workers` | 🔐 | `201` | Register an allowlisted llama.cpp endpoint after health validation |
+| `DELETE` | `/admin/workers/{worker_id}` | 🔐 | `202` | Begin draining, then revoke, a dynamically registered worker |
+
+<sub>🔐 requires the admin bearer token ([security model](#7-security-model)). Interactive documentation is served at `/docs`.</sub>
+
+### Chat request fields
 
 | Field | Type | Default | Notes |
 |---|---|---|---|
 | `model` | string | `arcspot-mock` | Public model alias |
-| `messages` | list | required | At least one message |
+| `messages` | list | required | At least one message; `role` is `system`, `user` or `assistant` |
 | `stream` | bool | `false` | `true` returns Server-Sent Events |
 | `max_tokens` | int | `24` | 1 to 512 |
 | `temperature` | float | `0.0` | 0 to 2 |
-| `request_id` | string | generated | Optional correlation id |
+| `request_id` | string | generated | Optional correlation id, echoed in `X-Request-ID` and the completion `id` |
 
 Unknown fields are ignored, not rejected.
 
-### Examples
+### Status codes
+
+| Code | Where | Meaning |
+|---|---|---|
+| `200` | chat, reads | Success. For streams, also used when a provider error is reported in-band |
+| `201` / `202` | admin | Worker registered / removal accepted (draining) |
+| `401` | admin | Missing or wrong bearer token |
+| `403` | admin | Worker endpoint not authorised by policy |
+| `404` | chat, availability, admin | Unknown model alias or worker |
+| `409` | admin | Registration conflict, or the worker registration changed during removal |
+| `422` | all | Request body failed validation |
+| `429` | chat | Rate limit exceeded |
+| `502` | chat | Provider failed on every eligible worker (non-streaming) |
+| `503` | chat, admin | Capacity exhausted, no capable deployment, or admin plane disabled |
+
+### Register a worker at runtime
+
+```bash
+export ARCSPOT_ADMIN_TOKEN="<at least 32 characters>"
+export ARCSPOT_ADMIN_ALLOWED_ENDPOINTS='["http://127.0.0.1:9932/v1"]'
+# start the gateway with these variables, then:
+
+curl -s -X POST http://127.0.0.1:8000/admin/workers \
+  -H "Authorization: Bearer ${ARCSPOT_ADMIN_TOKEN}" \
+  -H "Content-Type: application/json" \
+  -d '{
+        "worker_id": "llama-b",
+        "endpoint": "http://127.0.0.1:9932/v1",
+        "max_concurrency": 2,
+        "token_capacity": 2048,
+        "lease_ttl_seconds": 30,
+        "models": [{"id": "arcspot-chat", "model_name": "Qwen2.5-0.5B-Instruct",
+                    "capabilities": {"streaming": true, "max_context_tokens": 4096, "max_output_tokens": 512}}]
+      }'
+
+# drain and remove it
+curl -s -X DELETE http://127.0.0.1:8000/admin/workers/llama-b \
+  -H "Authorization: Bearer ${ARCSPOT_ADMIN_TOKEN}"
+```
+
+### Client examples
 
 ```bash
 curl -s http://127.0.0.1:8000/v1/chat/completions \
@@ -758,40 +996,131 @@ for chunk in client.chat.completions.create(
         print(chunk.choices[0].delta.content, end="")
 ```
 
-## 8. Configuration
+## 10. Streaming client contract
+
+Once the first SSE byte is sent, the HTTP status can no longer change. ARCSPOT therefore ends every
+stream in exactly one of two well-formed ways, and a correct client must tell them apart.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
+flowchart LR
+    s(["HTTP 200<br/>stream opens"]) --> c["content chunks<br/>id = chatcmpl-request_id"]
+    c --> fin["chunk with finish_reason"]
+    c --> err["data: error<br/>type inference_provider_error"]
+    fin --> d1["[DONE]"]
+    err --> d2["[DONE]"]
+    d1 --> ok["✅ complete answer"]
+    d2 --> part["⚠️ partial answer<br/>mark incomplete, do not trust"]
+
+    classDef ok fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef warn fill:#fef9c3,stroke:#ca8a04,color:#422006
+    classDef neutral fill:#f1f5f9,stroke:#475569,color:#0f172a
+    class ok,fin,d1 ok
+    class part,err,d2 warn
+    class s,c neutral
+```
+
+| Rule | Detail |
+|---|---|
+| Status | `200` stays in effect for the whole stream, including the error path |
+| Identity | Every chunk carries `id = chatcmpl-<request id>`, matching `X-Request-ID` |
+| Terminal event | Exactly one: a `finish_reason`, **or** an `inference_provider_error` after at least one content chunk |
+| Terminator | `[DONE]` always closes the stream and nothing may follow it |
+| Failover | Never after content was sent; partial output is not replayed elsewhere |
+
+### Verify a trace offline
+
+[`scripts/check_stream_capture.py`](scripts/check_stream_capture.py) is a reference client check. It
+classifies a saved trace without contacting the gateway, and works from a fresh checkout with the bundled
+example:
+
+```bash
+python scripts/check_stream_capture.py examples/stream_capture/complete.json
+# Result: complete
+# Content chunks: 1
+# Generation finished successfully.
+```
+
+| Exit code | Classification | Meaning |
+|:---:|---|---|
+| `0` | `complete` | Content, a `finish_reason`, then `[DONE]` |
+| `2` | `partial_error` | Content, a provider error, then `[DONE]`: the answer is incomplete |
+| `1` | `invalid` | Wrong status, missing id, malformed JSON, events after `[DONE]`, error in the wrong position, or no terminal outcome |
+
+To capture your own trace from a running gateway:
+`python scripts/capture_stream_contract.py --gateway http://127.0.0.1:8002 --model arcspot-chat`.
+
+## 11. Configuration
 
 Configuration comes from environment variables (a `.env` file is loaded if present). See
 [`.env.example`](.env.example).
 
 <details>
-<summary><strong>Gateway and single-worker mode</strong> (24 variables)</summary>
+<summary><strong>Provider</strong></summary>
 
 <br/>
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `ARCSPOT_PROVIDER` | `mock` | The bundled `.env.example` selects `llama_cpp`. The registry also supports `ollama`. |
+| `ARCSPOT_PROVIDER` | `mock` | `mock`, `llama_cpp` or `ollama`. The bundled `.env.example` selects `llama_cpp`. |
 | `LLAMA_CPP_BASE_URL` | `http://127.0.0.1:9931/v1` | llama.cpp OpenAI-compatible endpoint |
 | `LLAMA_CPP_MODEL` | `Qwen2.5-0.5B-Instruct` | Model name sent to the server |
 | `LLAMA_CPP_TIMEOUT_SECONDS` | `180` | Provider request timeout |
-| `LLAMA_CPP_STREAM_INCLUDE_USAGE` | `false` | Request token usage in native streaming responses. A pool entry can override this with `stream_include_usage`. |
+| `LLAMA_CPP_STREAM_INCLUDE_USAGE` | `false` | Request token usage in streaming responses. A pool entry can override this with `stream_include_usage`. |
+| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Ollama endpoint |
+| `OLLAMA_MODEL` | `qwen2.5:0.5b` | Ollama model tag |
+| `ARCSPOT_MOCK_TOKENS` | `24` | Tokens produced by the mock provider |
+| `ARCSPOT_MOCK_TOKEN_DELAY_MS` | `35` | Delay per mock token |
+
+</details>
+
+<details>
+<summary><strong>Admission and rate limiting</strong></summary>
+
+<br/>
+
+| Variable | Default | Meaning |
+|---|---|---|
 | `ARCSPOT_MAX_CONCURRENCY` | `2` | Global admission slots |
 | `ARCSPOT_MAX_QUEUE_SIZE` | `10` | Requests allowed to wait |
 | `ARCSPOT_QUEUE_TIMEOUT_SECONDS` | `30` | Maximum queue wait |
 | `ARCSPOT_RATE_LIMIT_CAPACITY` | `60` | Token bucket size per client |
 | `ARCSPOT_RATE_LIMIT_REFILL_RATE` | `1` | Tokens added per second |
-| `ARCSPOT_RATE_LIMIT_MAX_CLIENTS` | `10000` | Tracked clients |
+| `ARCSPOT_RATE_LIMIT_MAX_CLIENTS` | `10000` | Tracked clients before LRU eviction |
+
+</details>
+
+<details>
+<summary><strong>Routing, health and circuit breaking</strong></summary>
+
+<br/>
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ARCSPOT_ROUTER_MIN_SUCCESSFUL_EXECUTIONS` | `3` | Successes every candidate needs before latency-based routing |
+| `ARCSPOT_WORKER_PERFORMANCE_EWMA_ALPHA` | `0.2` | Smoothing factor for EWMA latency |
+| `ARCSPOT_WORKER_HEALTH_INTERVAL_SECONDS` | `10` | Health check period |
+| `ARCSPOT_WORKER_HEALTH_TIMEOUT_SECONDS` | `3` | Health check timeout |
+| `ARCSPOT_WORKER_HEALTH_FAILURE_THRESHOLD` | `3` | Consecutive failures before `UNHEALTHY` |
+| `ARCSPOT_WORKER_HEALTH_DEGRADED_LATENCY_SECONDS` | `1.5` | Latency above which a worker is `DEGRADED` |
+| `ARCSPOT_CIRCUIT_BREAKER_FAILURE_THRESHOLD` | `5` | Consecutive failures before the circuit opens |
+| `ARCSPOT_CIRCUIT_BREAKER_RECOVERY_SECONDS` | `30` | Time in `OPEN` before a probe is allowed |
+
+</details>
+
+<details>
+<summary><strong>Single-worker mode, admin plane and monitoring</strong></summary>
+
+<br/>
+
+| Variable | Default | Meaning |
+|---|---|---|
 | `ARCSPOT_WORKER_ID` | `llama_cpp-local` | Worker id in single-worker mode |
 | `ARCSPOT_WORKER_MAX_CONCURRENCY` | Inherits the global concurrency limit | Single-worker request slots |
 | `ARCSPOT_WORKER_TOKEN_CAPACITY` | Unset | Optional logical token budget in single-worker mode |
-| `ARCSPOT_ADMIN_TOKEN` | Unset | Bearer token for administrative routes and worker diagnostics |
+| `ARCSPOT_ADMIN_TOKEN` | Unset | Bearer token for admin routes and worker diagnostics (≥ 32 ASCII chars, no whitespace) |
 | `ARCSPOT_ADMIN_ALLOWED_ENDPOINTS` | Unset | JSON array of exact backend URLs permitted for dynamic registration |
-| `ARCSPOT_WORKER_HEALTH_INTERVAL_SECONDS` | `10` | Health check period |
-| `ARCSPOT_WORKER_HEALTH_TIMEOUT_SECONDS` | `3` | Health check timeout |
-| `ARCSPOT_WORKER_HEALTH_FAILURE_THRESHOLD` | `3` | Failures before `UNHEALTHY` |
-| `ARCSPOT_WORKER_HEALTH_DEGRADED_LATENCY_SECONDS` | `1.5` | Latency above which a worker is `DEGRADED` |
-| `ARCSPOT_MOCK_TOKENS` | `24` | Tokens produced by the mock provider |
-| `ARCSPOT_MOCK_TOKEN_DELAY_MS` | `35` | Delay per mock token |
+| `ARCSPOT_RESOURCE_MONITOR_INTERVAL_SECONDS` | `1.0` | CPU, memory and process sampling period |
 
 </details>
 
@@ -805,6 +1134,7 @@ A JSON list that replaces single-worker mode and lets several workers serve the 
     "worker_id": "llama-a",
     "provider": "llama_cpp",
     "max_concurrency": 2,
+    "token_capacity": 2048,
     "provider_options": {"base_url": "http://127.0.0.1:9931/v1", "model": "Qwen2.5-0.5B-Instruct", "timeout": 180},
     "runtime_options": {"health_interval_seconds": 10, "circuit_failure_threshold": 5, "circuit_recovery_seconds": 30},
     "models": [
@@ -821,9 +1151,9 @@ A JSON list that replaces single-worker mode and lets several workers serve the 
 | Key | Notes |
 |---|---|
 | `worker_id` | Unique, required |
-| `token_capacity` | Optional per-worker budget. Each active request reserves its counted prompt tokens plus its output limit. |
 | `provider` | `mock`, `llama_cpp` or `ollama` |
 | `max_concurrency` | Integer ≥ 1, default 1 |
+| `token_capacity` | Optional per-worker budget. Each active request reserves its counted prompt tokens plus its output limit. |
 | `provider_options` | Validated per provider; the mock provider accepts none |
 | `runtime_options` | `health_interval_seconds`, `health_timeout_seconds`, `health_failure_threshold`, `degraded_latency_seconds`, `circuit_failure_threshold`, `circuit_recovery_seconds` |
 | `models` | Public aliases served by this worker (`id`, `model_name`, `capabilities`) |
@@ -837,7 +1167,7 @@ aliases are rejected with a precise error.
 > and one **without `"streaming": true`** never serves `stream: true`. Both cases return `503`
 > ("No deployment ... supports the requested capabilities").
 
-## 9. Quickstart
+## 12. Quickstart
 
 | Setup | Gateway port |
 |---|---|
@@ -845,7 +1175,7 @@ aliases are rejected with a precise error.
 | Windows launcher, main gateway | `8001` |
 | Two-worker experiments, experimental gateway | `8002` |
 
-### Without a model (mock provider)
+### Step 1 · Run without a model (mock provider)
 
 ```bash
 python -m venv .venv
@@ -873,7 +1203,7 @@ curl -s http://127.0.0.1:8000/v1/chat/completions \
 curl -s http://127.0.0.1:8000/metrics | head
 ```
 
-### With llama.cpp
+### Step 2 · Connect llama.cpp
 
 Start a llama.cpp server that exposes an OpenAI-compatible `/v1` endpoint, for example:
 
@@ -888,40 +1218,58 @@ cp .env.example .env      # Windows: Copy-Item .env.example .env
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-### Two workers behind one alias
+### Step 3 · Two workers behind one alias
 
 > [!TIP]
 > The `/workers/health` and `/workers/performance` endpoints require `ARCSPOT_ADMIN_TOKEN`
 > (at least 32 ASCII characters without whitespace) configured before starting the gateway.
-> Requests send the same token in the `Authorization: Bearer` header.
 
 Set `ARCSPOT_WORKERS_JSON` to two entries that share `"id": "arcspot-chat"`, as in
-[section 8](#8-configuration), and set `ARCSPOT_MAX_CONCURRENCY` to the sum of their slots. Then:
+[section 11](#11-configuration), and set `ARCSPOT_MAX_CONCURRENCY` to the sum of their slots. Then:
 
 ```bash
 curl -s http://127.0.0.1:8000/v1/models/arcspot-chat/availability
 curl -s -H "Authorization: Bearer ${ARCSPOT_ADMIN_TOKEN}" http://127.0.0.1:8000/workers/performance
 ```
 
-### Measure it
+### Step 4 · Measure it
 
 ```bash
 python scripts/benchmark.py --url http://127.0.0.1:8000 --requests 20 --concurrency 1 --warmup 2 --max-tokens 32 \
   --model arcspot-chat --hardware "<your CPU/GPU>"
 ```
 
-| Script | Purpose |
-|---|---|
-| [`benchmark.py`](scripts/benchmark.py) | Streaming benchmark with latency, TTFT and generation percentiles; writes a JSON report |
-| [`analyze_diagnostics.py`](scripts/analyze_diagnostics.py) | Correlates a benchmark with the gateway's per-request timing log |
-| [`analyze_performance.py`](scripts/analyze_performance.py) | Analyses a consolidated benchmark report |
-| [`compare_benchmarks.py`](scripts/compare_benchmarks.py) | Compares benchmark runs |
-| [`live_inference_probe.py`](scripts/live_inference_probe.py) | Generates steady real traffic to watch in Grafana |
-| [`start_arcspot.ps1`](scripts/start_arcspot.ps1) / [`stop_arcspot.ps1`](scripts/stop_arcspot.ps1) | Start and stop the local Windows environment |
+### Scripts
 
-## 10. Validation and performance
+| Group | Script | Purpose |
+|---|---|---|
+| **Benchmark** | [`benchmark.py`](scripts/benchmark.py) | Streaming benchmark with latency, TTFT and generation percentiles; writes a JSON report |
+| | [`analyze_diagnostics.py`](scripts/analyze_diagnostics.py) | Correlates a benchmark with the gateway's per-request timing log |
+| | [`analyze_performance.py`](scripts/analyze_performance.py) | Analyses a consolidated benchmark report |
+| | [`compare_benchmarks.py`](scripts/compare_benchmarks.py) | Compares benchmark runs |
+| | [`live_inference_probe.py`](scripts/live_inference_probe.py) | Generates steady real traffic to watch in Grafana |
+| **Streaming contract** | [`capture_stream_contract.py`](scripts/capture_stream_contract.py) | Sends one streaming request and saves the client-visible SSE events |
+| | [`check_stream_capture.py`](scripts/check_stream_capture.py) | Classifies a saved trace offline (`complete` / `partial_error` / `invalid`) |
+| **Fault experiments** | [`profile_inflight_failover.py`](scripts/profile_inflight_failover.py) | Interrupts one active native task and verifies non-streaming retry |
+| | [`profile_stream_interruption.py`](scripts/profile_stream_interruption.py) | Interrupts a native task after SSE content was delivered |
+| | [`finalize_inflight_public.py`](scripts/finalize_inflight_public.py) / [`finalize_stream_interruption.py`](scripts/finalize_stream_interruption.py) | Audit saved runs and verify recovered worker health |
+| **Profiling** | [`profile_inference.py`](scripts/profile_inference.py) | Runs the benchmark with experiment telemetry and comparisons |
+| | [`profile_gateway_stages.py`](scripts/profile_gateway_stages.py) | Profiles gateway stages from Prometheus counter deltas |
+| | [`profile_prefill.py`](scripts/profile_prefill.py) | Compares native prefill with prompt caching disabled and enabled |
+| | [`profile_native_decode_fixed.py`](scripts/profile_native_decode_fixed.py) / [`profile_decode_gpu_capture.py`](scripts/profile_decode_gpu_capture.py) | Fixed-output native decode benchmark and GPU sampling |
+| **Windows environment** | [`start_arcspot.ps1`](scripts/start_arcspot.ps1) / [`stop_arcspot.ps1`](scripts/stop_arcspot.ps1) | Start and stop the local environment |
+| | [`start_gateway_multiworker.ps1`](scripts/start_gateway_multiworker.ps1), [`start_gateway_budget2048.ps1`](scripts/start_gateway_budget2048.ps1) | Launch the two-worker and token-budget gateways |
+| | [`test_multiworker_isolation.ps1`](scripts/test_multiworker_isolation.ps1) / [`test_multiworker_recovery.ps1`](scripts/test_multiworker_recovery.ps1) | Drive the isolation and recovery rounds |
 
-ARCSPOT has been exercised end to end through a real `llama.cpp` server.
+---
+
+# Part IV · Evidence
+
+## 13. Validation and performance
+
+ARCSPOT has been exercised end to end through a real `llama.cpp` server. The narrative version of
+these experiments, including what went wrong along the way, is in the
+[engineering write-up](https://arcspots.github.io/arcspot-ai-infrastructure/).
 
 ### Single-host, two-worker reliability validation
 
@@ -965,10 +1313,12 @@ cannot establish a performance advantage for either worker configuration.
 
 ### Fault injection during an active request
 
-The following were separate one-request runs, not part of the 100-request total.
+The following were separate one-request runs, not part of the 100-request total. Protocols:
+[in-flight failover](docs/validation/inflight_failover_protocol.md) ·
+[public finalisation](docs/validation/public_inflight_finalization.md).
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "actorBkg": "#0f172a", "actorTextColor": "#f8fafc", "actorBorder": "#334155", "signalColor": "#475569", "noteBkgColor": "#fef9c3", "noteBorderColor": "#ca8a04", "noteTextColor": "#422006", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff", "actorBkg": "#0f172a", "actorTextColor": "#f8fafc", "actorBorder": "#334155", "signalColor": "#475569", "noteBkgColor": "#fef9c3", "noteBorderColor": "#ca8a04", "noteTextColor": "#422006", "activationBkgColor": "#e0f2fe", "labelBoxBkgColor": "#e0f2fe", "labelBoxBorderColor": "#0284c7", "labelTextColor": "#0c4a6e", "loopTextColor": "#0c4a6e"}}}%%
 sequenceDiagram
     actor C as Client
     participant G as Gateway
@@ -1002,19 +1352,13 @@ sequenceDiagram
 | Non-streaming | HTTP 200 with a completed response | One client POST produced two worker attempts. The attempt on `llama-9931` failed and `llama-9932` returned 128 completion tokens. The gateway process stayed up and both workers recovered. |
 | Streaming | First SSE content chunk in 192 ms; 82 content chunks, then `inference_provider_error` and `[DONE]` on the open HTTP 200 response | Recorded one failed attempt on `llama-9931` and no attempt on `llama-9932` for this request. Both workers recovered; available capacity returned to four slots. |
 
-> [!CAUTION]
-> **Client contract.** Once delivery starts, HTTP 200 stays in effect. Check each SSE payload
-> for an error. In the interrupted run the gateway sent partial text, an error and then `[DONE]`.
-> Here `[DONE]` closed the stream after the error. The client must mark that answer incomplete.
-
 <details>
-<summary><strong>Check the streaming contract locally</strong></summary>
+<summary><strong>Reproduce the streaming checks</strong></summary>
 
 <br/>
 
-From the repository root, with the Python environment active, run these regression tests.
-They cover a clean stream with a finish reason, an interrupted stream with partial content,
-and the ordering of content and worker failure in saved evidence.
+Regression tests for a clean stream, an interrupted stream with partial content, and the ordering of
+content and worker failure in saved evidence:
 
 ```powershell
 python -m pytest -q `
@@ -1024,8 +1368,8 @@ python -m pytest -q `
 ```
 
 With the original experiment directory available, replay its audit offline. This checks the client
-frames against the native task record and before/after counters. It takes the path to the saved run
-and exits with code zero when the contract holds.
+frames against the native task record and before/after counters, and exits with code zero when the
+contract holds:
 
 ```powershell
 $run = '.\results\stream_interruption\20261206-233053-232895'
@@ -1070,12 +1414,12 @@ xychart-beta
 
 Throughput rises with concurrency while per-request latency and TTFT grow with it.
 
-In a separate sequential native prefill test, the 268-token input reused 267 tokens with the
-cache enabled. Median prefill fell from 347–349 ms to about 13 ms across three repeats. A
-fixed-output native decode run under Windows Performance Recorder measured 79.71 tokens/s at
-concurrency one and 153.04 at four, with client P50 increasing from 1.603 s to 3.344 s.
-These experiments use different request paths and output lengths.
+| Native experiment | Finding |
+|---|---|
+| Prefill with prompt cache | A 268-token input reused 267 tokens; median prefill fell from 347–349 ms to about 13 ms across three repeats |
+| Fixed-output decode (Windows Performance Recorder) | 79.71 tokens/s at concurrency 1 and 153.04 at 4; client P50 rose from 1.603 s to 3.344 s |
 
+These experiments use different request paths and output lengths.
 📄 [Inference profiling](docs/inference_profiling.md) · [Prefill protocol](docs/prefill_experiments.md) · [Execution trace](docs/performance/ARCSPOT_execution_trace_review_20261206.md)
 
 <details>
@@ -1098,97 +1442,112 @@ These experiments use different request paths and output lengths.
 | Completion tokens (server-reported usage, 100% coverage) | 640 |
 | Completion tokens per second | 74.7 |
 
-Reading the numbers: time to first token is about 5% of total latency, so the end-to-end time is
-dominated by generation. With only 20 samples, the upper percentiles are sensitive to individual
-requests. This run did not establish the cause of the slowest request; use `--warmup` when
+Time to first token is about 5% of total latency, so the end-to-end time is dominated by generation.
+With only 20 samples, the upper percentiles are sensitive to individual requests; use `--warmup` when
 measuring steady-state performance.
 
 **Earlier live probe** (27 requests): 0 failures, average latency 0.551 s (min 0.484 s, max 0.828 s),
-56 prompt and 40 completion tokens per request, 1,080 tokens generated. The run protocols are in [`docs/validation/`](docs/validation).
+56 prompt and 40 completion tokens per request, 1,080 tokens generated.
 
 </details>
 
 **Behaviour under stress (mock provider).** Twenty simultaneous requests against four execution
 slots and a queue of ten returned 14 successes and 6 immediate `503`s. A pool with one unreachable
-worker routed every request to the healthy one. Both match the failure matrix in
-[section 4](#4-request-lifecycle-and-failure-behaviour).
+worker routed every request to the healthy one. Both match the
+[failure matrix](#5-request-lifecycle-and-failure-behaviour).
 
 > [!NOTE]
 > These are functional validations and single-host measurements. They are **not** a standardised
 > benchmark or a production load test, and they do not isolate gateway overhead from engine time.
 
-## 11. Testing
+## 14. Testing and CI
 
 ```bash
-python -m pip install -r requirements.txt
+python -m pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -q
 ```
 
-The project targets Python 3.11, 3.12 and 3.13. Use a test run from the revision and interpreter
-under review for test totals and coverage.
+| Fact | Value |
+|---|---|
+| Tests at revision `b7e8ad7` | **1,369**, all passing (≈ 36 s on Python 3.13, Linux) |
+| Test modules | 74 |
+| Test code vs application code | ≈ 31.7k lines of tests for ≈ 9.2k lines in `app/` |
+| CI matrix | `ubuntu-latest` and `windows-latest` × Python 3.11, 3.12, 3.13 ([workflow](.github/workflows/ci.yml)) |
+| External services needed | None: the mock provider and HTTP fakes cover every path |
 
 | Area | What is covered |
 |---|---|
 | Configuration and registries | Worker pool config validation, model registry, provider registry |
-| Worker lifecycle and discovery | Manager, runtime, discovery leases, registrar, reconciler, cancellation during lifecycle transitions, startup failure |
+| Worker lifecycle and discovery | Manager, runtime, discovery leases, registrar, reconciler, revocation, cancellation during transitions, startup failure |
 | Reliability | Health monitor, circuit breaker, performance tracking, recovery, half-open concurrency |
-| Providers | llama.cpp, Ollama, provider contract, provider timeouts |
-| Routing and orchestration | Selection, capacity, failover, model routing, global admission with pools |
-| Tooling | Benchmark, analysis and comparison scripts |
-| Resource monitoring | Collectors, process registry, monitor, metric publisher |
-| API and streaming | Endpoints, streaming metadata and cancellation, request cancellation, non-streaming metrics |
+| Providers | llama.cpp, Ollama, provider contract, native tokenizer, timeouts, transport security |
+| Routing and orchestration | Selection, capacity, token-aware routing, failover, model routing, global admission with pools |
+| Admin and security | Admin API, endpoint policy, schemas, OpenAPI, token checks, stale deletes, public diagnostics exposure |
+| API and streaming | Endpoints, streaming metadata, failure contract and cancellation, request cancellation, non-streaming metrics |
 | Admission and rate limiting | Queue, timeout, rejection, token bucket, API behaviour |
+| Tooling and experiments | Benchmark, analysis and comparison scripts, profiling runners, finalisers |
+| Resource monitoring | Collectors, process registry, monitor, metric publisher |
 
 Regression tests encode previously found failure scenarios (cancellation during registration,
 repeated cancellation of a monitor, circuit breaker abandon) so the invariants stay protected.
 
-## 12. Engineering decisions
+## 15. Engineering decisions
 
 | Decision | Why | Record |
 |---|---|:---:|
-| Explicit leases and permits for every reservation | Capacity must be recoverable after any cancellation | ADR 0001 |
-| Generation tokens on state transitions and registrations | Late events must not overwrite newer state | ADR 0002 |
-| Stop flag in addition to task cancellation | Shutdown must not depend on every callee propagating `CancelledError` | ADR 0003 |
+| Explicit leases and permits for every reservation | Capacity must be recoverable after any cancellation | [ADR 0001](docs/adr/0001-leases-with-shielded-release.md) |
+| Generation tokens on state transitions and registrations | Late events must not overwrite newer state | [ADR 0002](docs/adr/0002-generation-tokens-for-stale-events.md) |
+| Stop flag in addition to task cancellation | Shutdown must not depend on every callee propagating `CancelledError` | [ADR 0003](docs/adr/0003-explicit-stop-flag-for-background-loops.md) |
+| Cheap rejections before capacity reservation | Overload should cost as little as possible | |
 | Latency enters routing only after a minimum history | Avoids steering traffic on statistically meaningless samples | |
 | Health first, then load, then latency | A fast worker that is degraded must not beat a healthy one | |
 | Reject instead of queueing when no worker has capacity | Queueing behind an unavailable pool only converts overload into timeouts | |
+| Retry before the first byte, never after | Replaying a stream would duplicate or contradict text the reader already saw | |
+| Native tokenizer for token budgets | A Python estimate would drift from what the engine actually allocates | |
+| Admin plane fails closed | A missing setting must disable a capability, not open it | |
 | Provider abstraction with a deterministic mock | The whole stack is testable, and demonstrable, without a model | |
 | Strict configuration validation | Misconfiguration should fail at startup with a precise message | |
 
-Architecture decision records live in [`docs/adr/`](docs/adr).
+---
 
-## 13. Project structure
+# Part V · Reference
+
+## 16. Project structure
 
 ```text
-arcspot_ai_infrastructure/
+arcspot-ai-infrastructure/
 ├── app/
 │   ├── main.py                      gateway, request pipeline, lifecycle
-│   ├── admission.py                 concurrency limit and bounded queue
-│   ├── rate_limit.py                token bucket
+│   ├── schemas.py                   OpenAI-compatible request and response models
+│   ├── admission.py                 concurrency limit and bounded FIFO queue
+│   ├── rate_limit.py                token bucket with LRU client table
 │   ├── model_registry.py            aliases, deployments, capabilities
-│   ├── orchestration.py             worker selection and leases
+│   ├── orchestration.py             worker selection, token demand, leases
 │   ├── token_budget.py              per-worker token reservations
 │   ├── worker_manager.py            registration, draining, shutdown
 │   ├── worker_runtime.py            per-worker lifecycle
 │   ├── worker_health.py             health monitor
-│   ├── circuit_breaker.py           circuit breaker
-│   ├── worker_performance.py        latency and failure statistics
+│   ├── circuit_breaker.py           circuit breaker with generation-stamped permits
+│   ├── worker_performance.py        EWMA latency and failure statistics
 │   ├── worker_discovery.py          leases and generations
 │   ├── worker_discovery_monitor.py  reconciler
 │   ├── dynamic_worker_registrar.py  registration with rollback
 │   ├── worker_config.py             strict config validation
-│   ├── schemas.py
-│   ├── admin/                       authenticated worker registration and removal
+│   ├── admin/                       router, security, endpoint policy, schemas
 │   ├── providers/                   base, registry, mock, llama_cpp, ollama
 │   └── resource_monitoring/         collectors, models, monitor, process registry
-├── tests/                           regression suite
-├── scripts/                         benchmark, analysis, probes, start/stop
+├── tests/                           regression suite (74 modules)
+├── scripts/                         benchmarks, stream contract tools, fault experiments, profiling, Windows launchers
+├── examples/stream_capture/         saved SSE trace used by the offline checker
 ├── observability/                   prometheus.yml, alert rules, Grafana provisioning
+├── monitoring/grafana/              earlier dashboard exports
 ├── docs/
+│   ├── index.html                   engineering write-up (GitHub Pages)
 │   ├── adr/                         architecture decision records
 │   ├── assets/                      diagrams used in this README
 │   ├── validation/                  fault experiment protocols
-│   └── performance/                 native execution trace analysis
+│   ├── performance/                 native execution trace analysis
+│   └── history/                     sprint notes
 ├── .github/workflows/ci.yml
 ├── .env.example
 ├── requirements.txt
@@ -1196,7 +1555,22 @@ arcspot_ai_infrastructure/
 └── pytest.ini
 ```
 
-## 14. Known limitations
+## 17. Documentation map
+
+| Document | What it covers |
+|---|---|
+| [Engineering write-up](https://arcspots.github.io/arcspot-ai-infrastructure/) | The story of the experiments: worker loss, streaming errors, a blank dashboard and a CI failure in the fixture |
+| [ADR 0001](docs/adr/0001-leases-with-shielded-release.md) | Explicit leases with shielded release |
+| [ADR 0002](docs/adr/0002-generation-tokens-for-stale-events.md) | Generation tokens for stale events |
+| [ADR 0003](docs/adr/0003-explicit-stop-flag-for-background-loops.md) | Explicit stop flag for background loops |
+| [In-flight failover protocol](docs/validation/inflight_failover_protocol.md) | How the non-streaming retry experiment is run |
+| [Public in-flight finalisation](docs/validation/public_inflight_finalization.md) | Finalising saved evidence with public endpoints only |
+| [Inference profiling](docs/inference_profiling.md) | Benchmark runner with telemetry and comparisons |
+| [Prefill experiments](docs/prefill_experiments.md) | Prompt-cache prefill comparison |
+| [Execution trace review](docs/performance/ARCSPOT_execution_trace_review_20261206.md) | Native decode trace analysis |
+| [Language conventions](docs/language_conventions.md) | Wording rules and compatibility contracts |
+
+## 18. Known limitations
 
 ARCSPOT is a single-process system. These are known gaps, not hidden ones:
 
@@ -1208,11 +1582,12 @@ ARCSPOT is a single-process system. These are known gaps, not hidden ones:
 | **Streaming** | No replay or resume after a stream opens. A mid-stream provider error is reported as an SSE error event; the partial completion remains incomplete. |
 | **Capacity** | Admission and worker capacity are configured separately and must be kept consistent by hand. |
 | **Routing** | Failure rate is cumulative, not windowed, so an early burst of failures is remembered for a long time. |
-| **Dynamic registration** | The [administrative HTTP API](app/admin/router.py) supports worker registration and removal. A standalone HTTP heartbeat endpoint remains on the roadmap. |
+| **Dynamic registration** | Admin registration supports `llama_cpp` workers with one model each. A standalone HTTP heartbeat endpoint for lease renewal remains on the roadmap. |
 | **API surface** | Chat completions only. `max_tokens` is capped at 512, and parameters such as `top_p` or `tools` are accepted and ignored. |
-| **Scale of validation** | One host with small models; no multi-node, GPU-aware or tenant-isolation testing. |
+| **Code structure** | The chat completions handler still holds most of the request pipeline; extracting a service layer is on the roadmap. |
+| **Scale of validation** | One host with small models; no multi-node, GPU-aware or tenant-isolation testing. Ollama is implemented and unit-tested but was not part of the live validation. |
 
-## 15. Roadmap
+## 19. Roadmap
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
@@ -1223,14 +1598,16 @@ flowchart LR
         d2["Admission + rate limiting"]
         d3["Health-aware routing + failover"]
         d4["Health monitor + circuit breaker"]
-        d5["Discovery · registration · rollback"]
-        d6["Metrics · Grafana · alerts"]
-        d7["Two-worker validation"]
-        d8["Admin worker endpoints"]
+        d5["Token-aware routing"]
+        d6["Discovery · registration · rollback"]
+        d7["Fail-closed admin plane"]
+        d8["Metrics · Grafana · 12 alerts"]
+        d9["Two-worker + fault validation"]
+        d10["Offline SSE trace checker"]
     end
     subgraph NEXT["🎯 Next"]
         direction TB
-        n1["Reproducible reliability demo<br/>+ reference SSE client check"]
+        n1["Bundled partial-error fixture<br/>for the SSE checker"]
         n2["Service layer extracted<br/>from chat handler"]
         n3["Windowed failure rate"]
         n4["HTTP heartbeat endpoint"]
@@ -1248,7 +1625,7 @@ flowchart LR
     classDef done fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef next fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef later fill:#f1f5f9,stroke:#64748b,color:#334155
-    class d1,d2,d3,d4,d5,d6,d7,d8 done
+    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10 done
     class n1,n2,n3,n4 next
     class l1,l2,l3,l4,l5 later
 ```
@@ -1257,14 +1634,16 @@ flowchart LR
 - [x] Admission control and token-bucket rate limiting
 - [x] Model registry with capability matching
 - [x] Health-aware, latency-aware routing with failover
+- [x] Token-aware routing with native prompt token counting
 - [x] Per-worker health monitoring and circuit breaking
 - [x] Lease-based discovery, dynamic registration, rollback and reconciliation
+- [x] Fail-closed administrative HTTP endpoints for worker registration and removal
 - [x] Prometheus metrics, Grafana dashboard, alert rules and per-request diagnostics
-- [x] CI workflow for Python 3.11, 3.12 and 3.13
+- [x] CI workflow for Ubuntu and Windows on Python 3.11, 3.12 and 3.13
 - [x] Validate distribution, health-based isolation and recovery with two local workers
 - [x] Validate in-flight non-streaming retry and client-visible SSE interruption
-- [x] Administrative HTTP endpoints for worker registration and removal
-- [ ] Publish a reproducible single-host reliability demo and a reference SSE client check
+- [x] Reference offline SSE client check with a bundled complete-stream example
+- [ ] Bundle a partial-error example so both terminal outcomes run from a fresh checkout
 - [ ] Service layer extracted from the chat completions handler
 - [ ] HTTP heartbeat endpoint for worker lease renewal
 - [ ] Windowed failure rate in routing
@@ -1275,11 +1654,10 @@ flowchart LR
 - [ ] Tenant isolation and production hardening
 
 > [!TIP]
-> **Next milestone: a reproducible two-worker reliability demo.** The offline check in section 10
-> can already replay the recorded interruption. The goal is to package a small shareable fixture and a
-> reference client check for both terminal outcomes: a fresh checkout runs one documented command,
-> recognises a complete answer and flags a partial answer ending in a provider error, using only saved
-> events, with the result linked to the distribution, isolation and recovery results.
+> **Next milestone: both stream outcomes from a fresh checkout.** The offline checker already
+> classifies `complete`, `partial_error` and `invalid` traces, and a complete example ships in
+> `examples/stream_capture/`. Adding a partial-error example lets anyone run one documented command and
+> see both terminal outcomes, linked to the distribution, isolation and recovery results above.
 
 ---
 
