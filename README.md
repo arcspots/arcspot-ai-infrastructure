@@ -1,11 +1,15 @@
 <div align="center">
 
-# ARCSPOT AI Infrastructure
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/arcspot-banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/arcspot-banner-light.svg">
+  <img src="docs/assets/arcspot-banner-light.svg" alt="ARCSPOT AI Infrastructure: the reliability layer between your application and your model server" width="100%">
+</picture>
 
-### The reliability layer between your application and your model server
+<br/>
 
 An OpenAI-compatible inference gateway with admission control, token-aware and health-aware routing,
-circuit breaking, worker lifecycle management and built-in observability.<br/>
+circuit breaking, worker lifecycle management and built-in observability.
 Written in asynchronous Python and designed around failure.
 
 ![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-3776AB?logo=python&logoColor=white)
@@ -26,10 +30,6 @@ Written in asynchronous Python and designed around failure.
 [Roadmap](#19-roadmap)
 
 📖 **Engineering write-up:** [When an inference worker disappears](https://arcspots.github.io/arcspot-ai-infrastructure/)
-
-<br/>
-
-<img src="docs/assets/arcspot-architecture.svg" alt="ARCSPOT system architecture: clients, the gateway pipeline, the worker pool with per-worker circuit breakers and health monitors, inference backends, the control plane and the observability stack" width="100%"/>
 
 </div>
 
@@ -209,8 +209,15 @@ ARCSPOT is organised in three planes that share one process:
 | **Control plane** | Register, validate, drain, revoke and reconcile workers | `admin/`, `worker_manager.py`, `worker_runtime.py`, `worker_discovery.py`, `dynamic_worker_registrar.py`, `worker_discovery_monitor.py` |
 | **Observability plane** | Measure every stage and expose it | Prometheus metrics in each module, `resource_monitoring/`, `observability/` |
 
-The diagram at the top of this page is the system view. The one below follows a single request through the
-data plane and shows where each rejection happens.
+The system view below shows every component in the single gateway process and how it reaches the workers.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/arcspot-architecture-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/arcspot-architecture-light.svg">
+  <img src="docs/assets/arcspot-architecture-light.svg" alt="ARCSPOT system architecture: clients, the gateway pipeline, the worker pool with per-worker circuit breakers and health monitors, inference backends, the control plane and the observability stack" width="100%">
+</picture>
+
+The next diagram follows a single request through the data plane and shows where each rejection happens.
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "fontSize": "14px", "lineColor": "#64748b", "primaryColor": "#e0f2fe", "primaryTextColor": "#0f172a", "primaryBorderColor": "#0284c7", "clusterBkg": "#f8fafc", "clusterBorder": "#94a3b8", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
