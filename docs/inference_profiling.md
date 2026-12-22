@@ -4,7 +4,7 @@
 
 ## Installation
 
-Extract the package into `Z:\arcspot_ai_infrastructure`. It contains the runner, its regression tests and this guide. Use the project's virtual environment with the dependencies from `requirements.txt` installed.
+Extract the package into the project root. It contains the runner, its regression tests and this guide. Use the project's virtual environment with the dependencies from `requirements.txt` installed.
 
 Keep the gateway on port 8001 and llama.cpp on port 9931 during the experiment. For this comparison, the gateway was configured with global admission capacity 4 and worker capacity 4. The backend exposed four slots.
 
@@ -13,7 +13,7 @@ Keep the gateway on port 8001 and llama.cpp on port 9931 during the experiment. 
 Run the complete block in the benchmark terminal. PID 11064 refers to the `llama` process identified during earlier tests. Check the process before starting.
 
 ```powershell
-Set-Location Z:\arcspot_ai_infrastructure
+Set-Location <path-to-your-clone>
 
 Get-Process -Id 11064 -ErrorAction Stop |
     Select-Object Id, ProcessName

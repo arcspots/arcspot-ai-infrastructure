@@ -9,5 +9,7 @@ providers:
     allowUiUpdates: false
     updateIntervalSeconds: 30
     options:
-      path: "Z:/arcspot_ai_infrastructure/monitoring/grafana/provisioned"
+      # Set by scripts/start_arcspot.ps1. Export ARCSPOT_HOME (the absolute path of
+      # this repository) yourself when starting Grafana another way.
+      path: "${ARCSPOT_HOME}/monitoring/grafana/provisioned"
       foldersFromFilesStructure: false

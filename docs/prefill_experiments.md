@@ -7,7 +7,7 @@
 Save `arcspot-prefill-update.zip` in the project root and run this block in the benchmark terminal.
 
 ```powershell
-Set-Location Z:\arcspot_ai_infrastructure
+Set-Location <path-to-your-clone>
 
 Expand-Archive `
     -LiteralPath .\arcspot-prefill-update.zip `

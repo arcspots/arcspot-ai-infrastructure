@@ -1,4 +1,4 @@
-﻿{
+{
     "schemaVersion":  39,
     "description":  "Operational monitoring for inference gateway, workers, routing, latency, capacity and resilience.",
     "time":  {

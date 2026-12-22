@@ -1,9 +1,11 @@
 [CmdletBinding()]
 param(
-    [string]$Project = 'Z:\arcspot_ai_infrastructure'
+    # Defaults to the repository that contains this script.
+    [string]$Project
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not $Project) { $Project = Split-Path -Parent $PSScriptRoot }
 $Project = (Resolve-Path -LiteralPath $Project).Path
 Set-Location -LiteralPath $Project
 $python = Join-Path $Project '.venv\Scripts\python.exe'

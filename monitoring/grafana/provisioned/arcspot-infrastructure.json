@@ -20,7 +20,8 @@
   "panels": [
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -103,7 +104,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "sum(rate(arcspot_http_requests_total{job=${gateway:doublequote}}[5m]))",
@@ -119,7 +121,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -202,7 +205,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "sum(rate(arcspot_generation_tokens_total{job=${gateway:doublequote}}[5m]))",
@@ -218,7 +222,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -301,7 +306,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum by (le) (rate(arcspot_http_request_duration_seconds_bucket{job=${gateway:doublequote}}[5m])))",
@@ -317,7 +323,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -400,7 +407,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum by (le, worker) (rate(arcspot_worker_inference_latency_seconds_bucket{job=${gateway:doublequote}}[5m])))",
@@ -416,7 +424,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -499,7 +508,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "arcspot_worker_utilization_ratio{job=${gateway:doublequote}}",
@@ -515,7 +525,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -621,7 +632,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "arcspot_worker_health_status{job=${gateway:doublequote}}",
@@ -637,7 +649,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -695,7 +708,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "sum(arcspot_inference_active_requests{job=${gateway:doublequote}})",
@@ -711,7 +725,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -769,7 +784,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "sum(arcspot_inference_waiting_requests{job=${gateway:doublequote}})",
@@ -785,7 +801,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -843,7 +860,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "arcspot_worker_available_capacity{job=${gateway:doublequote}}",
@@ -859,7 +877,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -917,7 +936,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "sum(arcspot_worker_max_concurrency{job=${gateway:doublequote}})",
@@ -933,7 +953,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -1016,7 +1037,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "sum by (outcome) (rate(arcspot_inference_outcomes_total{job=${gateway:doublequote}}[5m]))",
@@ -1032,7 +1054,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -1130,7 +1153,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "arcspot_circuit_breaker_state{job=${gateway:doublequote}}",
@@ -1146,7 +1170,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -1204,7 +1229,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "sum(increase(arcspot_inference_queue_rejected_total{job=${gateway:doublequote}}[5m]))",
@@ -1220,7 +1246,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -1278,7 +1305,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "sum(arcspot_rate_limit_rejected_total{job=${gateway:doublequote}})",
@@ -1294,7 +1322,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -1377,7 +1406,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "histogram_quantile(0.95, sum by (le) (rate(arcspot_worker_routing_duration_seconds_bucket{job=${gateway:doublequote}}[5m])))",
@@ -1393,7 +1423,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -1451,7 +1482,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "up{job=${gateway:doublequote}}",
@@ -1467,7 +1499,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -1538,7 +1571,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "100 *\n(\n    sum by (provider) (\n        rate(arcspot_inference_outcomes_total{job=${gateway:doublequote},outcome=\"success\"}[5m])\n    )\n    or on (provider)\n    (\n        0 * sum by (provider) (\n            rate(arcspot_inference_outcomes_total{job=${gateway:doublequote}}[5m])\n        )\n    )\n)\n/\n(\n    sum by (provider) (\n        rate(arcspot_inference_outcomes_total{job=${gateway:doublequote}}[5m])\n    ) > 0\n)",
@@ -1553,7 +1587,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -1634,7 +1669,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "sum by (provider) (\r\n    rate(arcspot_inference_outcomes_total{job=${gateway:doublequote},outcome=\"cancelled\"}[5m])\r\n) or vector(0)",
@@ -1648,7 +1684,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -1731,7 +1768,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "arcspot_worker_health_latency_seconds{job=${gateway:doublequote}}",
@@ -1747,7 +1785,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -1832,7 +1871,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "sum by (worker_id, outcome) (\r\n    rate(arcspot_worker_inference_attempts_total{job=${gateway:doublequote}}[5m])\r\n) or vector(0)",
@@ -1847,7 +1887,7 @@
     {
       "datasource": {
         "type": "prometheus",
-        "uid": "ag43lpw26248wf"
+        "uid": "eg43lusq512ioe"
       },
       "description": "Real-time CPU utilization across the host system.",
       "fieldConfig": {
@@ -1940,7 +1980,7 @@
         {
           "datasource": {
             "type": "prometheus",
-            "uid": "ag43lpw26248wf"
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "arcspot_system_cpu_usage_percent{job=${gateway:doublequote}}",
@@ -1954,7 +1994,8 @@
     },
     {
       "datasource": {
-        "type": "prometheus"
+        "type": "prometheus",
+        "uid": "eg43lusq512ioe"
       },
       "fieldConfig": {
         "defaults": {
@@ -2036,7 +2077,8 @@
       "targets": [
         {
           "datasource": {
-            "type": "prometheus"
+            "type": "prometheus",
+            "uid": "eg43lusq512ioe"
           },
           "editorMode": "code",
           "expr": "sum by (provider) (\r\n    rate(arcspot_inference_outcomes_total{job=${gateway:doublequote},outcome=\"failure\"}[5m])\r\n) or vector(0)",
@@ -2055,7 +2097,7 @@
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
-        "uid": "ag43lpw26248wf"
+        "uid": "eg43lusq512ioe"
       },
       "gridPos": {
         "x": 0,
@@ -2141,7 +2183,7 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "ag43lpw26248wf"
+            "uid": "eg43lusq512ioe"
           },
           "hide": false
         }
@@ -2155,7 +2197,7 @@
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
-        "uid": "ag43lpw26248wf"
+        "uid": "eg43lusq512ioe"
       },
       "gridPos": {
         "x": 12,
@@ -2241,7 +2283,7 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "ag43lpw26248wf"
+            "uid": "eg43lusq512ioe"
           },
           "hide": false
         },
@@ -2255,7 +2297,7 @@
           "refId": "B",
           "datasource": {
             "type": "prometheus",
-            "uid": "ag43lpw26248wf"
+            "uid": "eg43lusq512ioe"
           },
           "hide": false
         }
@@ -2269,7 +2311,7 @@
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
-        "uid": "ag43lpw26248wf"
+        "uid": "eg43lusq512ioe"
       },
       "gridPos": {
         "x": 0,
@@ -2356,7 +2398,7 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "ag43lpw26248wf"
+            "uid": "eg43lusq512ioe"
           },
           "hide": false
         }
@@ -2370,7 +2412,7 @@
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
-        "uid": "ag43lpw26248wf"
+        "uid": "eg43lusq512ioe"
       },
       "gridPos": {
         "x": 12,
@@ -2456,7 +2498,7 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "ag43lpw26248wf"
+            "uid": "eg43lusq512ioe"
           },
           "hide": false
         }
@@ -2470,7 +2512,7 @@
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
-        "uid": "ag43lpw26248wf"
+        "uid": "eg43lusq512ioe"
       },
       "gridPos": {
         "x": 0,
@@ -2556,7 +2598,7 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "ag43lpw26248wf"
+            "uid": "eg43lusq512ioe"
           },
           "hide": false
         },
@@ -2570,7 +2612,7 @@
           "refId": "B",
           "datasource": {
             "type": "prometheus",
-            "uid": "ag43lpw26248wf"
+            "uid": "eg43lusq512ioe"
           },
           "hide": false
         },
@@ -2584,7 +2626,7 @@
           "refId": "C",
           "datasource": {
             "type": "prometheus",
-            "uid": "ag43lpw26248wf"
+            "uid": "eg43lusq512ioe"
           },
           "hide": false
         }
@@ -2598,7 +2640,7 @@
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
-        "uid": "ag43lpw26248wf"
+        "uid": "eg43lusq512ioe"
       },
       "gridPos": {
         "x": 12,
@@ -2684,7 +2726,7 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "ag43lpw26248wf"
+            "uid": "eg43lusq512ioe"
           },
           "hide": false
         }
@@ -2698,7 +2740,7 @@
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
-        "uid": "ag43lpw26248wf"
+        "uid": "eg43lusq512ioe"
       },
       "gridPos": {
         "x": 0,
@@ -2784,7 +2826,7 @@
           "refId": "A",
           "datasource": {
             "type": "prometheus",
-            "uid": "ag43lpw26248wf"
+            "uid": "eg43lusq512ioe"
           },
           "hide": false
         }
