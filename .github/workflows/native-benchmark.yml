@@ -2,6 +2,7 @@ name: Native benchmark
 
 "on":
   push:
+    branches: [main]
     paths:
       - "benchmarks/native/**"
       - ".github/workflows/native-benchmark.yml"

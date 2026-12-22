@@ -12,7 +12,7 @@ type, and writes a JSON report that keeps each raw sample.
 Requirements: CMake 3.20 or newer, Git and a C++17 compiler. The first configure downloads
 llama.cpp `v1.2.0`, and the build stops if that tag no longer points to the expected commit.
 
-**Windows** (Visual Studio 2022 with "Desktop development with C++"), from the repository root:
+**Windows** (Visual Studio 2022 or newer with "Desktop development with C++"), from the repository root:
 
 ```powershell
 cmake -S benchmarks/native -B build/native

@@ -26,10 +26,12 @@ if(ARCSPOT_LLAMA_CPP_DIR)
     add_subdirectory("${llama_source}" "${CMAKE_BINARY_DIR}/llama.cpp" EXCLUDE_FROM_ALL)
 else()
     include(FetchContent)
+    # Some llama.cpp paths exceed the 260 characters Windows allows by default.
     FetchContent_Declare(llama_cpp
         GIT_REPOSITORY https://github.com/ggml-org/llama.cpp.git
         GIT_TAG ${ARCSPOT_LLAMA_CPP_TAG}
         GIT_SHALLOW TRUE
+        GIT_CONFIG core.longpaths=true
         GIT_PROGRESS TRUE)
     FetchContent_MakeAvailable(llama_cpp)
     set(llama_source "${llama_cpp_SOURCE_DIR}")
