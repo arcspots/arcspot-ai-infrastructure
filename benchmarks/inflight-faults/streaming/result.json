@@ -1,0 +1,62 @@
+{
+  "request_contract_passed": true,
+  "client_observed_contract": true,
+  "content_before_fault": true,
+  "native_task_verified": true,
+  "metrics_settled": true,
+  "victim_port": 9931,
+  "http_status": 200,
+  "diagnostic_id": "6f337cb471044d56ae0e48dd7af8af32",
+  "client_post_calls": 1,
+  "request_outcome_deltas": {
+    "success": 0.0,
+    "failure": 1.0,
+    "cancelled": 0.0
+  },
+  "worker_attempt_deltas": {
+    "9931": {
+      "success": 0.0,
+      "failure": 1.0,
+      "cancelled": 0.0
+    },
+    "9932": {
+      "success": 0.0,
+      "failure": 0.0,
+      "cancelled": 0.0
+    }
+  },
+  "stream_error_delta": 1.0,
+  "event_count": 84,
+  "fault": {
+    "stopped": true,
+    "pid": 11756,
+    "port": 9931,
+    "stop_requested_at_utc": "2026-12-07T02:30:55.8336992Z",
+    "stop_returned_at_utc": "2026-12-07T02:30:55.8667025Z",
+    "slot_id": 0,
+    "task_id": 133,
+    "processing_rechecked": true
+  },
+  "passed": true,
+  "environment_restored": true,
+  "finalized_from_saved_evidence": true,
+  "finalization_started_at_utc": "2026-12-07T02:47:25.842912+00:00",
+  "client_post_calls_during_finalization": 0,
+  "process_stops_during_finalization": 0,
+  "gateway_identity_unchanged": true,
+  "survivor_identity_unchanged": true,
+  "victim_process_replaced": true,
+  "fresh_health_check_deltas": [
+    {
+      "worker_id": "llama-9931",
+      "successful_health_checks": 2.0,
+      "failed_health_checks": 0.0
+    },
+    {
+      "worker_id": "llama-9932",
+      "successful_health_checks": 2.0,
+      "failed_health_checks": 0.0
+    }
+  ],
+  "finished_at_utc": "2026-12-07T02:47:29.770841+00:00"
+}

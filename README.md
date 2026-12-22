@@ -53,8 +53,7 @@ Written in asynchronous Python and designed around failure.
 | Mid-stream fault | **SSE error + `[DONE]`** | partial output never replayed, capacity fully released |
 | Regression suite | **1,369 tests** | revision `b7e8ad7`; CI on Ubuntu and Windows × Python 3.11 / 3.12 / 3.13 |
 
-Which of these numbers have raw data in the repository, and which are still pending, is listed in the
-[benchmark evidence index](benchmarks/README.md).
+The raw data behind the measurements is in [`benchmarks/`](benchmarks/README.md), and CI recomputes the numbers from it.
 
 ### In one minute
 
@@ -179,7 +178,7 @@ Prometheus metrics across ten areas, per-request timing diagnostics, a provision
 <td valign="top">
 
 **🧪 Evidence, not claims**<br/>
-1,369 regression tests, fault-injection experiments with written protocols, a [status list](benchmarks/README.md) of the raw data behind each number, and an offline checker for client-visible SSE traces.
+1,369 regression tests, fault-injection experiments with [published raw data](benchmarks/README.md), and an offline checker for client-visible SSE traces.
 
 </td>
 </tr>
@@ -1486,10 +1485,8 @@ ARCSPOT has been exercised end to end through a real `llama.cpp` server. The nar
 these experiments, including what went wrong along the way, is in the
 [engineering write-up](https://arcspots.github.io/arcspot-ai-infrastructure/).
 
-> [!IMPORTANT]
-> **Raw data.** The measurements on the GTX 1050 host are reported here, but their raw output is not in
-> the repository yet. The [benchmark evidence index](benchmarks/README.md) shows the status, script and source
-> files of every number.
+The raw data is in [`benchmarks/`](benchmarks/README.md), and
+[a test](tests/test_benchmark_evidence.py) recomputes the numbers below from it.
 
 ### Single-host, two-worker reliability validation
 
@@ -1531,14 +1528,14 @@ Both detection times include the polling interval. The isolation batch began aft
 Each row describes one batch. The isolation batch also used lower concurrency, so these figures
 cannot establish a performance advantage for either worker configuration.
 
-📊 Evidence: [two-worker reliability](benchmarks/README.md#two-worker-reliability) (raw data pending)
+📊 Evidence: [two-worker reliability](benchmarks/README.md#two-worker-reliability)
 
 ### Fault injection during an active request
 
 The following were separate one-request runs, not part of the 100-request total. Protocols:
 [in-flight failover](docs/validation/inflight_failover_protocol.md) ·
 [public finalisation](docs/validation/public_inflight_finalization.md).
-Evidence: [in-flight faults](benchmarks/README.md#in-flight-faults) (raw data pending).
+Evidence: [in-flight faults](benchmarks/README.md#in-flight-faults).
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff", "actorBkg": "#0f172a", "actorTextColor": "#f8fafc", "actorBorder": "#334155", "signalColor": "#475569", "noteBkgColor": "#fef9c3", "noteBorderColor": "#ca8a04", "noteTextColor": "#422006", "activationBkgColor": "#e0f2fe", "labelBoxBkgColor": "#e0f2fe", "labelBoxBorderColor": "#0284c7", "labelTextColor": "#0c4a6e", "loopTextColor": "#0c4a6e"}}}%%
@@ -1590,12 +1587,12 @@ python -m pytest -q `
     tests/test_finalize_stream_interruption.py
 ```
 
-With the original experiment directory available, replay its audit offline. This checks the client
+Replay the audit of the [saved run](benchmarks/inflight-faults/streaming) offline. This checks the client
 frames against the native task record and before/after counters, and exits with code zero when the
 contract holds:
 
 ```powershell
-$run = '.\results\stream_interruption\20261206-233053-232895'
+$run = '.\benchmarks\inflight-faults\streaming'
 @'
 from pathlib import Path
 import sys
@@ -1637,7 +1634,7 @@ xychart-beta
 
 Throughput rises with concurrency while per-request latency and TTFT grow with it.
 
-📊 Evidence: [single worker through the gateway](benchmarks/README.md#single-worker-through-the-gateway) (raw data pending)
+📊 Evidence: [single worker through the gateway](benchmarks/README.md#single-worker-through-the-gateway)
 
 | Native experiment | Finding |
 |---|---|
@@ -1645,7 +1642,7 @@ Throughput rises with concurrency while per-request latency and TTFT grow with i
 | Fixed-output decode (Windows Performance Recorder) | 79.71 tokens/s at concurrency 1 and 153.04 at 4; client P50 rose from 1.603 s to 3.344 s |
 
 These experiments use different request paths and output lengths.
-📊 Evidence: [native prefill](benchmarks/README.md#native-prefill) · [fixed-output decode](benchmarks/README.md#native-fixed-output-decode) (raw data pending)
+📊 Evidence: [native prefill](benchmarks/README.md#native-prefill) · [fixed-output decode](benchmarks/README.md#native-fixed-output-decode)
 <br/>📄 [Inference profiling](docs/inference_profiling.md) · [Prefill protocol](docs/prefill_experiments.md) · [Execution trace](docs/performance/ARCSPOT_execution_trace_review_20261206.md)
 
 <details>
@@ -1654,7 +1651,7 @@ These experiments use different request paths and output lengths.
 <br/>
 
 `scripts/benchmark.py`: 20 requests, concurrency 1, 32 max tokens, no warmup.
-[Evidence](benchmarks/README.md#earlier-streaming-benchmark) (raw data pending).
+[Evidence](benchmarks/README.md#earlier-streaming-benchmark).
 
 | Metric | P50 | P95 | P99 |
 |---|---:|---:|---:|
@@ -1771,7 +1768,7 @@ arcspot-ai-infrastructure/
 │   └── resource_monitoring/         collectors, models, monitor, process registry
 ├── tests/                           regression suite (81 modules)
 ├── scripts/                         benchmarks, stream contract tools, fault experiments, profiling, Windows launchers
-├── benchmarks/                      raw benchmark data and the status of each README number
+├── benchmarks/                      raw benchmark data behind the README numbers
 ├── examples/stream_capture/         example SSE traces (complete, partial error) for the offline checker
 ├── observability/                   prometheus.yml, alert rules, Grafana provisioning, docker/ for Compose
 ├── monitoring/grafana/              earlier dashboard exports
@@ -1804,7 +1801,7 @@ arcspot-ai-infrastructure/
 | [ADR 0004](docs/adr/0004-shared-client-limits-in-redis.md) | Shared client limits in Redis |
 | [In-flight failover protocol](docs/validation/inflight_failover_protocol.md) | How the non-streaming retry experiment is run |
 | [Public in-flight finalisation](docs/validation/public_inflight_finalization.md) | Finalising saved evidence with public endpoints only |
-| [Benchmark evidence](benchmarks/README.md) | Raw data, source script and publication status of each performance number |
+| [Benchmark evidence](benchmarks/README.md) | Raw data and source script of each performance number |
 | [Inference profiling](docs/inference_profiling.md) | Benchmark runner with telemetry and comparisons |
 | [Prefill experiments](docs/prefill_experiments.md) | Prompt-cache prefill comparison |
 | [Execution trace review](docs/performance/ARCSPOT_execution_trace_review_20261206.md) | Native decode trace analysis |

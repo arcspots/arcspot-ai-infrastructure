@@ -1,0 +1,33 @@
+{
+  "started_at_utc": "2026-12-07T00:06:07.698111+00:00",
+  "client_post_calls": 1,
+  "http_status": 200,
+  "diagnostic_id": "5c2da60031944b43bef2aeede6075ea8",
+  "response_request_id": "inflight-3c9c122429d9491e8c39014a562c1b37",
+  "body": {
+    "id": "chatcmpl-inflight-3c9c122429d9491e8c39014a562c1b37",
+    "object": "chat.completion",
+    "created": 1796601974,
+    "model": "arcspot-chat",
+    "choices": [
+      {
+        "index": 0,
+        "message": {
+          "role": "assistant",
+          "content": "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 3"
+        },
+        "finish_reason": "length"
+      }
+    ],
+    "usage": {
+      "completion_tokens": 128,
+      "prompt_tokens": 98,
+      "total_tokens": 226,
+      "prompt_tokens_details": {
+        "cached_tokens": 24
+      }
+    }
+  },
+  "elapsed_seconds": 6.58681549999892,
+  "completed_at_utc": "2026-12-07T00:06:14.284742+00:00"
+}

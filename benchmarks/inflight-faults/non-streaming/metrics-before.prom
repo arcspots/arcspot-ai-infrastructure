@@ -1,0 +1,493 @@
+# HELP python_gc_objects_collected_total Objects collected during gc
+# TYPE python_gc_objects_collected_total counter
+python_gc_objects_collected_total{generation="0"} 164743.0
+python_gc_objects_collected_total{generation="1"} 20980.0
+python_gc_objects_collected_total{generation="2"} 2848.0
+# HELP python_gc_objects_uncollectable_total Uncollectable objects found during GC
+# TYPE python_gc_objects_uncollectable_total counter
+python_gc_objects_uncollectable_total{generation="0"} 0.0
+python_gc_objects_uncollectable_total{generation="1"} 0.0
+python_gc_objects_uncollectable_total{generation="2"} 0.0
+# HELP python_gc_collections_total Number of times this generation was collected
+# TYPE python_gc_collections_total counter
+python_gc_collections_total{generation="0"} 474.0
+python_gc_collections_total{generation="1"} 43.0
+python_gc_collections_total{generation="2"} 3.0
+# HELP python_info Python platform information
+# TYPE python_info gauge
+python_info{implementation="CPython",major="3",minor="11",patchlevel="9",version="3.11.9"} 1.0
+# HELP arcspot_inference_active_requests Number of inference requests currently executing
+# TYPE arcspot_inference_active_requests gauge
+arcspot_inference_active_requests 0.0
+# HELP arcspot_inference_waiting_requests Number of inference requests waiting for an available slot
+# TYPE arcspot_inference_waiting_requests gauge
+arcspot_inference_waiting_requests 0.0
+# HELP arcspot_inference_queue_rejected_total Total requests rejected because the inference queue is full
+# TYPE arcspot_inference_queue_rejected_total counter
+arcspot_inference_queue_rejected_total 0.0
+# HELP arcspot_inference_queue_rejected_created Total requests rejected because the inference queue is full
+# TYPE arcspot_inference_queue_rejected_created gauge
+arcspot_inference_queue_rejected_created 1.7965975507161133e+09
+# HELP arcspot_inference_queue_timeouts_total Total requests that exceeded the inference queue wait timeout
+# TYPE arcspot_inference_queue_timeouts_total counter
+arcspot_inference_queue_timeouts_total 0.0
+# HELP arcspot_inference_queue_timeouts_created Total requests that exceeded the inference queue wait timeout
+# TYPE arcspot_inference_queue_timeouts_created gauge
+arcspot_inference_queue_timeouts_created 1.7965975507161133e+09
+# HELP arcspot_inference_queue_wait_seconds Time requests spend waiting for an inference slot
+# TYPE arcspot_inference_queue_wait_seconds histogram
+arcspot_inference_queue_wait_seconds_bucket{le="0.005"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="0.01"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="0.025"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="0.05"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="0.075"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="0.1"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="0.25"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="0.5"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="0.75"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="1.0"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="2.5"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="5.0"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="7.5"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="10.0"} 100.0
+arcspot_inference_queue_wait_seconds_bucket{le="+Inf"} 100.0
+arcspot_inference_queue_wait_seconds_count 100.0
+arcspot_inference_queue_wait_seconds_sum 0.0
+# HELP arcspot_inference_queue_wait_seconds_created Time requests spend waiting for an inference slot
+# TYPE arcspot_inference_queue_wait_seconds_created gauge
+arcspot_inference_queue_wait_seconds_created 1.7965975507161133e+09
+# HELP arcspot_circuit_breaker_state Current circuit breaker state (one active state per provider)
+# TYPE arcspot_circuit_breaker_state gauge
+arcspot_circuit_breaker_state{provider="llama-9931:llama_cpp",state="closed"} 1.0
+arcspot_circuit_breaker_state{provider="llama-9931:llama_cpp",state="open"} 0.0
+arcspot_circuit_breaker_state{provider="llama-9931:llama_cpp",state="half_open"} 0.0
+arcspot_circuit_breaker_state{provider="llama-9932:llama_cpp",state="closed"} 1.0
+arcspot_circuit_breaker_state{provider="llama-9932:llama_cpp",state="open"} 0.0
+arcspot_circuit_breaker_state{provider="llama-9932:llama_cpp",state="half_open"} 0.0
+# HELP arcspot_circuit_breaker_transitions_total Circuit breaker state transitions
+# TYPE arcspot_circuit_breaker_transitions_total counter
+# HELP arcspot_circuit_breaker_rejected_total Requests rejected because the circuit is open or probing
+# TYPE arcspot_circuit_breaker_rejected_total counter
+# HELP arcspot_worker_health_status Worker health: 1 healthy, 0.5 degraded, 0 unhealthy, -1 unknown
+# TYPE arcspot_worker_health_status gauge
+arcspot_worker_health_status{provider="llama_cpp",worker="llama-9931"} 1.0
+arcspot_worker_health_status{provider="llama_cpp",worker="llama-9932"} 1.0
+# HELP arcspot_worker_health_latency_seconds Latency of the latest worker health check
+# TYPE arcspot_worker_health_latency_seconds gauge
+arcspot_worker_health_latency_seconds{provider="llama_cpp",worker="llama-9931"} 0.004578400003083516
+arcspot_worker_health_latency_seconds{provider="llama_cpp",worker="llama-9932"} 0.004618700004357379
+# HELP arcspot_worker_health_consecutive_failures Consecutive failed health checks for a worker
+# TYPE arcspot_worker_health_consecutive_failures gauge
+arcspot_worker_health_consecutive_failures{provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_health_consecutive_failures{provider="llama_cpp",worker="llama-9932"} 0.0
+# HELP arcspot_worker_health_checks_total Total worker health checks
+# TYPE arcspot_worker_health_checks_total counter
+arcspot_worker_health_checks_total{provider="llama_cpp",result="success",worker="llama-9931"} 2196.0
+arcspot_worker_health_checks_total{provider="llama_cpp",result="success",worker="llama-9932"} 1773.0
+arcspot_worker_health_checks_total{provider="llama_cpp",result="failure",worker="llama-9932"} 212.0
+# HELP arcspot_worker_health_checks_created Total worker health checks
+# TYPE arcspot_worker_health_checks_created gauge
+arcspot_worker_health_checks_created{provider="llama_cpp",result="success",worker="llama-9931"} 1.7965975518804355e+09
+arcspot_worker_health_checks_created{provider="llama_cpp",result="success",worker="llama-9932"} 1.7965975521706083e+09
+arcspot_worker_health_checks_created{provider="llama_cpp",result="failure",worker="llama-9932"} 1.7965984953863757e+09
+# HELP arcspot_worker_routing_decisions_total Total routing decisions per worker
+# TYPE arcspot_worker_routing_decisions_total counter
+arcspot_worker_routing_decisions_total{health_status="HEALTHY",provider="llama_cpp",worker="llama-9931"} 60.0
+arcspot_worker_routing_decisions_total{health_status="HEALTHY",provider="llama_cpp",worker="llama-9932"} 40.0
+# HELP arcspot_worker_routing_decisions_created Total routing decisions per worker
+# TYPE arcspot_worker_routing_decisions_created gauge
+arcspot_worker_routing_decisions_created{health_status="HEALTHY",provider="llama_cpp",worker="llama-9931"} 1.7965978904400513e+09
+arcspot_worker_routing_decisions_created{health_status="HEALTHY",provider="llama_cpp",worker="llama-9932"} 1.7965978904530554e+09
+# HELP arcspot_worker_routing_unavailable_total Total attempts without an eligible worker
+# TYPE arcspot_worker_routing_unavailable_total counter
+arcspot_worker_routing_unavailable_total 0.0
+# HELP arcspot_worker_routing_unavailable_created Total attempts without an eligible worker
+# TYPE arcspot_worker_routing_unavailable_created gauge
+arcspot_worker_routing_unavailable_created 1.7965975509791367e+09
+# HELP arcspot_worker_routing_duration_seconds Total time spent selecting and reserving a worker
+# TYPE arcspot_worker_routing_duration_seconds histogram
+arcspot_worker_routing_duration_seconds_bucket{le="0.0001"} 0.0
+arcspot_worker_routing_duration_seconds_bucket{le="0.0005"} 0.0
+arcspot_worker_routing_duration_seconds_bucket{le="0.001"} 0.0
+arcspot_worker_routing_duration_seconds_bucket{le="0.0025"} 0.0
+arcspot_worker_routing_duration_seconds_bucket{le="0.005"} 0.0
+arcspot_worker_routing_duration_seconds_bucket{le="0.01"} 7.0
+arcspot_worker_routing_duration_seconds_bucket{le="0.025"} 73.0
+arcspot_worker_routing_duration_seconds_bucket{le="0.05"} 97.0
+arcspot_worker_routing_duration_seconds_bucket{le="0.1"} 100.0
+arcspot_worker_routing_duration_seconds_bucket{le="0.25"} 100.0
+arcspot_worker_routing_duration_seconds_bucket{le="0.5"} 100.0
+arcspot_worker_routing_duration_seconds_bucket{le="1.0"} 100.0
+arcspot_worker_routing_duration_seconds_bucket{le="+Inf"} 100.0
+arcspot_worker_routing_duration_seconds_count 100.0
+arcspot_worker_routing_duration_seconds_sum 2.2729469000259996
+# HELP arcspot_worker_routing_duration_seconds_created Total time spent selecting and reserving a worker
+# TYPE arcspot_worker_routing_duration_seconds_created gauge
+arcspot_worker_routing_duration_seconds_created 1.7965975509791367e+09
+# HELP arcspot_worker_active_requests Active inference requests per worker
+# TYPE arcspot_worker_active_requests gauge
+arcspot_worker_active_requests{provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_active_requests{provider="llama_cpp",worker="llama-9932"} 0.0
+# HELP arcspot_worker_max_concurrency Maximum concurrent inference requests configured per worker
+# TYPE arcspot_worker_max_concurrency gauge
+arcspot_worker_max_concurrency{provider="llama_cpp",worker="llama-9931"} 2.0
+arcspot_worker_max_concurrency{provider="llama_cpp",worker="llama-9932"} 2.0
+# HELP arcspot_worker_utilization_ratio Worker capacity utilization ratio between zero and one
+# TYPE arcspot_worker_utilization_ratio gauge
+arcspot_worker_utilization_ratio{provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_utilization_ratio{provider="llama_cpp",worker="llama-9932"} 0.0
+# HELP arcspot_worker_available_capacity Available concurrent inference slots per worker
+# TYPE arcspot_worker_available_capacity gauge
+arcspot_worker_available_capacity{provider="llama_cpp",worker="llama-9931"} 2.0
+arcspot_worker_available_capacity{provider="llama_cpp",worker="llama-9932"} 2.0
+# HELP arcspot_worker_token_capacity Configured logical token capacity per worker
+# TYPE arcspot_worker_token_capacity gauge
+arcspot_worker_token_capacity{provider="llama_cpp",worker="llama-9931"} 2048.0
+arcspot_worker_token_capacity{provider="llama_cpp",worker="llama-9932"} 2048.0
+# HELP arcspot_worker_reserved_tokens Tokens reserved by active inference requests
+# TYPE arcspot_worker_reserved_tokens gauge
+arcspot_worker_reserved_tokens{provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_reserved_tokens{provider="llama_cpp",worker="llama-9932"} 0.0
+# HELP arcspot_worker_available_tokens Available logical token capacity per worker
+# TYPE arcspot_worker_available_tokens gauge
+arcspot_worker_available_tokens{provider="llama_cpp",worker="llama-9931"} 2048.0
+arcspot_worker_available_tokens{provider="llama_cpp",worker="llama-9932"} 2048.0
+# HELP arcspot_worker_token_utilization_ratio Logical token budget utilization ratio between zero and one
+# TYPE arcspot_worker_token_utilization_ratio gauge
+arcspot_worker_token_utilization_ratio{provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_token_utilization_ratio{provider="llama_cpp",worker="llama-9932"} 0.0
+# HELP arcspot_tokenization_active Native token counting operations currently executing
+# TYPE arcspot_tokenization_active gauge
+arcspot_tokenization_active 0.0
+# HELP arcspot_tokenization_duration_seconds Native token counting duration excluding semaphore wait
+# TYPE arcspot_tokenization_duration_seconds histogram
+arcspot_tokenization_duration_seconds_bucket{le="0.001"} 0.0
+arcspot_tokenization_duration_seconds_bucket{le="0.005"} 0.0
+arcspot_tokenization_duration_seconds_bucket{le="0.01"} 10.0
+arcspot_tokenization_duration_seconds_bucket{le="0.025"} 146.0
+arcspot_tokenization_duration_seconds_bucket{le="0.05"} 180.0
+arcspot_tokenization_duration_seconds_bucket{le="0.1"} 180.0
+arcspot_tokenization_duration_seconds_bucket{le="0.25"} 180.0
+arcspot_tokenization_duration_seconds_bucket{le="0.5"} 180.0
+arcspot_tokenization_duration_seconds_bucket{le="1.0"} 180.0
+arcspot_tokenization_duration_seconds_bucket{le="2.5"} 180.0
+arcspot_tokenization_duration_seconds_bucket{le="5.0"} 180.0
+arcspot_tokenization_duration_seconds_bucket{le="10.0"} 180.0
+arcspot_tokenization_duration_seconds_bucket{le="20.0"} 180.0
+arcspot_tokenization_duration_seconds_bucket{le="30.0"} 180.0
+arcspot_tokenization_duration_seconds_bucket{le="+Inf"} 180.0
+arcspot_tokenization_duration_seconds_count 180.0
+arcspot_tokenization_duration_seconds_sum 3.490448500011553
+# HELP arcspot_tokenization_duration_seconds_created Native token counting duration excluding semaphore wait
+# TYPE arcspot_tokenization_duration_seconds_created gauge
+arcspot_tokenization_duration_seconds_created 1.7965975509801457e+09
+# HELP arcspot_tokenization_requests_total Completed native token counting attempts by outcome
+# TYPE arcspot_tokenization_requests_total counter
+arcspot_tokenization_requests_total{outcome="success"} 180.0
+# HELP arcspot_tokenization_requests_created Completed native token counting attempts by outcome
+# TYPE arcspot_tokenization_requests_created gauge
+arcspot_tokenization_requests_created{outcome="success"} 1.7965978904325469e+09
+# HELP arcspot_token_budget_rejections_total Unsuccessful routing attempts with insufficient token capacity among otherwise eligible workers
+# TYPE arcspot_token_budget_rejections_total counter
+arcspot_token_budget_rejections_total 0.0
+# HELP arcspot_token_budget_rejections_created Unsuccessful routing attempts with insufficient token capacity among otherwise eligible workers
+# TYPE arcspot_token_budget_rejections_created gauge
+arcspot_token_budget_rejections_created 1.7965975509801457e+09
+# HELP arcspot_worker_inference_executions_total Inference executions by worker and outcome
+# TYPE arcspot_worker_inference_executions_total counter
+arcspot_worker_inference_executions_total{outcome="success",provider="llama_cpp",worker="llama-9931"} 60.0
+arcspot_worker_inference_executions_total{outcome="success",provider="llama_cpp",worker="llama-9932"} 40.0
+# HELP arcspot_worker_inference_executions_created Inference executions by worker and outcome
+# TYPE arcspot_worker_inference_executions_created gauge
+arcspot_worker_inference_executions_created{outcome="success",provider="llama_cpp",worker="llama-9931"} 1.796597892123209e+09
+arcspot_worker_inference_executions_created{outcome="success",provider="llama_cpp",worker="llama-9932"} 1.7965978934866943e+09
+# HELP arcspot_worker_inference_latency_seconds Observed inference execution latency per worker
+# TYPE arcspot_worker_inference_latency_seconds histogram
+arcspot_worker_inference_latency_seconds_bucket{le="0.005",outcome="success",provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.01",outcome="success",provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.025",outcome="success",provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.05",outcome="success",provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.075",outcome="success",provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.1",outcome="success",provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.25",outcome="success",provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.5",outcome="success",provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.75",outcome="success",provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="1.0",outcome="success",provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="2.5",outcome="success",provider="llama_cpp",worker="llama-9931"} 60.0
+arcspot_worker_inference_latency_seconds_bucket{le="5.0",outcome="success",provider="llama_cpp",worker="llama-9931"} 60.0
+arcspot_worker_inference_latency_seconds_bucket{le="7.5",outcome="success",provider="llama_cpp",worker="llama-9931"} 60.0
+arcspot_worker_inference_latency_seconds_bucket{le="10.0",outcome="success",provider="llama_cpp",worker="llama-9931"} 60.0
+arcspot_worker_inference_latency_seconds_bucket{le="+Inf",outcome="success",provider="llama_cpp",worker="llama-9931"} 60.0
+arcspot_worker_inference_latency_seconds_count{outcome="success",provider="llama_cpp",worker="llama-9931"} 60.0
+arcspot_worker_inference_latency_seconds_sum{outcome="success",provider="llama_cpp",worker="llama-9931"} 117.72219370009407
+arcspot_worker_inference_latency_seconds_bucket{le="0.005",outcome="success",provider="llama_cpp",worker="llama-9932"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.01",outcome="success",provider="llama_cpp",worker="llama-9932"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.025",outcome="success",provider="llama_cpp",worker="llama-9932"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.05",outcome="success",provider="llama_cpp",worker="llama-9932"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.075",outcome="success",provider="llama_cpp",worker="llama-9932"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.1",outcome="success",provider="llama_cpp",worker="llama-9932"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.25",outcome="success",provider="llama_cpp",worker="llama-9932"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.5",outcome="success",provider="llama_cpp",worker="llama-9932"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="0.75",outcome="success",provider="llama_cpp",worker="llama-9932"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="1.0",outcome="success",provider="llama_cpp",worker="llama-9932"} 0.0
+arcspot_worker_inference_latency_seconds_bucket{le="2.5",outcome="success",provider="llama_cpp",worker="llama-9932"} 38.0
+arcspot_worker_inference_latency_seconds_bucket{le="5.0",outcome="success",provider="llama_cpp",worker="llama-9932"} 40.0
+arcspot_worker_inference_latency_seconds_bucket{le="7.5",outcome="success",provider="llama_cpp",worker="llama-9932"} 40.0
+arcspot_worker_inference_latency_seconds_bucket{le="10.0",outcome="success",provider="llama_cpp",worker="llama-9932"} 40.0
+arcspot_worker_inference_latency_seconds_bucket{le="+Inf",outcome="success",provider="llama_cpp",worker="llama-9932"} 40.0
+arcspot_worker_inference_latency_seconds_count{outcome="success",provider="llama_cpp",worker="llama-9932"} 40.0
+arcspot_worker_inference_latency_seconds_sum{outcome="success",provider="llama_cpp",worker="llama-9932"} 93.1831173997125
+# HELP arcspot_worker_inference_latency_seconds_created Observed inference execution latency per worker
+# TYPE arcspot_worker_inference_latency_seconds_created gauge
+arcspot_worker_inference_latency_seconds_created{outcome="success",provider="llama_cpp",worker="llama-9931"} 1.796597892123209e+09
+arcspot_worker_inference_latency_seconds_created{outcome="success",provider="llama_cpp",worker="llama-9932"} 1.7965978934866943e+09
+# HELP arcspot_worker_inference_latency_ewma_seconds EWMA latency of successful inference executions per worker
+# TYPE arcspot_worker_inference_latency_ewma_seconds gauge
+arcspot_worker_inference_latency_ewma_seconds{provider="llama_cpp",worker="llama-9931"} 2.4259412955601722
+arcspot_worker_inference_latency_ewma_seconds{provider="llama_cpp",worker="llama-9932"} 2.441625873077291
+# HELP arcspot_worker_inference_consecutive_failures Consecutive inference failures per worker
+# TYPE arcspot_worker_inference_consecutive_failures gauge
+arcspot_worker_inference_consecutive_failures{provider="llama_cpp",worker="llama-9931"} 0.0
+arcspot_worker_inference_consecutive_failures{provider="llama_cpp",worker="llama-9932"} 0.0
+# HELP arcspot_rate_limit_rejected_total Total requests rejected by the rate limiter
+# TYPE arcspot_rate_limit_rejected_total counter
+arcspot_rate_limit_rejected_total 0.0
+# HELP arcspot_rate_limit_rejected_created Total requests rejected by the rate limiter
+# TYPE arcspot_rate_limit_rejected_created gauge
+arcspot_rate_limit_rejected_created 1.7965975511102042e+09
+# HELP arcspot_discovery_expired_workers_total Workers identificados com leases expirados
+# TYPE arcspot_discovery_expired_workers_total counter
+arcspot_discovery_expired_workers_total 0.0
+# HELP arcspot_discovery_expired_workers_created Workers identificados com leases expirados
+# TYPE arcspot_discovery_expired_workers_created gauge
+arcspot_discovery_expired_workers_created 1.7965975511698232e+09
+# HELP arcspot_discovery_removed_workers_total Workers removidos após expiração e encerramento seguro
+# TYPE arcspot_discovery_removed_workers_total counter
+arcspot_discovery_removed_workers_total 0.0
+# HELP arcspot_discovery_removed_workers_created Workers removidos após expiração e encerramento seguro
+# TYPE arcspot_discovery_removed_workers_created gauge
+arcspot_discovery_removed_workers_created 1.7965975511698232e+09
+# HELP arcspot_discovery_draining_workers Workers expirados aguardando a conclusão de requisições ativas
+# TYPE arcspot_discovery_draining_workers gauge
+arcspot_discovery_draining_workers 0.0
+# HELP arcspot_discovery_cleanup_failures_total Falhas durante a remoção de workers expirados
+# TYPE arcspot_discovery_cleanup_failures_total counter
+arcspot_discovery_cleanup_failures_total 0.0
+# HELP arcspot_discovery_cleanup_failures_created Falhas durante a remoção de workers expirados
+# TYPE arcspot_discovery_cleanup_failures_created gauge
+arcspot_discovery_cleanup_failures_created 1.7965975511698232e+09
+# HELP arcspot_http_requests_total Total chat completion requests
+# TYPE arcspot_http_requests_total counter
+arcspot_http_requests_total{provider="llama_cpp",status="200",streaming="true"} 100.0
+# HELP arcspot_http_requests_created Total chat completion requests
+# TYPE arcspot_http_requests_created gauge
+arcspot_http_requests_created{provider="llama_cpp",status="200",streaming="true"} 1.7965978921242118e+09
+# HELP arcspot_inference_outcomes_total Total inference outcomes, separated from HTTP response status
+# TYPE arcspot_inference_outcomes_total counter
+arcspot_inference_outcomes_total{outcome="success",provider="llama_cpp"} 100.0
+# HELP arcspot_inference_outcomes_created Total inference outcomes, separated from HTTP response status
+# TYPE arcspot_inference_outcomes_created gauge
+arcspot_inference_outcomes_created{outcome="success",provider="llama_cpp"} 1.796597892123209e+09
+# HELP arcspot_worker_inference_attempts_total Total inference attempts executed by each worker
+# TYPE arcspot_worker_inference_attempts_total counter
+arcspot_worker_inference_attempts_total{outcome="success",provider="llama_cpp",worker_id="llama-9931"} 60.0
+arcspot_worker_inference_attempts_total{outcome="success",provider="llama_cpp",worker_id="llama-9932"} 40.0
+# HELP arcspot_worker_inference_attempts_created Total inference attempts executed by each worker
+# TYPE arcspot_worker_inference_attempts_created gauge
+arcspot_worker_inference_attempts_created{outcome="success",provider="llama_cpp",worker_id="llama-9931"} 1.796597892123209e+09
+arcspot_worker_inference_attempts_created{outcome="success",provider="llama_cpp",worker_id="llama-9932"} 1.7965978934866943e+09
+# HELP arcspot_http_request_duration_seconds End-to-end chat completion request duration
+# TYPE arcspot_http_request_duration_seconds histogram
+arcspot_http_request_duration_seconds_bucket{le="0.005",provider="llama_cpp",streaming="true"} 0.0
+arcspot_http_request_duration_seconds_bucket{le="0.01",provider="llama_cpp",streaming="true"} 0.0
+arcspot_http_request_duration_seconds_bucket{le="0.025",provider="llama_cpp",streaming="true"} 0.0
+arcspot_http_request_duration_seconds_bucket{le="0.05",provider="llama_cpp",streaming="true"} 0.0
+arcspot_http_request_duration_seconds_bucket{le="0.075",provider="llama_cpp",streaming="true"} 0.0
+arcspot_http_request_duration_seconds_bucket{le="0.1",provider="llama_cpp",streaming="true"} 0.0
+arcspot_http_request_duration_seconds_bucket{le="0.25",provider="llama_cpp",streaming="true"} 0.0
+arcspot_http_request_duration_seconds_bucket{le="0.5",provider="llama_cpp",streaming="true"} 0.0
+arcspot_http_request_duration_seconds_bucket{le="0.75",provider="llama_cpp",streaming="true"} 0.0
+arcspot_http_request_duration_seconds_bucket{le="1.0",provider="llama_cpp",streaming="true"} 0.0
+arcspot_http_request_duration_seconds_bucket{le="2.5",provider="llama_cpp",streaming="true"} 90.0
+arcspot_http_request_duration_seconds_bucket{le="5.0",provider="llama_cpp",streaming="true"} 100.0
+arcspot_http_request_duration_seconds_bucket{le="7.5",provider="llama_cpp",streaming="true"} 100.0
+arcspot_http_request_duration_seconds_bucket{le="10.0",provider="llama_cpp",streaming="true"} 100.0
+arcspot_http_request_duration_seconds_bucket{le="+Inf",provider="llama_cpp",streaming="true"} 100.0
+arcspot_http_request_duration_seconds_count{provider="llama_cpp",streaming="true"} 100.0
+arcspot_http_request_duration_seconds_sum{provider="llama_cpp",streaming="true"} 214.05124979997345
+# HELP arcspot_http_request_duration_seconds_created End-to-end chat completion request duration
+# TYPE arcspot_http_request_duration_seconds_created gauge
+arcspot_http_request_duration_seconds_created{provider="llama_cpp",streaming="true"} 1.7965978921242118e+09
+# HELP arcspot_time_to_first_chunk_seconds Gateway-observed time from request start until the first non-empty content chunk
+# TYPE arcspot_time_to_first_chunk_seconds histogram
+arcspot_time_to_first_chunk_seconds_bucket{le="0.005",provider="llama_cpp"} 0.0
+arcspot_time_to_first_chunk_seconds_bucket{le="0.01",provider="llama_cpp"} 0.0
+arcspot_time_to_first_chunk_seconds_bucket{le="0.025",provider="llama_cpp"} 0.0
+arcspot_time_to_first_chunk_seconds_bucket{le="0.05",provider="llama_cpp"} 0.0
+arcspot_time_to_first_chunk_seconds_bucket{le="0.075",provider="llama_cpp"} 0.0
+arcspot_time_to_first_chunk_seconds_bucket{le="0.1",provider="llama_cpp"} 0.0
+arcspot_time_to_first_chunk_seconds_bucket{le="0.25",provider="llama_cpp"} 3.0
+arcspot_time_to_first_chunk_seconds_bucket{le="0.5",provider="llama_cpp"} 95.0
+arcspot_time_to_first_chunk_seconds_bucket{le="0.75",provider="llama_cpp"} 98.0
+arcspot_time_to_first_chunk_seconds_bucket{le="1.0",provider="llama_cpp"} 98.0
+arcspot_time_to_first_chunk_seconds_bucket{le="2.5",provider="llama_cpp"} 100.0
+arcspot_time_to_first_chunk_seconds_bucket{le="5.0",provider="llama_cpp"} 100.0
+arcspot_time_to_first_chunk_seconds_bucket{le="7.5",provider="llama_cpp"} 100.0
+arcspot_time_to_first_chunk_seconds_bucket{le="10.0",provider="llama_cpp"} 100.0
+arcspot_time_to_first_chunk_seconds_bucket{le="+Inf",provider="llama_cpp"} 100.0
+arcspot_time_to_first_chunk_seconds_count{provider="llama_cpp"} 100.0
+arcspot_time_to_first_chunk_seconds_sum{provider="llama_cpp"} 36.65522249997957
+# HELP arcspot_time_to_first_chunk_seconds_created Gateway-observed time from request start until the first non-empty content chunk
+# TYPE arcspot_time_to_first_chunk_seconds_created gauge
+arcspot_time_to_first_chunk_seconds_created{provider="llama_cpp"} 1.7965978906541736e+09
+# HELP arcspot_stream_chunk_interarrival_seconds Gateway-observed interval between non-empty content chunks; includes delivery delays; chunks are not necessarily tokens
+# TYPE arcspot_stream_chunk_interarrival_seconds histogram
+arcspot_stream_chunk_interarrival_seconds_bucket{le="0.005",provider="llama_cpp"} 0.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="0.01",provider="llama_cpp"} 1.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="0.025",provider="llama_cpp"} 2070.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="0.05",provider="llama_cpp"} 6295.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="0.075",provider="llama_cpp"} 6298.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="0.1",provider="llama_cpp"} 6299.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="0.25",provider="llama_cpp"} 6300.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="0.5",provider="llama_cpp"} 6300.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="0.75",provider="llama_cpp"} 6300.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="1.0",provider="llama_cpp"} 6300.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="2.5",provider="llama_cpp"} 6300.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="5.0",provider="llama_cpp"} 6300.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="7.5",provider="llama_cpp"} 6300.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="10.0",provider="llama_cpp"} 6300.0
+arcspot_stream_chunk_interarrival_seconds_bucket{le="+Inf",provider="llama_cpp"} 6300.0
+arcspot_stream_chunk_interarrival_seconds_count{provider="llama_cpp"} 6300.0
+arcspot_stream_chunk_interarrival_seconds_sum{provider="llama_cpp"} 177.02433000000383
+# HELP arcspot_stream_chunk_interarrival_seconds_created Gateway-observed interval between non-empty content chunks; includes delivery delays; chunks are not necessarily tokens
+# TYPE arcspot_stream_chunk_interarrival_seconds_created gauge
+arcspot_stream_chunk_interarrival_seconds_created{provider="llama_cpp"} 1.7965978907207592e+09
+# HELP arcspot_generation_duration_seconds Gateway-observed stream duration after first content; may include client backpressure
+# TYPE arcspot_generation_duration_seconds histogram
+arcspot_generation_duration_seconds_bucket{le="0.005",provider="llama_cpp",streaming="true"} 0.0
+arcspot_generation_duration_seconds_bucket{le="0.01",provider="llama_cpp",streaming="true"} 0.0
+arcspot_generation_duration_seconds_bucket{le="0.025",provider="llama_cpp",streaming="true"} 0.0
+arcspot_generation_duration_seconds_bucket{le="0.05",provider="llama_cpp",streaming="true"} 0.0
+arcspot_generation_duration_seconds_bucket{le="0.075",provider="llama_cpp",streaming="true"} 0.0
+arcspot_generation_duration_seconds_bucket{le="0.1",provider="llama_cpp",streaming="true"} 0.0
+arcspot_generation_duration_seconds_bucket{le="0.25",provider="llama_cpp",streaming="true"} 0.0
+arcspot_generation_duration_seconds_bucket{le="0.5",provider="llama_cpp",streaming="true"} 0.0
+arcspot_generation_duration_seconds_bucket{le="0.75",provider="llama_cpp",streaming="true"} 0.0
+arcspot_generation_duration_seconds_bucket{le="1.0",provider="llama_cpp",streaming="true"} 0.0
+arcspot_generation_duration_seconds_bucket{le="2.5",provider="llama_cpp",streaming="true"} 100.0
+arcspot_generation_duration_seconds_bucket{le="5.0",provider="llama_cpp",streaming="true"} 100.0
+arcspot_generation_duration_seconds_bucket{le="7.5",provider="llama_cpp",streaming="true"} 100.0
+arcspot_generation_duration_seconds_bucket{le="10.0",provider="llama_cpp",streaming="true"} 100.0
+arcspot_generation_duration_seconds_bucket{le="+Inf",provider="llama_cpp",streaming="true"} 100.0
+arcspot_generation_duration_seconds_count{provider="llama_cpp",streaming="true"} 100.0
+arcspot_generation_duration_seconds_sum{provider="llama_cpp",streaming="true"} 177.39602729999388
+# HELP arcspot_generation_duration_seconds_created Gateway-observed stream duration after first content; may include client backpressure
+# TYPE arcspot_generation_duration_seconds_created gauge
+arcspot_generation_duration_seconds_created{provider="llama_cpp",streaming="true"} 1.796597892123209e+09
+# HELP arcspot_provider_generation_duration_seconds Native generation duration reported by the inference provider
+# TYPE arcspot_provider_generation_duration_seconds histogram
+arcspot_provider_generation_duration_seconds_bucket{le="0.005",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_duration_seconds_bucket{le="0.01",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_duration_seconds_bucket{le="0.025",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_duration_seconds_bucket{le="0.05",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_duration_seconds_bucket{le="0.075",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_duration_seconds_bucket{le="0.1",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_duration_seconds_bucket{le="0.25",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_duration_seconds_bucket{le="0.5",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_duration_seconds_bucket{le="0.75",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_duration_seconds_bucket{le="1.0",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_duration_seconds_bucket{le="2.5",provider="llama_cpp",streaming="true"} 100.0
+arcspot_provider_generation_duration_seconds_bucket{le="5.0",provider="llama_cpp",streaming="true"} 100.0
+arcspot_provider_generation_duration_seconds_bucket{le="7.5",provider="llama_cpp",streaming="true"} 100.0
+arcspot_provider_generation_duration_seconds_bucket{le="10.0",provider="llama_cpp",streaming="true"} 100.0
+arcspot_provider_generation_duration_seconds_bucket{le="+Inf",provider="llama_cpp",streaming="true"} 100.0
+arcspot_provider_generation_duration_seconds_count{provider="llama_cpp",streaming="true"} 100.0
+arcspot_provider_generation_duration_seconds_sum{provider="llama_cpp",streaming="true"} 176.96719299999992
+# HELP arcspot_provider_generation_duration_seconds_created Native generation duration reported by the inference provider
+# TYPE arcspot_provider_generation_duration_seconds_created gauge
+arcspot_provider_generation_duration_seconds_created{provider="llama_cpp",streaming="true"} 1.796597892123209e+09
+# HELP arcspot_provider_generation_tokens_per_second Completion tokens divided by native provider generation duration
+# TYPE arcspot_provider_generation_tokens_per_second histogram
+arcspot_provider_generation_tokens_per_second_bucket{le="5.0",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_tokens_per_second_bucket{le="10.0",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_tokens_per_second_bucket{le="20.0",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_tokens_per_second_bucket{le="30.0",provider="llama_cpp",streaming="true"} 0.0
+arcspot_provider_generation_tokens_per_second_bucket{le="35.0",provider="llama_cpp",streaming="true"} 66.0
+arcspot_provider_generation_tokens_per_second_bucket{le="38.0",provider="llama_cpp",streaming="true"} 74.0
+arcspot_provider_generation_tokens_per_second_bucket{le="40.0",provider="llama_cpp",streaming="true"} 76.0
+arcspot_provider_generation_tokens_per_second_bucket{le="42.0",provider="llama_cpp",streaming="true"} 76.0
+arcspot_provider_generation_tokens_per_second_bucket{le="45.0",provider="llama_cpp",streaming="true"} 78.0
+arcspot_provider_generation_tokens_per_second_bucket{le="48.0",provider="llama_cpp",streaming="true"} 78.0
+arcspot_provider_generation_tokens_per_second_bucket{le="50.0",provider="llama_cpp",streaming="true"} 78.0
+arcspot_provider_generation_tokens_per_second_bucket{le="55.0",provider="llama_cpp",streaming="true"} 78.0
+arcspot_provider_generation_tokens_per_second_bucket{le="60.0",provider="llama_cpp",streaming="true"} 80.0
+arcspot_provider_generation_tokens_per_second_bucket{le="75.0",provider="llama_cpp",streaming="true"} 100.0
+arcspot_provider_generation_tokens_per_second_bucket{le="100.0",provider="llama_cpp",streaming="true"} 100.0
+arcspot_provider_generation_tokens_per_second_bucket{le="+Inf",provider="llama_cpp",streaming="true"} 100.0
+arcspot_provider_generation_tokens_per_second_count{provider="llama_cpp",streaming="true"} 100.0
+arcspot_provider_generation_tokens_per_second_sum{provider="llama_cpp",streaming="true"} 3891.567213902027
+# HELP arcspot_provider_generation_tokens_per_second_created Completion tokens divided by native provider generation duration
+# TYPE arcspot_provider_generation_tokens_per_second_created gauge
+arcspot_provider_generation_tokens_per_second_created{provider="llama_cpp",streaming="true"} 1.796597892123209e+09
+# HELP arcspot_generation_tokens_total Completion tokens reported by the inference provider
+# TYPE arcspot_generation_tokens_total counter
+arcspot_generation_tokens_total{provider="llama_cpp"} 6400.0
+# HELP arcspot_generation_tokens_created Completion tokens reported by the inference provider
+# TYPE arcspot_generation_tokens_created gauge
+arcspot_generation_tokens_created{provider="llama_cpp"} 1.796597892123209e+09
+# HELP arcspot_stream_chunks_total Content chunks received from inference providers; not necessarily tokens
+# TYPE arcspot_stream_chunks_total counter
+arcspot_stream_chunks_total{provider="llama_cpp"} 6400.0
+# HELP arcspot_stream_chunks_created Content chunks received from inference providers; not necessarily tokens
+# TYPE arcspot_stream_chunks_created gauge
+arcspot_stream_chunks_created{provider="llama_cpp"} 1.796597892123209e+09
+# HELP arcspot_generation_tokens_per_second Completion tokens divided by gateway-observed stream duration; may include client backpressure
+# TYPE arcspot_generation_tokens_per_second histogram
+arcspot_generation_tokens_per_second_bucket{le="5.0",provider="llama_cpp",streaming="true"} 0.0
+arcspot_generation_tokens_per_second_bucket{le="10.0",provider="llama_cpp",streaming="true"} 0.0
+arcspot_generation_tokens_per_second_bucket{le="20.0",provider="llama_cpp",streaming="true"} 0.0
+arcspot_generation_tokens_per_second_bucket{le="30.0",provider="llama_cpp",streaming="true"} 4.0
+arcspot_generation_tokens_per_second_bucket{le="35.0",provider="llama_cpp",streaming="true"} 66.0
+arcspot_generation_tokens_per_second_bucket{le="38.0",provider="llama_cpp",streaming="true"} 74.0
+arcspot_generation_tokens_per_second_bucket{le="40.0",provider="llama_cpp",streaming="true"} 76.0
+arcspot_generation_tokens_per_second_bucket{le="42.0",provider="llama_cpp",streaming="true"} 76.0
+arcspot_generation_tokens_per_second_bucket{le="45.0",provider="llama_cpp",streaming="true"} 78.0
+arcspot_generation_tokens_per_second_bucket{le="48.0",provider="llama_cpp",streaming="true"} 78.0
+arcspot_generation_tokens_per_second_bucket{le="50.0",provider="llama_cpp",streaming="true"} 78.0
+arcspot_generation_tokens_per_second_bucket{le="55.0",provider="llama_cpp",streaming="true"} 78.0
+arcspot_generation_tokens_per_second_bucket{le="60.0",provider="llama_cpp",streaming="true"} 80.0
+arcspot_generation_tokens_per_second_bucket{le="75.0",provider="llama_cpp",streaming="true"} 100.0
+arcspot_generation_tokens_per_second_bucket{le="100.0",provider="llama_cpp",streaming="true"} 100.0
+arcspot_generation_tokens_per_second_bucket{le="+Inf",provider="llama_cpp",streaming="true"} 100.0
+arcspot_generation_tokens_per_second_count{provider="llama_cpp",streaming="true"} 100.0
+arcspot_generation_tokens_per_second_sum{provider="llama_cpp",streaming="true"} 3881.4477037884512
+# HELP arcspot_generation_tokens_per_second_created Completion tokens divided by gateway-observed stream duration; may include client backpressure
+# TYPE arcspot_generation_tokens_per_second_created gauge
+arcspot_generation_tokens_per_second_created{provider="llama_cpp",streaming="true"} 1.796597892123209e+09
+# HELP arcspot_system_cpu_usage_percent System-wide CPU usage percentage
+# TYPE arcspot_system_cpu_usage_percent gauge
+arcspot_system_cpu_usage_percent 11.1
+# HELP arcspot_system_memory_usage_percent System-wide memory usage percentage
+# TYPE arcspot_system_memory_usage_percent gauge
+arcspot_system_memory_usage_percent 68.1
+# HELP arcspot_system_memory_used_bytes System memory used in bytes
+# TYPE arcspot_system_memory_used_bytes gauge
+arcspot_system_memory_used_bytes 5.740990464e+09
+# HELP arcspot_system_memory_available_bytes System memory available in bytes
+# TYPE arcspot_system_memory_available_bytes gauge
+arcspot_system_memory_available_bytes 2.683584512e+09
+# HELP arcspot_process_cpu_usage_percent Gateway process CPU usage percentage
+# TYPE arcspot_process_cpu_usage_percent gauge
+arcspot_process_cpu_usage_percent 0.0
+# HELP arcspot_process_memory_rss_bytes Gateway process resident memory in bytes
+# TYPE arcspot_process_memory_rss_bytes gauge
+arcspot_process_memory_rss_bytes 6.0248064e+07
+# HELP arcspot_process_memory_usage_percent Gateway process memory usage percentage
+# TYPE arcspot_process_memory_usage_percent gauge
+arcspot_process_memory_usage_percent 0.7151466296120005
+# HELP arcspot_process_threads Number of threads used by the gateway process
+# TYPE arcspot_process_threads gauge
+arcspot_process_threads 2.0
+# HELP arcspot_resource_monitor_up Whether the resource monitor is running
+# TYPE arcspot_resource_monitor_up gauge
+arcspot_resource_monitor_up 1.0

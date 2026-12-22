@@ -1,0 +1,63 @@
+{
+  "fault": {
+    "stopped": true,
+    "pid": 2676,
+    "port": 9931,
+    "stop_requested_at_utc": "2026-12-07T00:06:09.3882394Z",
+    "stop_returned_at_utc": "2026-12-07T00:06:09.4184422Z",
+    "slot_id": 0,
+    "task_id": 25674,
+    "processing_rechecked": true
+  },
+  "victim_port": 9931,
+  "attempt_deltas": [
+    {
+      "worker_id": "llama-9931",
+      "total_attempts": 1,
+      "successful_executions": 0,
+      "failed_executions": 1
+    },
+    {
+      "worker_id": "llama-9932",
+      "total_attempts": 1,
+      "successful_executions": 1,
+      "failed_executions": 0
+    }
+  ],
+  "http_status": 200,
+  "diagnostic_id": "5c2da60031944b43bef2aeede6075ea8",
+  "client_elapsed_seconds": 6.58681549999892,
+  "functional_failover_passed": true,
+  "diagnostic_proof_passed": true,
+  "reservations_released": true,
+  "request_outcome_deltas": {
+    "success": 1.0,
+    "failure": 0.0,
+    "cancelled": 0.0
+  },
+  "passed": true,
+  "environment_restored": true,
+  "finalized_from_saved_evidence": true,
+  "finalization_method": "public-get-endpoints",
+  "finalization_started_at_utc": "2026-12-07T00:54:30.276619+00:00",
+  "client_post_calls_during_finalization": 0,
+  "process_stops_during_finalization": 0,
+  "native_launches_during_finalization": 0,
+  "fresh_health_proof": "At least two new successful monitor checks per worker; no new failed checks.",
+  "gateway_identity_unchanged": true,
+  "survivor_identity_unchanged": true,
+  "victim_process_replaced": true,
+  "health_check_deltas": [
+    {
+      "worker_id": "llama-9931",
+      "successful_health_checks": 2.0,
+      "failed_health_checks": 0.0
+    },
+    {
+      "worker_id": "llama-9932",
+      "successful_health_checks": 2.0,
+      "failed_health_checks": 0.0
+    }
+  ],
+  "finished_at_utc": "2026-12-07T00:54:34.944729+00:00"
+}

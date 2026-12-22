@@ -1,0 +1,21 @@
+﻿{
+    "passed":  true,
+    "benchmark_exit_code":  0,
+    "scope":  "Streaming requests after health isolation; not an in-flight retry experiment.",
+    "observed_detection_seconds":  7.1800612,
+    "distribution":  [
+                         {
+                             "Worker":  "llama-9931",
+                             "Attempts":  20,
+                             "Successful":  20,
+                             "Failed":  0
+                         },
+                         {
+                             "Worker":  "llama-9932",
+                             "Attempts":  0,
+                             "Successful":  0,
+                             "Failed":  0
+                         }
+                     ],
+    "secondary_backend_left_stopped":  true
+}

@@ -3,21 +3,26 @@
 This page traces each performance number in the [project README](../README.md#13-validation-and-performance)
 to the script that measured it and to its raw data.
 
-- **Published**: the raw file is in this directory and the number can be recomputed from it.
-- **Pending**: the number was measured on the author's Windows host, but its raw output is not in the
-  repository yet. Treat it as reported, not verifiable.
+- **Published**: the raw files are in this directory and the number can be recomputed from them.
+  [`tests/test_benchmark_evidence.py`](../tests/test_benchmark_evidence.py) does that on every CI run.
 - **No raw file**: the tool only printed a summary, so there is nothing to publish.
 
-| Experiment | Numbers in the README | Status |
+| Experiment | Numbers in the README | Raw data |
 |---|---|---|
-| [Overload with the mock provider](#overload-with-the-mock-provider) | 14 successes, 6 × `503` | **Published** |
-| [Single worker through the gateway](#single-worker-through-the-gateway) | 67.06 / 82.24 / 92.21 tokens/s, 900 / 900 requests | Pending |
-| [Two-worker reliability](#two-worker-reliability) | 100 / 100 requests, 7.18 s, 3.63 s, 110.48 / 91.67 / 104.95 tokens/s | Pending |
-| [In-flight faults](#in-flight-faults) | HTTP 200 after two attempts; 192 ms, 82 chunks, 84 SSE events | Pending |
-| [Native prefill](#native-prefill) | 347–349 ms to about 13 ms, 267 of 268 tokens reused | Pending |
-| [Native fixed-output decode](#native-fixed-output-decode) | 79.71 / 153.04 tokens/s | Pending |
-| [Earlier streaming benchmark](#earlier-streaming-benchmark) | 74.7 tokens/s, 20 requests | Pending |
+| [Single worker through the gateway](#single-worker-through-the-gateway) | 67.06 / 82.24 / 92.21 tokens/s, 900 / 900 requests | [`gateway-single-worker/`](gateway-single-worker) |
+| [Two-worker reliability](#two-worker-reliability) | 100 / 100 requests, 7.18 s, 3.63 s, 110.48 / 91.67 / 104.95 tokens/s | [`two-worker/`](two-worker) |
+| [In-flight faults](#in-flight-faults) | HTTP 200 after two attempts; 192 ms, 82 chunks, 84 SSE events | [`inflight-faults/`](inflight-faults) |
+| [Native prefill](#native-prefill) | 347–349 ms to about 13 ms, 267 of 268 tokens reused | [`native-prefill/`](native-prefill) |
+| [Native fixed-output decode](#native-fixed-output-decode) | 79.71 / 153.04 tokens/s | [`native-decode/`](native-decode) |
+| [Earlier streaming benchmark](#earlier-streaming-benchmark) | 74.7 tokens/s, 20 requests | [`early-streaming/`](early-streaming) |
+| [Overload with the mock provider](#overload-with-the-mock-provider) | 14 successes, 6 × `503` | [`mock-overload/`](mock-overload) |
 | Earlier live probe | 27 requests, 0.551 s average | No raw file |
+| Pool with one unreachable worker | All requests routed to the healthy one | No raw file |
+
+Except for the mock overload run, everything was measured on one Windows 10 host with a GTX 1050,
+Qwen2.5-0.5B-Instruct (GGUF Q4_K_M) and llama.cpp with Vulkan. Timestamps in the files are UTC; the dates in
+file names are local time (UTC−3). Some reports have the hardware label "Not specified" because the option was not set;
+for the earlier streaming benchmark, this means the file does not show whether the model ran on the GPU.
 
 ## Overload with the mock provider
 
@@ -42,12 +47,14 @@ python -c "import json, collections; print(collections.Counter(r['http_status'] 
 # Counter({200: 14, 503: 6})
 ```
 
-The README sentence about a pool with one unreachable worker is a separate check and has no raw file here.
-
 ## Single worker through the gateway
 
+Raw data: [`gateway-single-worker/`](gateway-single-worker), run `profile-20261206-151624-850373` of
+[`profile_inference.py`](../scripts/profile_inference.py): one benchmark report per `case-*` directory, plus
+`comparison.csv` and `experiment.json` (configuration and telemetry).
+
 Three runs of 100 requests at each client concurrency (1, 2 and 4), unique prompts, at most 64
-completion tokens. Each README value is the median of the three run-level values in the reports written by
+completion tokens. Each README value is the median of the three run-level values, taken separately for each column, in the reports written by
 [`benchmark.py`](../scripts/benchmark.py):
 
 | README column | Field in the report |
@@ -62,42 +69,56 @@ Each report also stores every request, so the summary can be recomputed.
 
 | Number | Script | File |
 |---|---|---|
-| Distribution batch (40 requests, concurrency 4) | `benchmark.py` | its `arcspot_*.json` report |
-| Unhealthy detection, 7.18 s | [`test_multiworker_isolation.ps1`](../scripts/test_multiworker_isolation.ps1) | `isolation-result.json`, `detection.json` |
-| Isolation batch (20 requests, concurrency 2) | same | `arcspot_*.json`, `distribution.csv` |
-| Recovery, 3.63 s | [`test_multiworker_recovery.ps1`](../scripts/test_multiworker_recovery.ps1) | `recovery-timeline.json` |
-| Recovery batch (40 requests, concurrency 4) | same | `arcspot_*.json`, `distribution.csv` |
+| Distribution batch (40 requests, concurrency 4) | [`benchmark.py`](../scripts/benchmark.py) | [`two-worker/distribution/`](two-worker/distribution) |
+| Unhealthy detection, 7.18 s | [`test_multiworker_isolation.ps1`](../scripts/test_multiworker_isolation.ps1) | `observed_detection_seconds` in [`isolation-result.json`](two-worker/isolation/isolation-result.json); samples in `detection.json` |
+| Isolation batch (20 requests, concurrency 2) | same | [`two-worker/isolation/`](two-worker/isolation) |
+| Recovery, 3.63 s | [`test_multiworker_recovery.ps1`](../scripts/test_multiworker_recovery.ps1) | `gateway_recovery_seconds_observed` in [`recovery-result.json`](two-worker/recovery/recovery-result.json); samples in `recovery-timeline.json` |
+| Recovery batch (40 requests, concurrency 4) | same | [`two-worker/recovery/`](two-worker/recovery) |
+
+Each batch has the client report (`arcspot_*.json`) and the gateway's per-worker attempt counts (`distribution.csv`).
 
 ## In-flight faults
 
-| Experiment | Script | Run |
+| Experiment | Script | Raw data |
 |---|---|---|
-| Non-streaming retry | [`profile_inflight_failover.py`](../scripts/profile_inflight_failover.py) | `20261206-210603-670790` |
-| Interrupted stream | [`profile_stream_interruption.py`](../scripts/profile_stream_interruption.py) | `20261206-233053-232895` |
+| Non-streaming retry | [`profile_inflight_failover.py`](../scripts/profile_inflight_failover.py) | [`non-streaming/`](inflight-faults/non-streaming), run `20261206-210603-670790` |
+| Interrupted stream | [`profile_stream_interruption.py`](../scripts/profile_stream_interruption.py) | [`streaming/`](inflight-faults/streaming), run `20261206-233053-232895` |
 
-The [failover protocol](../docs/validation/inflight_failover_protocol.md) lists the files in a run.
+The published files are enough to repeat both request audits offline, from the repository root:
+
+```bash
+python -c "from pathlib import Path; from scripts.profile_inflight_failover import verify_saved_request as v; print(v(Path('benchmarks/inflight-faults/non-streaming'))['functional_failover_passed'])"
+python -c "from pathlib import Path; from scripts.finalize_stream_interruption import audit_saved_request as a; print(a(Path('benchmarks/inflight-faults/streaming'))['request_contract_passed'])"
+# True, True
+```
+
+The [failover protocol](../docs/validation/inflight_failover_protocol.md) explains the files. Host snapshots, backend
+logs and helper input/output are not published because they contain local paths and process command lines, so the
+process identity checks in `result.json` cannot be repeated from here.
 
 ## Native prefill
 
-[`profile_prefill.py`](../scripts/profile_prefill.py) writes `comparison.csv` (medians per case) and one
-`samples.csv` per case (individual requests). The [prefill protocol](../docs/prefill_experiments.md)
-defines both.
+Raw data: [`comparison.csv`](native-prefill/comparison.csv) (medians per case) and
+[`experiment.json`](native-prefill/experiment.json) (every sample), written by
+[`profile_prefill.py`](../scripts/profile_prefill.py). The README row is the 256-word input, which is 268 tokens.
+The [prefill protocol](../docs/prefill_experiments.md) defines the fields.
 
 ## Native fixed-output decode
 
-[`profile_native_decode_fixed.py`](../scripts/profile_native_decode_fixed.py), 12 requests of exactly 128 tokens
-per concurrency level, one repetition. Throughput follows from the measured windows in the
-[trace review](../docs/performance/ARCSPOT_execution_trace_review_20261206.md):
-1,536 tokens ÷ 19.270 s = 79.71 tokens/s, and 1,536 ÷ 10.037 s = 153.03 tokens/s, which matches the
-reported 153.04 within the rounding of the window. The run's `experiment.json` and per-request files are pending.
+Raw data: [`comparison.csv`](native-decode/comparison.csv) and
+[`experiment.json`](native-decode/experiment.json) (every response), written by
+[`profile_native_decode_fixed.py`](../scripts/profile_native_decode_fixed.py): 12 requests of exactly 128 tokens per
+concurrency level, one repetition. Throughput is 1,536 tokens divided by `measured_duration_seconds`.
+The Windows trace (415 MiB) recorded at the same time is not published; the
+[trace review](../docs/performance/ARCSPOT_execution_trace_review_20261206.md) describes it.
 
 ## Earlier streaming benchmark
 
-`benchmark.py` with 20 requests, concurrency 1, 32 max tokens and no warmup; one `arcspot_*.json` report.
+`benchmark.py` with 20 requests, concurrency 1, 32 max tokens and no warmup:
+[`arcspot_llamacpp_c1_20261125_005336.json`](early-streaming/arcspot_llamacpp_c1_20261125_005336.json).
 
-## What is removed before publishing
+## What was changed before publishing
 
-Usernames, host names, absolute local paths, process command lines and credentials are removed or replaced
-with a placeholder such as `<project>`. Measurements, timestamps and request outcomes are not edited.
-A run that is published after such a change says so in its section. `tests/test_benchmark_evidence.py` rejects
-files in this directory that contain local paths.
+In three `experiment.json` files (single worker, prefill and decode), the user profile directory was replaced with
+`<home>` and the project directory with `<project>`. Nothing else was edited: measurements, timestamps and
+request outcomes are as the scripts wrote them. The tests reject files in this directory that contain local paths.

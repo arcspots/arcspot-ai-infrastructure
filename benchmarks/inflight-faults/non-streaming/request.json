@@ -1,0 +1,13 @@
+{
+  "model": "arcspot-chat",
+  "stream": false,
+  "max_tokens": 128,
+  "temperature": 0,
+  "request_id": "inflight-3c9c122429d9491e8c39014a562c1b37",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Experiment inflight-3c9c122429d9491e8c39014a562c1b37. Write the integers from 1 to 2000, separated by commas. Continue the sequence until the output budget is reached. Do not add explanations."
+    }
+  ]
+}

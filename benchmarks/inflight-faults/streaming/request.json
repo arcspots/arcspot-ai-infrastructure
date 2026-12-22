@@ -1,0 +1,13 @@
+{
+  "model": "arcspot-chat",
+  "stream": true,
+  "max_tokens": 128,
+  "temperature": 0,
+  "request_id": "stream-fault-c244d15357dd4302b3a27a950cd750c9",
+  "messages": [
+    {
+      "role": "user",
+      "content": "Experiment stream-fault-c244d15357dd4302b3a27a950cd750c9. Write integers 1 to 2000, separated by commas. Continue until the output budget is reached. No explanation."
+    }
+  ]
+}

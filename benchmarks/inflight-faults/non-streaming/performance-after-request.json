@@ -1,0 +1,28 @@
+{
+  "workers": [
+    {
+      "worker_id": "llama-9931",
+      "provider": "llama_cpp",
+      "total_attempts": 61,
+      "successful_executions": 60,
+      "failed_executions": 1,
+      "consecutive_failures": 1,
+      "last_attempt_latency_seconds": 1.6668439000059152,
+      "last_success_latency_seconds": 2.474942299959366,
+      "ewma_latency_seconds": 2.4259412955601722,
+      "last_success_at": 33213.031
+    },
+    {
+      "worker_id": "llama-9932",
+      "provider": "llama_cpp",
+      "total_attempts": 41,
+      "successful_executions": 41,
+      "failed_executions": 0,
+      "consecutive_failures": 0,
+      "last_attempt_latency_seconds": 4.717177600003197,
+      "last_success_latency_seconds": 4.717177600003197,
+      "ewma_latency_seconds": 2.8967362184624723,
+      "last_success_at": 35819.0
+    }
+  ]
+}
