@@ -1,0 +1,3977 @@
+{
+  "schema_version": "1.0",
+  "status": "completed",
+  "started_utc": "2026-12-06T15:35:03.999521+00:00",
+  "scope": "Native completion, sequential requests, raw text input, fixed slot",
+  "configuration": {
+    "native_url": "http://127.0.0.1:9931",
+    "word_counts": [
+      32,
+      256
+    ],
+    "cache_modes": [
+      "off",
+      "on"
+    ],
+    "requests": 20,
+    "warmup": 2,
+    "repeats": 3,
+    "max_tokens": 1,
+    "slot": 0,
+    "seed": 42,
+    "timeout": 60,
+    "telemetry_timeout": 5,
+    "output_dir": "results\\prefill_cache_compare\\prefill-20261206-123503"
+  },
+  "cases": [
+    {
+      "case_number": 1,
+      "repeat": 1,
+      "words": 32,
+      "cache_mode": "off",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 44,
+      "directory": "case-001-w32-cache-off",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 522.9502000001958,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 58.008,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:04.635259+00:00"
+        },
+        {
+          "client_elapsed_ms": 54.375400000026275,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 53.091,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 2,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:04.690659+00:00"
+        },
+        {
+          "client_elapsed_ms": 53.41410000073665,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 52.121,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:04.743884+00:00"
+        },
+        {
+          "client_elapsed_ms": 49.92419999962294,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 48.432,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:04.795100+00:00"
+        },
+        {
+          "client_elapsed_ms": 49.29230000016105,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 47.997,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:04.844440+00:00"
+        },
+        {
+          "client_elapsed_ms": 49.7122999995554,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 48.205,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:04.894442+00:00"
+        },
+        {
+          "client_elapsed_ms": 46.25029999988328,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 45.026,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 7,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:04.941440+00:00"
+        },
+        {
+          "client_elapsed_ms": 46.19809999985591,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.942,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 8,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:04.987639+00:00"
+        },
+        {
+          "client_elapsed_ms": 70.53219999943394,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.863,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 9,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.058744+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.441500000379165,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.074,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 10,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.105450+00:00"
+        },
+        {
+          "client_elapsed_ms": 44.599599999855855,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.322,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 11,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.150143+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.20589999992808,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.683,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 12,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.196145+00:00"
+        },
+        {
+          "client_elapsed_ms": 44.686600000204635,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.347,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 13,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.241827+00:00"
+        },
+        {
+          "client_elapsed_ms": 44.69000000062806,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.348,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 14,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.286500+00:00"
+        },
+        {
+          "client_elapsed_ms": 68.1670000003578,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.354,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 15,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.355441+00:00"
+        },
+        {
+          "client_elapsed_ms": 44.916799999555224,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.618,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 16,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.399952+00:00"
+        },
+        {
+          "client_elapsed_ms": 64.23690000065108,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.918,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 17,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.464805+00:00"
+        },
+        {
+          "client_elapsed_ms": 44.673299999885785,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.285,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 18,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.510151+00:00"
+        },
+        {
+          "client_elapsed_ms": 44.42910000034317,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.295,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 19,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.555197+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.187499999883585,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.796,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 20,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.600587+00:00"
+        },
+        {
+          "client_elapsed_ms": 44.5969000002151,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.393,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 21,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.645587+00:00"
+        },
+        {
+          "client_elapsed_ms": 67.64310000016849,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.52,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 22,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.714144+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 968.0,
+        "llamacpp:prompt_tokens_cached_total": 0.0,
+        "llamacpp:prompt_seconds_total": 0.9947000000000017,
+        "llamacpp:tokens_predicted_total": 22.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.0
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 20,
+        "processed_tokens": {
+          "median": 44.0,
+          "min": 44,
+          "max": 44
+        },
+        "cached_tokens": {
+          "median": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "total_input_tokens": {
+          "median": 44.0,
+          "min": 44,
+          "max": 44
+        },
+        "generated_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "prefill_ms": {
+          "median": 43.7395,
+          "min": 43.285,
+          "max": 52.121
+        },
+        "generation_ms": {
+          "median": 0.001,
+          "min": 0.001,
+          "max": 0.001
+        },
+        "client_elapsed_ms": {
+          "median": 45.81980000011754,
+          "min": 44.42910000034317,
+          "max": 70.53219999943394
+        }
+      }
+    },
+    {
+      "case_number": 2,
+      "repeat": 1,
+      "words": 32,
+      "cache_mode": "on",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 44,
+      "directory": "case-002-w32-cache-on",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 26.677999999265012,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 14.815,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:05.748657+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.216200000191748,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.809,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 2,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:05.762654+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.755699999819626,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.498,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.777273+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.971800000035728,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.792,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.791901+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.53369999944698,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.21,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.806900+00:00"
+        },
+        {
+          "client_elapsed_ms": 33.046399999875575,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.957,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.839950+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.848499999767228,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.723,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 7,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.854510+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.378200000464858,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.02,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 8,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.869511+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.976899999761372,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.857,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 9,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.883510+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.023200000337965,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.799,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 10,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.898082+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.679900000170164,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.532,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 11,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.912082+00:00"
+        },
+        {
+          "client_elapsed_ms": 35.88820000004489,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.939,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 12,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.948172+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.97590000033233,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.723,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 13,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.962750+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.716200000089884,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.476,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 14,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:05.977285+00:00"
+        },
+        {
+          "client_elapsed_ms": 32.53399999994144,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.71,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 15,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:06.010468+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.081799999985378,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.794,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 16,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:06.024844+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.964400000077148,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.785,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 17,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:06.039380+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.334800000142423,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.074,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 18,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:06.055008+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.035799999874143,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.909,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 19,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:06.069524+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.006999999764957,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.813,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 20,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:06.084102+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.160900000206311,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.933,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 21,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:06.098662+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.783200000034412,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.519,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 22,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:06.112246+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 22.0,
+        "llamacpp:prompt_tokens_cached_total": 946.0,
+        "llamacpp:prompt_seconds_total": 0.26950000000000074,
+        "llamacpp:tokens_predicted_total": 22.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.0
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 20,
+        "processed_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "cached_tokens": {
+          "median": 43.0,
+          "min": 43,
+          "max": 43
+        },
+        "total_input_tokens": {
+          "median": 44.0,
+          "min": 44,
+          "max": 44
+        },
+        "generated_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "prefill_ms": {
+          "median": 12.7965,
+          "min": 12.476,
+          "max": 13.21
+        },
+        "generation_ms": {
+          "median": 0.001,
+          "min": 0.001,
+          "max": 0.001
+        },
+        "client_elapsed_ms": {
+          "median": 14.015100000051461,
+          "min": 13.679900000170164,
+          "max": 35.88820000004489
+        }
+      }
+    },
+    {
+      "case_number": 3,
+      "repeat": 1,
+      "words": 256,
+      "cache_mode": "off",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 268,
+      "directory": "case-003-w256-cache-off",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 364.6227999997791,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 362.798,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:06.486767+00:00"
+        },
+        {
+          "client_elapsed_ms": 371.24170000060985,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 346.688,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 2,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:06.859166+00:00"
+        },
+        {
+          "client_elapsed_ms": 348.2413000001543,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 346.482,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:07.207800+00:00"
+        },
+        {
+          "client_elapsed_ms": 369.07520000022487,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 347.34,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:07.576894+00:00"
+        },
+        {
+          "client_elapsed_ms": 369.5466999997734,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 346.872,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:07.947553+00:00"
+        },
+        {
+          "client_elapsed_ms": 371.78750000020955,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 346.408,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:08.318966+00:00"
+        },
+        {
+          "client_elapsed_ms": 349.40980000010313,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 347.853,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 7,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:08.668782+00:00"
+        },
+        {
+          "client_elapsed_ms": 349.91509999963455,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 347.726,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 8,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:09.019554+00:00"
+        },
+        {
+          "client_elapsed_ms": 348.9368000000468,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 346.728,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 9,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:09.369636+00:00"
+        },
+        {
+          "client_elapsed_ms": 349.6328999999605,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 347.698,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 10,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:09.719758+00:00"
+        },
+        {
+          "client_elapsed_ms": 350.3663999999844,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 347.626,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 11,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:10.070711+00:00"
+        },
+        {
+          "client_elapsed_ms": 349.1239000004498,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 346.908,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 12,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:10.420271+00:00"
+        },
+        {
+          "client_elapsed_ms": 349.04850000020815,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 346.569,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 13,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:10.769332+00:00"
+        },
+        {
+          "client_elapsed_ms": 348.3255000001009,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 346.528,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 14,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:11.118522+00:00"
+        },
+        {
+          "client_elapsed_ms": 348.3667999998943,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 346.549,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 15,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:11.467033+00:00"
+        },
+        {
+          "client_elapsed_ms": 349.74200000033306,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 347.362,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 16,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:11.817054+00:00"
+        },
+        {
+          "client_elapsed_ms": 359.33680000016466,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 346.829,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 17,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:12.176967+00:00"
+        },
+        {
+          "client_elapsed_ms": 347.69239999968704,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 345.894,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 18,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:12.525271+00:00"
+        },
+        {
+          "client_elapsed_ms": 348.2361000005767,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 346.578,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 19,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:12.873601+00:00"
+        },
+        {
+          "client_elapsed_ms": 348.58489999987796,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 346.868,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 20,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:13.222547+00:00"
+        },
+        {
+          "client_elapsed_ms": 350.84399999959714,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.109,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 21,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:13.573717+00:00"
+        },
+        {
+          "client_elapsed_ms": 348.52980000050593,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 346.747,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 22,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:13.923619+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 5896.0,
+        "llamacpp:prompt_tokens_cached_total": 0.0,
+        "llamacpp:prompt_seconds_total": 7.6340999999999966,
+        "llamacpp:tokens_predicted_total": 22.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.0
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 20,
+        "processed_tokens": {
+          "median": 268.0,
+          "min": 268,
+          "max": 268
+        },
+        "cached_tokens": {
+          "median": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "total_input_tokens": {
+          "median": 268.0,
+          "min": 268,
+          "max": 268
+        },
+        "generated_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "prefill_ms": {
+          "median": 346.8485,
+          "min": 345.894,
+          "max": 349.109
+        },
+        "generation_ms": {
+          "median": 0.001,
+          "min": 0.001,
+          "max": 0.001
+        },
+        "client_elapsed_ms": {
+          "median": 349.26685000027646,
+          "min": 347.69239999968704,
+          "max": 371.78750000020955
+        }
+      }
+    },
+    {
+      "case_number": 4,
+      "repeat": 1,
+      "words": 256,
+      "cache_mode": "on",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 268,
+      "directory": "case-004-w256-cache-on",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 32.39010000015696,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 16.413,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:14.001995+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.8654999993596,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.94,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 2,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:14.017997+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.818499999819323,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.114,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.032996+00:00"
+        },
+        {
+          "client_elapsed_ms": 16.283599999951548,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 14.405,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.049997+00:00"
+        },
+        {
+          "client_elapsed_ms": 26.187700000264158,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.87,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.075994+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.655599999969127,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.97,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.092032+00:00"
+        },
+        {
+          "client_elapsed_ms": 30.536100000063016,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.349,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 7,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.122994+00:00"
+        },
+        {
+          "client_elapsed_ms": 30.115200000182085,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.919,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 8,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.152999+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.894299999468785,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.106,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 9,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.168996+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.117900000404916,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.219,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 10,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.183996+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.922500000466243,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.211,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 11,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.199994+00:00"
+        },
+        {
+          "client_elapsed_ms": 31.29750000061904,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.952,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 12,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.230996+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.370099999927334,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.141,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 13,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.247035+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.394200000424462,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.718,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 14,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.261546+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.848499999970954,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.96,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 15,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.277511+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.12670000010985,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.895,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 16,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.292543+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.998499999819614,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.135,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 17,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.308508+00:00"
+        },
+        {
+          "client_elapsed_ms": 30.153499999869382,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.128,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 18,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.339507+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.246800000568328,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.261,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 19,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.354511+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.495599999463593,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.786,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 20,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.369587+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.855599999464175,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.053,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 21,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.385553+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.067799999997078,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.176,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 22,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.400555+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 22.0,
+        "llamacpp:prompt_tokens_cached_total": 5874.0,
+        "llamacpp:prompt_seconds_total": 0.277000000000001,
+        "llamacpp:tokens_predicted_total": 22.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.0
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 20,
+        "processed_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "cached_tokens": {
+          "median": 267.0,
+          "min": 267,
+          "max": 267
+        },
+        "total_input_tokens": {
+          "median": 268.0,
+          "min": 268,
+          "max": 268
+        },
+        "generated_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "prefill_ms": {
+          "median": 13.11,
+          "min": 12.718,
+          "max": 14.405
+        },
+        "generation_ms": {
+          "median": 0.001,
+          "min": 0.001,
+          "max": 0.001
+        },
+        "client_elapsed_ms": {
+          "median": 15.092850000200997,
+          "min": 14.394200000424462,
+          "max": 31.29750000061904
+        }
+      }
+    },
+    {
+      "case_number": 5,
+      "repeat": 2,
+      "words": 32,
+      "cache_mode": "on",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 44,
+      "directory": "case-005-w32-cache-on",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 19.834099999570753,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 14.525,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:14.431553+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.814300000376534,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.572,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 2,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:14.445106+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.072699999815086,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.837,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.460106+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.936800000010408,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.763,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.474107+00:00"
+        },
+        {
+          "client_elapsed_ms": 35.70659999968484,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.666,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.511109+00:00"
+        },
+        {
+          "client_elapsed_ms": 31.08189999966271,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.674,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.541725+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.943900000413123,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.779,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 7,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.556332+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.912799999161507,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.716,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 8,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.571332+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.216300000043702,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.885,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 9,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.585332+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.03420000042388,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.881,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 10,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.600334+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.094400000431051,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.95,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 11,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.614332+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.429600000767095,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.117,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 12,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.629335+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.789599999654456,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.661,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 13,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.643423+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.047000000573462,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.726,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 14,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.658423+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.616899999964517,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.354,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 15,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.673422+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.032200000656303,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.825,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 16,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.687915+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.073600000301667,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.978,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 17,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.701917+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.592100000299979,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.249,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 18,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.716915+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.18420000027254,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.916,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 19,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.731913+00:00"
+        },
+        {
+          "client_elapsed_ms": 29.240199999549077,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.835,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 20,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.761915+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.03409999966243,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.857,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 21,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.776426+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.378299999407318,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.114,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 22,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.791426+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 22.0,
+        "llamacpp:prompt_tokens_cached_total": 946.0,
+        "llamacpp:prompt_seconds_total": 0.2715000000000032,
+        "llamacpp:tokens_predicted_total": 22.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.0
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 20,
+        "processed_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "cached_tokens": {
+          "median": 43.0,
+          "min": 43,
+          "max": 43
+        },
+        "total_input_tokens": {
+          "median": 44.0,
+          "min": 44,
+          "max": 44
+        },
+        "generated_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "prefill_ms": {
+          "median": 12.869,
+          "min": 12.661,
+          "max": 13.674
+        },
+        "generation_ms": {
+          "median": 0.001,
+          "min": 0.001,
+          "max": 0.001
+        },
+        "client_elapsed_ms": {
+          "median": 14.084000000366359,
+          "min": 13.789599999654456,
+          "max": 35.70659999968484
+        }
+      }
+    },
+    {
+      "case_number": 6,
+      "repeat": 2,
+      "words": 32,
+      "cache_mode": "off",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 44,
+      "directory": "case-006-w32-cache-off",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 47.28010000053473,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 46.202,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:14.850530+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.89089999990392,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.526,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 2,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:14.896811+00:00"
+        },
+        {
+          "client_elapsed_ms": 67.57800000013958,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.859,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:14.964363+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.230699999592616,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.996,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.009985+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.54349999943952,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.349,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.056748+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.321799999328505,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.024,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.101748+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.12960000010935,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.94,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 7,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.147879+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.8293000001504,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.462,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 8,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.193689+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.27700000016921,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.013,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 9,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.239453+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.321900000089954,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.032,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 10,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.285203+00:00"
+        },
+        {
+          "client_elapsed_ms": 44.91199999938544,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.707,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 11,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.331266+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.04989999986719,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.622,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 12,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.376393+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.14019999987795,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.812,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 13,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.421992+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.91549999986455,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.656,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 14,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.468266+00:00"
+        },
+        {
+          "client_elapsed_ms": 44.87229999995179,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.731,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 15,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.513341+00:00"
+        },
+        {
+          "client_elapsed_ms": 44.89209999974264,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.619,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 16,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.559062+00:00"
+        },
+        {
+          "client_elapsed_ms": 46.088300000519666,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.036,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 17,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.605761+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.10130000016943,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.823,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 18,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.651365+00:00"
+        },
+        {
+          "client_elapsed_ms": 59.302499999830616,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.668,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 19,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.711305+00:00"
+        },
+        {
+          "client_elapsed_ms": 61.70569999994768,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.153,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 20,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.773003+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.10009999921749,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.854,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 21,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.818705+00:00"
+        },
+        {
+          "client_elapsed_ms": 62.547100000301725,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.247,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 22,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:15.882049+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 968.0,
+        "llamacpp:prompt_tokens_cached_total": 0.0,
+        "llamacpp:prompt_seconds_total": 0.9557000000000002,
+        "llamacpp:tokens_predicted_total": 22.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.0
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 20,
+        "processed_tokens": {
+          "median": 44.0,
+          "min": 44,
+          "max": 44
+        },
+        "cached_tokens": {
+          "median": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "total_input_tokens": {
+          "median": 44.0,
+          "min": 44,
+          "max": 44
+        },
+        "generated_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "prefill_ms": {
+          "median": 43.968,
+          "min": 43.619,
+          "max": 44.656
+        },
+        "generation_ms": {
+          "median": 0.001,
+          "min": 0.001,
+          "max": 0.001
+        },
+        "client_elapsed_ms": {
+          "median": 45.29939999974886,
+          "min": 44.87229999995179,
+          "max": 67.57800000013958
+        }
+      }
+    },
+    {
+      "case_number": 7,
+      "repeat": 2,
+      "words": 256,
+      "cache_mode": "on",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 268,
+      "directory": "case-007-w256-cache-on",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 277.38810000028025,
+          "processed_tokens": 225,
+          "cached_tokens": 43,
+          "prefill_ms": 257.562,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:16.188858+00:00"
+        },
+        {
+          "client_elapsed_ms": 16.77430000017921,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 15.007,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 2,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:16.206402+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.729800000168325,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.181,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.220987+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.24509999944712,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.337,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.236987+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.675800000077288,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.028,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.252535+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.22599999952945,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.298,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.267616+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.81690000036906,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.108,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 7,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.283270+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.682600000014645,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.009,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 8,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.297848+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.580000000023574,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.976,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 9,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.313378+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.349099999890313,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.746,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 10,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.327942+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.823599999544967,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.04,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 11,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.343488+00:00"
+        },
+        {
+          "client_elapsed_ms": 38.07820000020001,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.36,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 12,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.381568+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.433100000336708,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.202,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 13,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.397567+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.73600000008446,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.789,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 14,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.413141+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.030699999442731,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.355,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 15,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.427721+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.627300000029209,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.717,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 16,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.442720+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.778699999624223,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.036,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 17,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.458277+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.264999999999418,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.374,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 18,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.473790+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.638800000284391,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.073,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 19,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.489344+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.91950000036013,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.923,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 20,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.504343+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.041099999507423,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.23,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 21,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.520344+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.904999999998836,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.007,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 22,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:16.535920+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 246.0,
+        "llamacpp:prompt_tokens_cached_total": 5650.0,
+        "llamacpp:prompt_seconds_total": 0.5193999999999974,
+        "llamacpp:tokens_predicted_total": 22.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.0
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 20,
+        "processed_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "cached_tokens": {
+          "median": 267.0,
+          "min": 267,
+          "max": 267
+        },
+        "total_input_tokens": {
+          "median": 268.0,
+          "min": 268,
+          "max": 268
+        },
+        "generated_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "prefill_ms": {
+          "median": 13.0565,
+          "min": 12.717,
+          "max": 13.374
+        },
+        "generation_ms": {
+          "median": 0.001,
+          "min": 0.001,
+          "max": 0.001
+        },
+        "client_elapsed_ms": {
+          "median": 14.820249999957014,
+          "min": 14.349099999890313,
+          "max": 38.07820000020001
+        }
+      }
+    },
+    {
+      "case_number": 8,
+      "repeat": 2,
+      "words": 256,
+      "cache_mode": "off",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 268,
+      "directory": "case-008-w256-cache-off",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 364.513700000316,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 362.766,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:16.914907+00:00"
+        },
+        {
+          "client_elapsed_ms": 353.9612999993551,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 351.357,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 2,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:17.269620+00:00"
+        },
+        {
+          "client_elapsed_ms": 352.617100000316,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 350.017,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:17.621935+00:00"
+        },
+        {
+          "client_elapsed_ms": 371.98609999995824,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.942,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:17.994970+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.7002999997203,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.321,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:18.346916+00:00"
+        },
+        {
+          "client_elapsed_ms": 368.3246999999028,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.985,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:18.716283+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.7540000002555,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.182,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 7,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:19.068656+00:00"
+        },
+        {
+          "client_elapsed_ms": 352.1006999999372,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.519,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 8,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:19.421544+00:00"
+        },
+        {
+          "client_elapsed_ms": 352.2124999999505,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.796,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 9,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:19.774121+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.55889999987266,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.4,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 10,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:20.126328+00:00"
+        },
+        {
+          "client_elapsed_ms": 350.5218000000241,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.904,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 11,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:20.477508+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.55940000004193,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.117,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 12,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:20.828672+00:00"
+        },
+        {
+          "client_elapsed_ms": 350.8945000003223,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.038,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 13,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:21.180451+00:00"
+        },
+        {
+          "client_elapsed_ms": 376.5674999995099,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.246,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 14,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:21.558053+00:00"
+        },
+        {
+          "client_elapsed_ms": 375.80030000026454,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.023,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 15,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:21.934234+00:00"
+        },
+        {
+          "client_elapsed_ms": 374.76689999948576,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.987,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 16,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:22.309465+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.0254000002533,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.253,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 17,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:22.661154+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.67490000003454,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.926,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 18,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:23.013087+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.7871000003652,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.328,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 19,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:23.365845+00:00"
+        },
+        {
+          "client_elapsed_ms": 367.9368000002796,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.71,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 20,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:23.734290+00:00"
+        },
+        {
+          "client_elapsed_ms": 373.4168999999383,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.431,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 21,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:24.107926+00:00"
+        },
+        {
+          "client_elapsed_ms": 350.8614000002126,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.102,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 22,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:24.459535+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 5896.0,
+        "llamacpp:prompt_tokens_cached_total": 0.0,
+        "llamacpp:prompt_seconds_total": 7.683800000000005,
+        "llamacpp:tokens_predicted_total": 22.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.0
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 20,
+        "processed_tokens": {
+          "median": 268.0,
+          "min": 268,
+          "max": 268
+        },
+        "cached_tokens": {
+          "median": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "total_input_tokens": {
+          "median": 268.0,
+          "min": 268,
+          "max": 268
+        },
+        "generated_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "prefill_ms": {
+          "median": 349.214,
+          "min": 348.71,
+          "max": 350.017
+        },
+        "generation_ms": {
+          "median": 0.001,
+          "min": 0.001,
+          "max": 0.001
+        },
+        "client_elapsed_ms": {
+          "median": 351.9439000001512,
+          "min": 350.5218000000241,
+          "max": 376.5674999995099
+        }
+      }
+    },
+    {
+      "case_number": 9,
+      "repeat": 3,
+      "words": 32,
+      "cache_mode": "off",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 44,
+      "directory": "case-009-w32-cache-off",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 61.35139999969397,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 45.317,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:24.547226+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.53429999941727,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.205,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 2,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:24.592831+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.14389999985724,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.959,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:24.638797+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.47710000042571,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.156,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:24.684722+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.13279999991937,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.829,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:24.730230+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.163200000388315,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.881,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:24.775785+00:00"
+        },
+        {
+          "client_elapsed_ms": 65.17100000019127,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.072,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 7,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:24.841576+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.531900000241876,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.104,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 8,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:24.887576+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.407800000248244,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.11,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 9,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:24.932617+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.0211000006675,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.733,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 10,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:24.978617+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.08209999949031,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.908,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 11,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.024166+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.28940000000148,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.003,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 12,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.069417+00:00"
+        },
+        {
+          "client_elapsed_ms": 66.97390000044834,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.199,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 13,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.137100+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.25839999951131,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.01,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 14,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.183101+00:00"
+        },
+        {
+          "client_elapsed_ms": 62.62150000020483,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.663,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 15,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.246185+00:00"
+        },
+        {
+          "client_elapsed_ms": 44.91700000016863,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.536,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 16,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.290703+00:00"
+        },
+        {
+          "client_elapsed_ms": 63.61170000036509,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 44.211,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 17,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.355006+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.01849999996921,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.63,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 18,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.401001+00:00"
+        },
+        {
+          "client_elapsed_ms": 44.718299999658484,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.474,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 19,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.446009+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.03310000018246,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.69,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 20,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.491640+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.57370000020455,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.854,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 21,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.537261+00:00"
+        },
+        {
+          "client_elapsed_ms": 45.1149999998961,
+          "processed_tokens": 44,
+          "cached_tokens": 0,
+          "prefill_ms": 43.836,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 22,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.582587+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 968.0,
+        "llamacpp:prompt_tokens_cached_total": 0.0,
+        "llamacpp:prompt_seconds_total": 0.9534999999999911,
+        "llamacpp:tokens_predicted_total": 22.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.0
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 20,
+        "processed_tokens": {
+          "median": 44.0,
+          "min": 44,
+          "max": 44
+        },
+        "cached_tokens": {
+          "median": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "total_input_tokens": {
+          "median": 44.0,
+          "min": 44,
+          "max": 44
+        },
+        "generated_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "prefill_ms": {
+          "median": 43.8945,
+          "min": 43.474,
+          "max": 44.211
+        },
+        "generation_ms": {
+          "median": 0.001,
+          "min": 0.001,
+          "max": 0.001
+        },
+        "client_elapsed_ms": {
+          "median": 45.21079999994981,
+          "min": 44.718299999658484,
+          "max": 66.97390000044834
+        }
+      }
+    },
+    {
+      "case_number": 10,
+      "repeat": 3,
+      "words": 32,
+      "cache_mode": "on",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 44,
+      "directory": "case-010-w32-cache-on",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 38.63030000047729,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 14.638,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:25.636457+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.577899999494548,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.014,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 2,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:25.652030+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.183000000230095,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.975,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.666038+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.427099999920756,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.062,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.680704+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.288999999735097,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.03,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.695702+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.894300000174553,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.634,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.710310+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.22779999938939,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.063,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 7,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.724844+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.280800000051386,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.036,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 8,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.739842+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.09940000030474,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.937,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 9,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.753845+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.623000000028696,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.397,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 10,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.768845+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.058400000067195,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.89,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 11,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.783398+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.138799999273033,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.938,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 12,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.798397+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.333999999507796,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.092,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 13,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.812397+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.731500000176311,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.577,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 14,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.827397+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.038600000276347,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.947,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 15,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.840935+00:00"
+        },
+        {
+          "client_elapsed_ms": 25.116300000263436,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.943,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 16,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.866487+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.998700000229292,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.857,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 17,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.881488+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.751200000115205,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.518,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 18,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.895488+00:00"
+        },
+        {
+          "client_elapsed_ms": 13.927899999544024,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.762,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 19,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.909487+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.305599999715923,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.03,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 20,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.924212+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.13570000022446,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 12.92,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 21,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.938847+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.248599999518774,
+          "processed_tokens": 1,
+          "cached_tokens": 43,
+          "prefill_ms": 13.086,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 44,
+          "index": 22,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:25.953849+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 22.0,
+        "llamacpp:prompt_tokens_cached_total": 946.0,
+        "llamacpp:prompt_seconds_total": 0.27200000000000557,
+        "llamacpp:tokens_predicted_total": 22.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.0
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 20,
+        "processed_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "cached_tokens": {
+          "median": 43.0,
+          "min": 43,
+          "max": 43
+        },
+        "total_input_tokens": {
+          "median": 44.0,
+          "min": 44,
+          "max": 44
+        },
+        "generated_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "prefill_ms": {
+          "median": 12.945,
+          "min": 12.518,
+          "max": 13.397
+        },
+        "generation_ms": {
+          "median": 0.001,
+          "min": 0.001,
+          "max": 0.001
+        },
+        "client_elapsed_ms": {
+          "median": 14.160899999751564,
+          "min": 13.731500000176311,
+          "max": 25.116300000263436
+        }
+      }
+    },
+    {
+      "case_number": 11,
+      "repeat": 3,
+      "words": 256,
+      "cache_mode": "off",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 268,
+      "directory": "case-011-w256-cache-off",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 362.872900000184,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 361.316,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:26.332756+00:00"
+        },
+        {
+          "client_elapsed_ms": 350.4016999995656,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.805,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 2,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:26.683893+00:00"
+        },
+        {
+          "client_elapsed_ms": 364.5348999998532,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 351.49,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:27.048831+00:00"
+        },
+        {
+          "client_elapsed_ms": 350.4672999997638,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.713,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:27.400325+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.6892999996344,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.893,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:27.752332+00:00"
+        },
+        {
+          "client_elapsed_ms": 372.17800000053103,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.092,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:28.125764+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.7916000000696,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.604,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 7,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:28.478215+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.60109999924316,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.153,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 8,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:28.830914+00:00"
+        },
+        {
+          "client_elapsed_ms": 350.77999999975873,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.648,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 9,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:29.182221+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.5465000000404,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.959,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 10,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:29.533755+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.48540000045614,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.999,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 11,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:29.885875+00:00"
+        },
+        {
+          "client_elapsed_ms": 362.5310999996145,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.898,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 12,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:30.249262+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.31149999961053,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.725,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 13,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:30.600730+00:00"
+        },
+        {
+          "client_elapsed_ms": 366.9676999998046,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.315,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 14,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:30.968723+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.09149999971123,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 348.968,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 15,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:31.320788+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.1329000002661,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.074,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 16,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:31.671955+00:00"
+        },
+        {
+          "client_elapsed_ms": 371.18119999922783,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.149,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 17,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:32.044214+00:00"
+        },
+        {
+          "client_elapsed_ms": 369.99660000037693,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 357.979,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 18,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:32.414591+00:00"
+        },
+        {
+          "client_elapsed_ms": 357.74299999957293,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 356.022,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 19,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:32.772754+00:00"
+        },
+        {
+          "client_elapsed_ms": 384.4637000001967,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 363.888,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 20,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:33.157279+00:00"
+        },
+        {
+          "client_elapsed_ms": 351.8134000005375,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 349.851,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 21,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:33.509911+00:00"
+        },
+        {
+          "client_elapsed_ms": 370.48200000026554,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 353.585,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 22,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:33.881574+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 5896.0,
+        "llamacpp:prompt_tokens_cached_total": 0.0,
+        "llamacpp:prompt_seconds_total": 7.709900000000005,
+        "llamacpp:tokens_predicted_total": 22.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.0
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 20,
+        "processed_tokens": {
+          "median": 268.0,
+          "min": 268,
+          "max": 268
+        },
+        "cached_tokens": {
+          "median": 0.0,
+          "min": 0,
+          "max": 0
+        },
+        "total_input_tokens": {
+          "median": 268.0,
+          "min": 268,
+          "max": 268
+        },
+        "generated_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "prefill_ms": {
+          "median": 349.08299999999997,
+          "min": 348.604,
+          "max": 363.888
+        },
+        "generation_ms": {
+          "median": 0.001,
+          "min": 0.001,
+          "max": 0.001
+        },
+        "client_elapsed_ms": {
+          "median": 351.80250000030355,
+          "min": 350.4672999997638,
+          "max": 384.4637000001967
+        }
+      }
+    },
+    {
+      "case_number": 12,
+      "repeat": 3,
+      "words": 256,
+      "cache_mode": "on",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 268,
+      "directory": "case-012-w256-cache-on",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 31.011299999590847,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 14.428,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:33.945061+00:00"
+        },
+        {
+          "client_elapsed_ms": 29.008400000748225,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.006,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 2,
+          "phase": "warmup",
+          "timestamp_utc": "2026-12-06T15:35:33.974613+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.287899999748333,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.447,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:33.990402+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.956299999539624,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.031,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.005975+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.962800000830612,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.141,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.020555+00:00"
+        },
+        {
+          "client_elapsed_ms": 31.301799999710056,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.118,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.052357+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.64529999975639,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.904,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 7,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.067929+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.226099999381404,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.227,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 8,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.083468+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.325900000789261,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.424,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 9,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.099465+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.102700000170444,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.246,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 10,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.115049+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.062000000398257,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.118,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 11,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.130288+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.088099999957194,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.743,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 12,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.146010+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.613399999689136,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.742,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 13,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.161054+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.124699999432778,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 12.972,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 14,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.177056+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.079200000400306,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.373,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 15,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.192055+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.286200000446115,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.321,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 16,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.207650+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.97049999943556,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.377,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 17,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.223650+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.40220000060799,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.488,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 18,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.238650+00:00"
+        },
+        {
+          "client_elapsed_ms": 33.018799999808834,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.143,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 19,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.272650+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.832799999567214,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.016,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 20,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.288228+00:00"
+        },
+        {
+          "client_elapsed_ms": 15.203300000393938,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.581,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 21,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.303227+00:00"
+        },
+        {
+          "client_elapsed_ms": 14.856599999802711,
+          "processed_tokens": 1,
+          "cached_tokens": 267,
+          "prefill_ms": 13.12,
+          "generated_tokens": 1,
+          "generation_ms": 0.001,
+          "total_input_tokens": 268,
+          "index": 22,
+          "phase": "measured",
+          "timestamp_utc": "2026-12-06T15:35:34.318236+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 22.0,
+        "llamacpp:prompt_tokens_cached_total": 5874.0,
+        "llamacpp:prompt_seconds_total": 0.2757999999999896,
+        "llamacpp:tokens_predicted_total": 22.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.0
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 20,
+        "processed_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "cached_tokens": {
+          "median": 267.0,
+          "min": 267,
+          "max": 267
+        },
+        "total_input_tokens": {
+          "median": 268.0,
+          "min": 268,
+          "max": 268
+        },
+        "generated_tokens": {
+          "median": 1.0,
+          "min": 1,
+          "max": 1
+        },
+        "prefill_ms": {
+          "median": 13.142,
+          "min": 12.742,
+          "max": 13.581
+        },
+        "generation_ms": {
+          "median": 0.001,
+          "min": 0.001,
+          "max": 0.001
+        },
+        "client_elapsed_ms": {
+          "median": 15.095400000063819,
+          "min": 14.613399999689136,
+          "max": 33.018799999808834
+        }
+      }
+    }
+  ],
+  "native_properties": {
+    "total_slots": 4,
+    "model_path": "<home>\\.cache\\huggingface\\hub\\models--Qwen--Qwen2.5-0.5B-Instruct-GGUF\\snapshots\\9217f5db79a29953eb74d5343926648285ec7e67\\qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "default_generation_settings": {
+      "params": {
+        "seed": 4294967295,
+        "temperature": 0.800000011920929,
+        "dynatemp_range": 0.0,
+        "dynatemp_exponent": 1.0,
+        "top_k": 40,
+        "top_p": 0.949999988079071,
+        "min_p": 0.05000000074505806,
+        "top_n_sigma": -1.0,
+        "xtc_probability": 0.0,
+        "xtc_threshold": 0.10000000149011612,
+        "typical_p": 1.0,
+        "repeat_last_n": 64,
+        "repeat_penalty": 1.0,
+        "presence_penalty": 0.0,
+        "frequency_penalty": 0.0,
+        "dry_multiplier": 0.0,
+        "dry_base": 1.75,
+        "dry_allowed_length": 2,
+        "dry_penalty_last_n": 64,
+        "mirostat": 0,
+        "mirostat_tau": 5.0,
+        "mirostat_eta": 0.10000000149011612,
+        "adaptive_target": -1.0,
+        "adaptive_decay": 0.8999999761581421,
+        "max_tokens": -1,
+        "n_predict": -1,
+        "n_keep": 0,
+        "n_discard": 0,
+        "ignore_eos": false,
+        "stream": false,
+        "n_probs": 0,
+        "min_keep": 0,
+        "chat_format": "Content-only",
+        "reasoning_format": "none",
+        "reasoning_in_content": false,
+        "generation_prompt": "",
+        "samplers": [
+          "penalties",
+          "dry",
+          "top_n_sigma",
+          "top_k",
+          "typ_p",
+          "top_p",
+          "min_p",
+          "xtc",
+          "temperature"
+        ],
+        "speculative.types": "none",
+        "timings_per_token": false,
+        "post_sampling_probs": false,
+        "backend_sampling": false,
+        "lora": []
+      },
+      "n_ctx": 2048
+    }
+  },
+  "prompts": {
+    "32": {
+      "text": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "text_tokens": 44
+    },
+    "256": {
+      "text": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "text_tokens": 268
+    }
+  },
+  "finished_utc": "2026-12-06T15:35:34.328236+00:00",
+  "telemetry_warnings": []
+}

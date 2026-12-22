@@ -1,0 +1,366 @@
+﻿{
+    "launch_requested_at_utc":  "2026-12-06T23:22:19.6241521Z",
+    "observations":  [
+                         {
+                             "observed_at_utc":  "2026-12-06T23:22:20.6558384Z",
+                             "seconds_since_launch_request":  1.0307802,
+                             "native_ready":  false,
+                             "workers":  [
+                                             {
+                                                 "latency_seconds":  0.002785100004984997,
+                                                 "consecutive_failures":  0,
+                                                 "last_checked_at":  "2026-12-06T23:22:19.393336+00:00",
+                                                 "last_error":  null,
+                                                 "details":  null,
+                                                 "worker_id":  "llama-9931",
+                                                 "worker":  "llama-9931",
+                                                 "provider":  "llama_cpp",
+                                                 "status":  "HEALTHY",
+                                                 "orchestrator_status":  "HEALTHY",
+                                                 "active_requests":  0,
+                                                 "max_concurrency":  2,
+                                                 "utilization":  0.0,
+                                                 "token_capacity":  2048,
+                                                 "reserved_tokens":  0,
+                                                 "available_tokens":  2048,
+                                                 "token_utilization":  0.0
+                                             },
+                                             {
+                                                 "latency_seconds":  2.023369599999569,
+                                                 "consecutive_failures":  211,
+                                                 "last_checked_at":  "2026-12-06T23:22:16.732260+00:00",
+                                                 "last_error":  "Health check failed.",
+                                                 "details":  null,
+                                                 "worker_id":  "llama-9932",
+                                                 "worker":  "llama-9932",
+                                                 "provider":  "llama_cpp",
+                                                 "status":  "UNHEALTHY",
+                                                 "orchestrator_status":  "UNHEALTHY",
+                                                 "active_requests":  0,
+                                                 "max_concurrency":  2,
+                                                 "utilization":  0.0,
+                                                 "token_capacity":  2048,
+                                                 "reserved_tokens":  0,
+                                                 "available_tokens":  2048,
+                                                 "token_utilization":  0.0
+                                             }
+                                         ],
+                             "availability":  {
+                                                  "model":  "arcspot-chat",
+                                                  "status":  "available",
+                                                  "deployments":  {
+                                                                      "total":  2,
+                                                                      "healthy":  1,
+                                                                      "degraded":  0,
+                                                                      "unhealthy":  1,
+                                                                      "unknown":  0
+                                                                  },
+                                                  "available_capacity":  2,
+                                                  "routable_workers":  [
+                                                                           "llama-9931"
+                                                                       ]
+                                              }
+                         },
+                         {
+                             "observed_at_utc":  "2026-12-06T23:22:21.1699922Z",
+                             "seconds_since_launch_request":  1.5457741,
+                             "native_ready":  true,
+                             "workers":  [
+                                             {
+                                                 "latency_seconds":  0.002785100004984997,
+                                                 "consecutive_failures":  0,
+                                                 "last_checked_at":  "2026-12-06T23:22:19.393336+00:00",
+                                                 "last_error":  null,
+                                                 "details":  null,
+                                                 "worker_id":  "llama-9931",
+                                                 "worker":  "llama-9931",
+                                                 "provider":  "llama_cpp",
+                                                 "status":  "HEALTHY",
+                                                 "orchestrator_status":  "HEALTHY",
+                                                 "active_requests":  0,
+                                                 "max_concurrency":  2,
+                                                 "utilization":  0.0,
+                                                 "token_capacity":  2048,
+                                                 "reserved_tokens":  0,
+                                                 "available_tokens":  2048,
+                                                 "token_utilization":  0.0
+                                             },
+                                             {
+                                                 "latency_seconds":  0.0040791999999783,
+                                                 "consecutive_failures":  212,
+                                                 "last_checked_at":  "2026-12-06T23:22:20.758460+00:00",
+                                                 "last_error":  "Health check failed.",
+                                                 "details":  null,
+                                                 "worker_id":  "llama-9932",
+                                                 "worker":  "llama-9932",
+                                                 "provider":  "llama_cpp",
+                                                 "status":  "UNHEALTHY",
+                                                 "orchestrator_status":  "UNHEALTHY",
+                                                 "active_requests":  0,
+                                                 "max_concurrency":  2,
+                                                 "utilization":  0.0,
+                                                 "token_capacity":  2048,
+                                                 "reserved_tokens":  0,
+                                                 "available_tokens":  2048,
+                                                 "token_utilization":  0.0
+                                             }
+                                         ],
+                             "availability":  {
+                                                  "model":  "arcspot-chat",
+                                                  "status":  "available",
+                                                  "deployments":  {
+                                                                      "total":  2,
+                                                                      "healthy":  1,
+                                                                      "degraded":  0,
+                                                                      "unhealthy":  1,
+                                                                      "unknown":  0
+                                                                  },
+                                                  "available_capacity":  2,
+                                                  "routable_workers":  [
+                                                                           "llama-9931"
+                                                                       ]
+                                              }
+                         },
+                         {
+                             "observed_at_utc":  "2026-12-06T23:22:21.6914992Z",
+                             "seconds_since_launch_request":  2.0666845,
+                             "native_ready":  true,
+                             "workers":  [
+                                             {
+                                                 "latency_seconds":  0.0028068000028724782,
+                                                 "consecutive_failures":  0,
+                                                 "last_checked_at":  "2026-12-06T23:22:21.385992+00:00",
+                                                 "last_error":  null,
+                                                 "details":  null,
+                                                 "worker_id":  "llama-9931",
+                                                 "worker":  "llama-9931",
+                                                 "provider":  "llama_cpp",
+                                                 "status":  "HEALTHY",
+                                                 "orchestrator_status":  "HEALTHY",
+                                                 "active_requests":  0,
+                                                 "max_concurrency":  2,
+                                                 "utilization":  0.0,
+                                                 "token_capacity":  2048,
+                                                 "reserved_tokens":  0,
+                                                 "available_tokens":  2048,
+                                                 "token_utilization":  0.0
+                                             },
+                                             {
+                                                 "latency_seconds":  0.0040791999999783,
+                                                 "consecutive_failures":  212,
+                                                 "last_checked_at":  "2026-12-06T23:22:20.758460+00:00",
+                                                 "last_error":  "Health check failed.",
+                                                 "details":  null,
+                                                 "worker_id":  "llama-9932",
+                                                 "worker":  "llama-9932",
+                                                 "provider":  "llama_cpp",
+                                                 "status":  "UNHEALTHY",
+                                                 "orchestrator_status":  "UNHEALTHY",
+                                                 "active_requests":  0,
+                                                 "max_concurrency":  2,
+                                                 "utilization":  0.0,
+                                                 "token_capacity":  2048,
+                                                 "reserved_tokens":  0,
+                                                 "available_tokens":  2048,
+                                                 "token_utilization":  0.0
+                                             }
+                                         ],
+                             "availability":  {
+                                                  "model":  "arcspot-chat",
+                                                  "status":  "available",
+                                                  "deployments":  {
+                                                                      "total":  2,
+                                                                      "healthy":  1,
+                                                                      "degraded":  0,
+                                                                      "unhealthy":  1,
+                                                                      "unknown":  0
+                                                                  },
+                                                  "available_capacity":  2,
+                                                  "routable_workers":  [
+                                                                           "llama-9931"
+                                                                       ]
+                                              }
+                         },
+                         {
+                             "observed_at_utc":  "2026-12-06T23:22:22.2111074Z",
+                             "seconds_since_launch_request":  2.58642,
+                             "native_ready":  true,
+                             "workers":  [
+                                             {
+                                                 "latency_seconds":  0.0028068000028724782,
+                                                 "consecutive_failures":  0,
+                                                 "last_checked_at":  "2026-12-06T23:22:21.385992+00:00",
+                                                 "last_error":  null,
+                                                 "details":  null,
+                                                 "worker_id":  "llama-9931",
+                                                 "worker":  "llama-9931",
+                                                 "provider":  "llama_cpp",
+                                                 "status":  "HEALTHY",
+                                                 "orchestrator_status":  "HEALTHY",
+                                                 "active_requests":  0,
+                                                 "max_concurrency":  2,
+                                                 "utilization":  0.0,
+                                                 "token_capacity":  2048,
+                                                 "reserved_tokens":  0,
+                                                 "available_tokens":  2048,
+                                                 "token_utilization":  0.0
+                                             },
+                                             {
+                                                 "latency_seconds":  0.0040791999999783,
+                                                 "consecutive_failures":  212,
+                                                 "last_checked_at":  "2026-12-06T23:22:20.758460+00:00",
+                                                 "last_error":  "Health check failed.",
+                                                 "details":  null,
+                                                 "worker_id":  "llama-9932",
+                                                 "worker":  "llama-9932",
+                                                 "provider":  "llama_cpp",
+                                                 "status":  "UNHEALTHY",
+                                                 "orchestrator_status":  "UNHEALTHY",
+                                                 "active_requests":  0,
+                                                 "max_concurrency":  2,
+                                                 "utilization":  0.0,
+                                                 "token_capacity":  2048,
+                                                 "reserved_tokens":  0,
+                                                 "available_tokens":  2048,
+                                                 "token_utilization":  0.0
+                                             }
+                                         ],
+                             "availability":  {
+                                                  "model":  "arcspot-chat",
+                                                  "status":  "available",
+                                                  "deployments":  {
+                                                                      "total":  2,
+                                                                      "healthy":  1,
+                                                                      "degraded":  0,
+                                                                      "unhealthy":  1,
+                                                                      "unknown":  0
+                                                                  },
+                                                  "available_capacity":  2,
+                                                  "routable_workers":  [
+                                                                           "llama-9931"
+                                                                       ]
+                                              }
+                         },
+                         {
+                             "observed_at_utc":  "2026-12-06T23:22:22.7314967Z",
+                             "seconds_since_launch_request":  3.1066594999999997,
+                             "native_ready":  true,
+                             "workers":  [
+                                             {
+                                                 "latency_seconds":  0.0028068000028724782,
+                                                 "consecutive_failures":  0,
+                                                 "last_checked_at":  "2026-12-06T23:22:21.385992+00:00",
+                                                 "last_error":  null,
+                                                 "details":  null,
+                                                 "worker_id":  "llama-9931",
+                                                 "worker":  "llama-9931",
+                                                 "provider":  "llama_cpp",
+                                                 "status":  "HEALTHY",
+                                                 "orchestrator_status":  "HEALTHY",
+                                                 "active_requests":  0,
+                                                 "max_concurrency":  2,
+                                                 "utilization":  0.0,
+                                                 "token_capacity":  2048,
+                                                 "reserved_tokens":  0,
+                                                 "available_tokens":  2048,
+                                                 "token_utilization":  0.0
+                                             },
+                                             {
+                                                 "latency_seconds":  0.0040791999999783,
+                                                 "consecutive_failures":  212,
+                                                 "last_checked_at":  "2026-12-06T23:22:20.758460+00:00",
+                                                 "last_error":  "Health check failed.",
+                                                 "details":  null,
+                                                 "worker_id":  "llama-9932",
+                                                 "worker":  "llama-9932",
+                                                 "provider":  "llama_cpp",
+                                                 "status":  "UNHEALTHY",
+                                                 "orchestrator_status":  "UNHEALTHY",
+                                                 "active_requests":  0,
+                                                 "max_concurrency":  2,
+                                                 "utilization":  0.0,
+                                                 "token_capacity":  2048,
+                                                 "reserved_tokens":  0,
+                                                 "available_tokens":  2048,
+                                                 "token_utilization":  0.0
+                                             }
+                                         ],
+                             "availability":  {
+                                                  "model":  "arcspot-chat",
+                                                  "status":  "available",
+                                                  "deployments":  {
+                                                                      "total":  2,
+                                                                      "healthy":  1,
+                                                                      "degraded":  0,
+                                                                      "unhealthy":  1,
+                                                                      "unknown":  0
+                                                                  },
+                                                  "available_capacity":  2,
+                                                  "routable_workers":  [
+                                                                           "llama-9931"
+                                                                       ]
+                                              }
+                         },
+                         {
+                             "observed_at_utc":  "2026-12-06T23:22:23.2523677Z",
+                             "seconds_since_launch_request":  3.6275375,
+                             "native_ready":  true,
+                             "workers":  [
+                                             {
+                                                 "latency_seconds":  0.0028068000028724782,
+                                                 "consecutive_failures":  0,
+                                                 "last_checked_at":  "2026-12-06T23:22:21.385992+00:00",
+                                                 "last_error":  null,
+                                                 "details":  null,
+                                                 "worker_id":  "llama-9931",
+                                                 "worker":  "llama-9931",
+                                                 "provider":  "llama_cpp",
+                                                 "status":  "HEALTHY",
+                                                 "orchestrator_status":  "HEALTHY",
+                                                 "active_requests":  0,
+                                                 "max_concurrency":  2,
+                                                 "utilization":  0.0,
+                                                 "token_capacity":  2048,
+                                                 "reserved_tokens":  0,
+                                                 "available_tokens":  2048,
+                                                 "token_utilization":  0.0
+                                             },
+                                             {
+                                                 "latency_seconds":  0.004986800006008707,
+                                                 "consecutive_failures":  0,
+                                                 "last_checked_at":  "2026-12-06T23:22:22.775109+00:00",
+                                                 "last_error":  null,
+                                                 "details":  null,
+                                                 "worker_id":  "llama-9932",
+                                                 "worker":  "llama-9932",
+                                                 "provider":  "llama_cpp",
+                                                 "status":  "HEALTHY",
+                                                 "orchestrator_status":  "HEALTHY",
+                                                 "active_requests":  0,
+                                                 "max_concurrency":  2,
+                                                 "utilization":  0.0,
+                                                 "token_capacity":  2048,
+                                                 "reserved_tokens":  0,
+                                                 "available_tokens":  2048,
+                                                 "token_utilization":  0.0
+                                             }
+                                         ],
+                             "availability":  {
+                                                  "model":  "arcspot-chat",
+                                                  "status":  "available",
+                                                  "deployments":  {
+                                                                      "total":  2,
+                                                                      "healthy":  2,
+                                                                      "degraded":  0,
+                                                                      "unhealthy":  0,
+                                                                      "unknown":  0
+                                                                  },
+                                                  "available_capacity":  4,
+                                                  "routable_workers":  [
+                                                                           "llama-9931",
+                                                                           "llama-9932"
+                                                                       ]
+                                              }
+                         }
+                     ]
+}

@@ -1,0 +1,26 @@
+﻿{
+    "passed":  true,
+    "gateway_pid":  9496,
+    "gateway_identity_unchanged":  true,
+    "primary_identity_unchanged":  true,
+    "secondary_pid":  2312,
+    "benchmark_exit_code":  0,
+    "native_ready_seconds_observed":  1.5428511,
+    "gateway_recovery_seconds_observed":  3.6275375,
+    "scope":  "Backend restart and health-based routing recovery, followed by streaming load.",
+    "distribution":  [
+                         {
+                             "Worker":  "llama-9931",
+                             "Attempts":  20,
+                             "Successful":  20,
+                             "Failed":  0
+                         },
+                         {
+                             "Worker":  "llama-9932",
+                             "Attempts":  20,
+                             "Successful":  20,
+                             "Failed":  0
+                         }
+                     ],
+    "available_ram_mib":  1676
+}

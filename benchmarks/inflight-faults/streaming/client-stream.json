@@ -1,0 +1,347 @@
+{
+  "client_post_calls": 1,
+  "started_at_utc": "2026-12-07T02:30:54.606582+00:00",
+  "events": [
+    {
+      "received_at_utc": "2026-12-07T02:30:54.798352+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"1\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:54.815191+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:54.830219+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:54.844875+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"2\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:54.868875+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:54.874875+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:54.889462+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"3\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:54.905460+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:54.920468+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:54.934149+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"4\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:54.949152+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:54.962744+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:54.978746+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"5\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:54.993747+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610654, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.009744+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.023297+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"6\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.037299+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.050813+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.064812+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"7\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.079812+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.093812+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.105810+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"8\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.119387+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.131934+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.144970+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"9\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.157934+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.170934+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.182932+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"1\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.196444+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"0\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.209443+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.222444+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.235049+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"1\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.248049+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"1\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.260593+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.273590+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.286591+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"1\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.299591+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"2\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.312113+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.325112+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.337632+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"1\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.351208+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"3\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.364210+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.377212+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.390208+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"1\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.402778+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"4\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.415776+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.428777+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.440776+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"1\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.453776+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"5\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.466776+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.478776+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.491777+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"1\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.503777+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"6\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.516777+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.528776+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.541358+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"1\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.554357+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"7\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.566359+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.579357+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.591864+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"1\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.603866+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"8\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.615862+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.628487+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.641488+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"1\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.653459+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"9\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.665993+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.678543+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.690465+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"2\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.703466+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"0\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.715466+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.728466+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.741063+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"2\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.753604+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"1\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.765604+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.778605+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.791115+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"2\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.803115+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"2\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.816116+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.828699+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \" \"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.840697+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"2\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.853698+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \"3\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.865698+00:00",
+      "data": "{\"id\": \"chatcmpl-stream-fault-c244d15357dd4302b3a27a950cd750c9\", \"object\": \"chat.completion.chunk\", \"created\": 1796610655, \"model\": \"arcspot-chat\", \"choices\": [{\"index\": 0, \"delta\": {\"content\": \",\"}, \"finish_reason\": null}]}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.919655+00:00",
+      "data": "{\"error\": {\"message\": \"Inference provider failed.\", \"type\": \"inference_provider_error\"}}"
+    },
+    {
+      "received_at_utc": "2026-12-07T02:30:55.919655+00:00",
+      "data": "[DONE]"
+    }
+  ],
+  "http_status": 200,
+  "response_request_id": "stream-fault-c244d15357dd4302b3a27a950cd750c9",
+  "diagnostic_id": "6f337cb471044d56ae0e48dd7af8af32",
+  "elapsed_seconds": 1.3119999999980791,
+  "finished_at_utc": "2026-12-07T02:30:55.920656+00:00"
+}

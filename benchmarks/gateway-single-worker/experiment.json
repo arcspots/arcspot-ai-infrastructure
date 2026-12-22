@@ -1,0 +1,3639 @@
+{
+  "schema_version": "1.0",
+  "status": "completed",
+  "started_utc": "2026-12-06T15:16:24.850373+00:00",
+  "configuration": {
+    "url": "http://127.0.0.1:8002",
+    "native_url": "http://127.0.0.1:9931",
+    "benchmark": "<project>\\scripts\\benchmark.py",
+    "output_dir": "results\\gpu_concurrency_compare_long",
+    "model": "arcspot-chat",
+    "engine": "llama_cpp",
+    "hardware": "Not specified",
+    "concurrencies": [
+      1,
+      2,
+      4
+    ],
+    "max_tokens": [
+      64
+    ],
+    "prompt_modes": [
+      "unique"
+    ],
+    "prompt": "Explain AI inference in one short sentence.",
+    "requests": 100,
+    "warmup": 2,
+    "repeats": 3,
+    "monitor_process": [
+      "gateway=5828",
+      "llama=11316"
+    ],
+    "expected_worker_capacity": 4,
+    "rate": null,
+    "interval": 1.0,
+    "timeout": 120.0,
+    "telemetry_timeout": 2,
+    "gpu_index": 0,
+    "no_gpu": false,
+    "rate_limit_capacity": 200,
+    "rate_limit_refill": 20.0,
+    "initial_wait": null,
+    "cooldown": null,
+    "experiment_nonce": "20261206151624850373"
+  },
+  "environment": {
+    "platform": "Windows-10-10.0.19045-SP0",
+    "python": "3.11.9",
+    "logical_cpus": 8
+  },
+  "preflight": {
+    "timestamp_utc": "2026-12-06T15:16:24.818819+00:00",
+    "gateway": {
+      "arcspot_inference_waiting_requests": 0.0,
+      "arcspot_inference_queue_rejected_total": 0.0,
+      "arcspot_inference_queue_timeouts_total": 0.0,
+      "arcspot_inference_queue_wait_seconds_count": 0.0,
+      "arcspot_inference_queue_wait_seconds_sum": 0.0,
+      "arcspot_worker_health_status{provider=\"llama_cpp\",worker=\"llama_cpp-local\"}": 1.0,
+      "arcspot_worker_routing_duration_seconds_count": 0.0,
+      "arcspot_worker_routing_duration_seconds_sum": 0.0,
+      "arcspot_worker_max_concurrency{provider=\"llama_cpp\",worker=\"llama_cpp-local\"}": 4.0,
+      "arcspot_worker_token_capacity{provider=\"llama_cpp\",worker=\"llama_cpp-local\"}": 2048.0,
+      "arcspot_rate_limit_rejected_total": 0.0,
+      "arcspot_system_cpu_usage_percent": 0.2,
+      "arcspot_system_memory_usage_percent": 92.1,
+      "arcspot_system_memory_used_bytes": 7756800000.0,
+      "arcspot_system_memory_available_bytes": 667774976.0,
+      "arcspot_process_cpu_usage_percent": 0.0,
+      "arcspot_process_memory_rss_bytes": 60407808.0,
+      "arcspot_resource_monitor_up": 1.0
+    },
+    "native": {
+      "llamacpp:prompt_tokens_total": 0.0,
+      "llamacpp:prompt_tokens_cached_total": 0.0,
+      "llamacpp:prompt_seconds_total": 0.0,
+      "llamacpp:tokens_predicted_total": 0.0,
+      "llamacpp:tokens_predicted_seconds_total": 0.0,
+      "llamacpp:requests_processing": 0.0,
+      "llamacpp:requests_deferred": 0.0,
+      "llamacpp:n_busy_slots_per_decode": 0.0
+    }
+  },
+  "native_properties": {
+    "total_slots": 4,
+    "model_path": "<home>\\.cache\\huggingface\\hub\\models--Qwen--Qwen2.5-0.5B-Instruct-GGUF\\snapshots\\9217f5db79a29953eb74d5343926648285ec7e67\\qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "default_generation_settings": {
+      "params": {
+        "seed": 4294967295,
+        "temperature": 0.800000011920929,
+        "dynatemp_range": 0.0,
+        "dynatemp_exponent": 1.0,
+        "top_k": 40,
+        "top_p": 0.949999988079071,
+        "min_p": 0.05000000074505806,
+        "top_n_sigma": -1.0,
+        "xtc_probability": 0.0,
+        "xtc_threshold": 0.10000000149011612,
+        "typical_p": 1.0,
+        "repeat_last_n": 64,
+        "repeat_penalty": 1.0,
+        "presence_penalty": 0.0,
+        "frequency_penalty": 0.0,
+        "dry_multiplier": 0.0,
+        "dry_base": 1.75,
+        "dry_allowed_length": 2,
+        "dry_penalty_last_n": 64,
+        "mirostat": 0,
+        "mirostat_tau": 5.0,
+        "mirostat_eta": 0.10000000149011612,
+        "adaptive_target": -1.0,
+        "adaptive_decay": 0.8999999761581421,
+        "max_tokens": -1,
+        "n_predict": -1,
+        "n_keep": 0,
+        "n_discard": 0,
+        "ignore_eos": false,
+        "stream": false,
+        "n_probs": 0,
+        "min_keep": 0,
+        "chat_format": "Content-only",
+        "reasoning_format": "none",
+        "reasoning_in_content": false,
+        "generation_prompt": "",
+        "samplers": [
+          "penalties",
+          "dry",
+          "top_n_sigma",
+          "top_k",
+          "typ_p",
+          "top_p",
+          "min_p",
+          "xtc",
+          "temperature"
+        ],
+        "speculative.types": "none",
+        "timings_per_token": false,
+        "post_sampling_probs": false,
+        "backend_sampling": false,
+        "lora": []
+      },
+      "n_ctx": 2048
+    }
+  },
+  "runs": [
+    {
+      "case_number": 1,
+      "repeat": 1,
+      "prompt_mode": "unique",
+      "max_tokens": 64,
+      "concurrency": 1,
+      "status": "passed",
+      "directory": "case-001-unique-c1-t64",
+      "command": [
+        "<project>\\.venv\\Scripts\\python.exe",
+        "<project>\\scripts\\benchmark.py",
+        "--url",
+        "http://127.0.0.1:8002",
+        "--model",
+        "arcspot-chat",
+        "--engine",
+        "llama_cpp",
+        "--requests",
+        "100",
+        "--warmup",
+        "2",
+        "--concurrency",
+        "1",
+        "--max-tokens",
+        "64",
+        "--timeout",
+        "120.0",
+        "--hardware",
+        "Not specified",
+        "--prompt-mode",
+        "unique",
+        "--prompt",
+        "Experiment 20261206151624850373-000001. Explain AI inference in one short sentence.",
+        "--output-dir",
+        "<project>\\results\\gpu_concurrency_compare_long\\profile-20261206-151624-850373\\case-001-unique-c1-t64",
+        "--monitor-process",
+        "gateway=5828",
+        "--monitor-process",
+        "llama=11316"
+      ],
+      "benchmark_exit_code": 0,
+      "execution_error": null,
+      "benchmark_report": "arcspot_llama_cpp_c1_20261206_121723.json",
+      "benchmark_summary": {
+        "requests_total": 100,
+        "requests_successful": 100,
+        "requests_failed": 0,
+        "requests_gateway_failed": 0,
+        "requests_dropped": 0,
+        "success_rate": 1.0,
+        "error_rate": 0.0,
+        "gateway_error_rate": 0.0,
+        "drop_rate": 0.0,
+        "batch_duration_seconds": 45.01103019999982,
+        "requests_per_second": 2.22167765446969,
+        "latency_seconds": {
+          "count": 100,
+          "min": 0.32928020000008473,
+          "mean": 0.450023208000016,
+          "p50": 0.43988850000005186,
+          "p95": 0.5752450999998473,
+          "p99": 0.6763349999996535,
+          "max": 0.7225385000001552
+        },
+        "ttft_seconds": {
+          "count": 100,
+          "min": 0.06254679999983637,
+          "mean": 0.06815052300000843,
+          "p50": 0.0666841000002023,
+          "p95": 0.07455950000030498,
+          "p99": 0.08049299999993309,
+          "max": 0.12987140000041109
+        },
+        "generation_seconds": {
+          "count": 100,
+          "min": 0.2599083000000064,
+          "mean": 0.38187268500000754,
+          "p50": 0.37663579999980357,
+          "p95": 0.505750899999839,
+          "p99": 0.6068075999996836,
+          "max": 0.6555081999999857
+        },
+        "mean_chunk_interval_seconds": {
+          "count": 100,
+          "min": 0.012313746666662458,
+          "mean": 0.012730596486650536,
+          "p50": 0.012620451851860169,
+          "p95": 0.013360431578947004,
+          "p99": 0.01355636153847137,
+          "max": 0.013560730434797417
+        },
+        "content_chunks_total": 2973,
+        "content_chunks_per_second": 66.05047666738389,
+        "completion_tokens_total": 3073,
+        "token_usage_coverage": 1.0,
+        "completion_tokens_per_second": 68.27215432185358
+      },
+      "benchmark_resource_metrics": {
+        "monitor": "psutil",
+        "schema_version": "2.0",
+        "metrics": {
+          "system_cpu_percent": {
+            "count": 44,
+            "min": 25.9,
+            "mean": 33.82954545454545,
+            "max": 48.0
+          },
+          "process_cpu_percent": {
+            "count": 44,
+            "min": 0.0,
+            "mean": 4.9772727272727275,
+            "max": 12.5
+          },
+          "system_memory_percent": {
+            "count": 44,
+            "min": 92.6,
+            "mean": 94.17727272727272,
+            "max": 95.3
+          },
+          "process_rss_bytes": {
+            "count": 44,
+            "min": 39268352.0,
+            "mean": 40032442.18181818,
+            "max": 40640512.0
+          }
+        },
+        "scope": {
+          "system": "host operating system",
+          "process": "benchmark Python process",
+          "processes": [
+            "gateway",
+            "llama",
+            "benchmark_client"
+          ]
+        },
+        "sampling_interval_seconds": 1.0,
+        "duration_seconds": 45.011268499999915,
+        "sample_count": 44,
+        "sampling_errors": 0,
+        "system_sampling_errors": 0,
+        "system_error_counts": {},
+        "system": {
+          "cpu_percent": {
+            "count": 44,
+            "min": 25.9,
+            "mean": 33.82954545454545,
+            "max": 48.0
+          },
+          "memory_percent": {
+            "count": 44,
+            "min": 92.6,
+            "mean": 94.17727272727272,
+            "max": 95.3
+          },
+          "memory_available_bytes": {
+            "count": 44,
+            "min": 399888384.0,
+            "mean": 490478126.54545456,
+            "max": 623017984.0
+          },
+          "memory_used_bytes": {
+            "count": 44,
+            "min": 7801556992.0,
+            "mean": 7934096849.454545,
+            "max": 8024686592.0
+          }
+        },
+        "processes": {
+          "gateway": {
+            "identity": {
+              "label": "gateway",
+              "pid": 5828,
+              "name": "python.exe",
+              "create_time": 1796569910.129102
+            },
+            "sample_status_counts": {
+              "running": 44
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 44,
+                "min": 1.5,
+                "mean": 6.115909090909091,
+                "max": 14.1
+              },
+              "rss_bytes": {
+                "count": 44,
+                "min": 60682240.0,
+                "mean": 62250635.63636363,
+                "max": 63598592.0
+              },
+              "memory_percent": {
+                "count": 44,
+                "min": 0.7203003139371669,
+                "mean": 0.7389172250671846,
+                "max": 0.7549175143099824
+              },
+              "threads": {
+                "count": 44,
+                "min": 3,
+                "mean": 3.022727272727273,
+                "max": 4
+              }
+            }
+          },
+          "llama": {
+            "identity": {
+              "label": "llama",
+              "pid": 11316,
+              "name": "llama.exe",
+              "create_time": 1796569449.7756305
+            },
+            "sample_status_counts": {
+              "running": 44
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 44,
+                "min": 179.3,
+                "mean": 198.3068181818182,
+                "max": 215.6
+              },
+              "rss_bytes": {
+                "count": 44,
+                "min": 631816192.0,
+                "mean": 698158731.6363636,
+                "max": 763363328.0
+              },
+              "memory_percent": {
+                "count": 44,
+                "min": 7.49968032571285,
+                "mean": 8.287168594561555,
+                "max": 9.061149436911368
+              },
+              "threads": {
+                "count": 44,
+                "min": 27,
+                "mean": 27,
+                "max": 27
+              }
+            }
+          },
+          "benchmark_client": {
+            "identity": {
+              "label": "benchmark_client",
+              "pid": 10984,
+              "name": "python.exe",
+              "create_time": 1796570195.94719
+            },
+            "sample_status_counts": {
+              "running": 44
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 44,
+                "min": 0.0,
+                "mean": 4.9772727272727275,
+                "max": 12.5
+              },
+              "rss_bytes": {
+                "count": 44,
+                "min": 39268352.0,
+                "mean": 40032442.18181818,
+                "max": 40640512.0
+              },
+              "memory_percent": {
+                "count": 44,
+                "min": 0.4661167134468862,
+                "mean": 0.4751864906640743,
+                "max": 0.48240430070094975
+              },
+              "threads": {
+                "count": 44,
+                "min": 6,
+                "mean": 6.7272727272727275,
+                "max": 8
+              }
+            }
+          }
+        }
+      },
+      "report_error": null,
+      "telemetry": {
+        "scope": "Warmup and measured requests; all traffic reaching the observed servers during the snapshots",
+        "gateway_counter_deltas": {
+          "arcspot_inference_queue_wait_seconds_count": 102.0,
+          "arcspot_inference_queue_wait_seconds_sum": 0.0,
+          "arcspot_worker_routing_duration_seconds_count": 102.0,
+          "arcspot_worker_routing_duration_seconds_sum": 0.8930462999987867,
+          "arcspot_rate_limit_rejected_total": 0.0,
+          "arcspot_inference_queue_rejected_total": 0.0,
+          "arcspot_inference_queue_timeouts_total": 0.0
+        },
+        "native_counter_deltas": {
+          "llamacpp:prompt_tokens_total": 4641.0,
+          "llamacpp:prompt_tokens_cached_total": 3315.0,
+          "llamacpp:prompt_seconds_total": 5.26385,
+          "llamacpp:tokens_predicted_total": 3148.0,
+          "llamacpp:tokens_predicted_seconds_total": 38.8119
+        },
+        "queue_wait_mean_seconds": 0.0,
+        "prompt_cache_reuse_ratio": 0.4166666666666667,
+        "issues": []
+      },
+      "resources": {
+        "arcspot_inference_waiting_requests": {
+          "samples": 47,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "arcspot_process_cpu_usage_percent": {
+          "samples": 47,
+          "mean": 5.676595744680851,
+          "max": 13.9
+        },
+        "arcspot_process_memory_rss_bytes": {
+          "samples": 47,
+          "mean": 62180765.957446806,
+          "max": 63598592.0
+        },
+        "arcspot_resource_monitor_up": {
+          "samples": 47,
+          "mean": 1.0,
+          "max": 1.0
+        },
+        "arcspot_system_cpu_usage_percent": {
+          "samples": 47,
+          "mean": 31.838297872340426,
+          "max": 46.5
+        },
+        "arcspot_system_memory_available_bytes": {
+          "samples": 47,
+          "mean": 514171838.63829786,
+          "max": 670007296.0
+        },
+        "arcspot_system_memory_usage_percent": {
+          "samples": 47,
+          "mean": 93.8936170212766,
+          "max": 95.1
+        },
+        "arcspot_system_memory_used_bytes": {
+          "samples": 47,
+          "mean": 7910403137.361702,
+          "max": 8013373440.0
+        },
+        "collection_duration_seconds": {
+          "samples": 47,
+          "mean": 0.06544680851062909,
+          "max": 0.15599999999994907
+        },
+        "gpu_memory_total_mib": {
+          "samples": 47,
+          "mean": 4096.0,
+          "max": 4096.0
+        },
+        "gpu_memory_used_mib": {
+          "samples": 47,
+          "mean": 1010.0425531914893,
+          "max": 1225.0
+        },
+        "gpu_utilization_percent": {
+          "samples": 47,
+          "mean": 86.0,
+          "max": 100.0
+        },
+        "llamacpp:n_busy_slots_per_decode": {
+          "samples": 47,
+          "mean": 0.9574468085106383,
+          "max": 1.0
+        },
+        "llamacpp:requests_deferred": {
+          "samples": 47,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "llamacpp:requests_processing": {
+          "samples": 47,
+          "mean": 0.9148936170212766,
+          "max": 1.0
+        }
+      },
+      "resource_samples": 47,
+      "telemetry_warnings": [],
+      "gpu_status": "available"
+    },
+    {
+      "case_number": 2,
+      "repeat": 1,
+      "prompt_mode": "unique",
+      "max_tokens": 64,
+      "concurrency": 2,
+      "status": "passed",
+      "directory": "case-002-unique-c2-t64",
+      "command": [
+        "<project>\\.venv\\Scripts\\python.exe",
+        "<project>\\scripts\\benchmark.py",
+        "--url",
+        "http://127.0.0.1:8002",
+        "--model",
+        "arcspot-chat",
+        "--engine",
+        "llama_cpp",
+        "--requests",
+        "100",
+        "--warmup",
+        "2",
+        "--concurrency",
+        "2",
+        "--max-tokens",
+        "64",
+        "--timeout",
+        "120.0",
+        "--hardware",
+        "Not specified",
+        "--prompt-mode",
+        "unique",
+        "--prompt",
+        "Experiment 20261206151624850373-000002. Explain AI inference in one short sentence.",
+        "--output-dir",
+        "<project>\\results\\gpu_concurrency_compare_long\\profile-20261206-151624-850373\\case-002-unique-c2-t64",
+        "--monitor-process",
+        "gateway=5828",
+        "--monitor-process",
+        "llama=11316"
+      ],
+      "benchmark_exit_code": 0,
+      "execution_error": null,
+      "benchmark_report": "arcspot_llama_cpp_c2_20261206_121806.json",
+      "benchmark_summary": {
+        "requests_total": 100,
+        "requests_successful": 100,
+        "requests_failed": 0,
+        "requests_gateway_failed": 0,
+        "requests_dropped": 0,
+        "success_rate": 1.0,
+        "error_rate": 0.0,
+        "gateway_error_rate": 0.0,
+        "drop_rate": 0.0,
+        "batch_duration_seconds": 35.407144300000255,
+        "requests_per_second": 2.824288769314821,
+        "latency_seconds": {
+          "count": 100,
+          "min": 0.46919309999975667,
+          "mean": 0.7056760120000035,
+          "p50": 0.7010773000001791,
+          "p95": 0.9196741999994629,
+          "p99": 0.9660714000001462,
+          "max": 0.9810312999998132
+        },
+        "ttft_seconds": {
+          "count": 100,
+          "min": 0.09247869999990144,
+          "mean": 0.13516058299998804,
+          "p50": 0.12695809999968333,
+          "p95": 0.19873780000034458,
+          "p99": 0.21173889999954554,
+          "max": 0.22809870000037336
+        },
+        "generation_seconds": {
+          "count": 100,
+          "min": 0.34840910000002623,
+          "mean": 0.5705154290000155,
+          "p50": 0.5710325999998531,
+          "p95": 0.783468399999947,
+          "p99": 0.8359546000001501,
+          "max": 0.8498446000003241
+        },
+        "mean_chunk_interval_seconds": {
+          "count": 100,
+          "min": 0.014349717391308766,
+          "mean": 0.019221259701411603,
+          "p50": 0.019557241935481508,
+          "p95": 0.02105744074072357,
+          "p99": 0.02177718648648364,
+          "max": 0.02181035454544723
+        },
+        "content_chunks_total": 2954,
+        "content_chunks_per_second": 83.42949024555982,
+        "completion_tokens_total": 3054,
+        "token_usage_coverage": 1.0,
+        "completion_tokens_per_second": 86.25377901487464
+      },
+      "benchmark_resource_metrics": {
+        "monitor": "psutil",
+        "schema_version": "2.0",
+        "metrics": {
+          "system_cpu_percent": {
+            "count": 35,
+            "min": 27.9,
+            "mean": 33.81142857142857,
+            "max": 44.8
+          },
+          "process_cpu_percent": {
+            "count": 35,
+            "min": 0.0,
+            "mean": 4.685714285714286,
+            "max": 9.2
+          },
+          "system_memory_percent": {
+            "count": 35,
+            "min": 93.8,
+            "mean": 94.40857142857143,
+            "max": 95.0
+          },
+          "process_rss_bytes": {
+            "count": 35,
+            "min": 39493632.0,
+            "mean": 40423658.057142854,
+            "max": 41119744.0
+          }
+        },
+        "scope": {
+          "system": "host operating system",
+          "process": "benchmark Python process",
+          "processes": [
+            "gateway",
+            "llama",
+            "benchmark_client"
+          ]
+        },
+        "sampling_interval_seconds": 1.0,
+        "duration_seconds": 35.40734739999971,
+        "sample_count": 35,
+        "sampling_errors": 0,
+        "system_sampling_errors": 0,
+        "system_error_counts": {},
+        "system": {
+          "cpu_percent": {
+            "count": 35,
+            "min": 27.9,
+            "mean": 33.81142857142857,
+            "max": 44.8
+          },
+          "memory_percent": {
+            "count": 35,
+            "min": 93.8,
+            "mean": 94.40857142857143,
+            "max": 95.0
+          },
+          "memory_available_bytes": {
+            "count": 35,
+            "min": 425439232.0,
+            "mean": 471034499.6571429,
+            "max": 526286848.0
+          },
+          "memory_used_bytes": {
+            "count": 35,
+            "min": 7898288128.0,
+            "mean": 7953540476.342857,
+            "max": 7999135744.0
+          }
+        },
+        "processes": {
+          "gateway": {
+            "identity": {
+              "label": "gateway",
+              "pid": 5828,
+              "name": "python.exe",
+              "create_time": 1796569910.129102
+            },
+            "sample_status_counts": {
+              "running": 35
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 35,
+                "min": 3.1,
+                "mean": 8.125714285714286,
+                "max": 13.9
+              },
+              "rss_bytes": {
+                "count": 35,
+                "min": 61599744.0,
+                "mean": 64262612.114285715,
+                "max": 66056192.0
+              },
+              "memory_percent": {
+                "count": 35,
+                "min": 0.7311911185488392,
+                "mean": 0.7627994563210321,
+                "max": 0.7840893123769619
+              },
+              "threads": {
+                "count": 35,
+                "min": 3,
+                "mean": 3,
+                "max": 3
+              }
+            }
+          },
+          "llama": {
+            "identity": {
+              "label": "llama",
+              "pid": 11316,
+              "name": "llama.exe",
+              "create_time": 1796569449.7756305
+            },
+            "sample_status_counts": {
+              "running": 35
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 35,
+                "min": 182.8,
+                "mean": 200.11142857142858,
+                "max": 223.4
+              },
+              "rss_bytes": {
+                "count": 35,
+                "min": 767676416.0,
+                "mean": 769473623.7714286,
+                "max": 771321856.0
+              },
+              "memory_percent": {
+                "count": 35,
+                "min": 9.112345942518916,
+                "mean": 9.133678861705326,
+                "max": 9.155617442984937
+              },
+              "threads": {
+                "count": 35,
+                "min": 27,
+                "mean": 27,
+                "max": 27
+              }
+            }
+          },
+          "benchmark_client": {
+            "identity": {
+              "label": "benchmark_client",
+              "pid": 12444,
+              "name": "python.exe",
+              "create_time": 1796570249.3368285
+            },
+            "sample_status_counts": {
+              "running": 35
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 35,
+                "min": 0.0,
+                "mean": 4.685714285714286,
+                "max": 9.2
+              },
+              "rss_bytes": {
+                "count": 35,
+                "min": 39493632.0,
+                "mean": 40423658.057142854,
+                "max": 41119744.0
+              },
+              "memory_percent": {
+                "count": 35,
+                "min": 0.4687907949363593,
+                "mean": 0.4798302368048491,
+                "max": 0.48809280132401067
+              },
+              "threads": {
+                "count": 35,
+                "min": 6,
+                "mean": 6.4,
+                "max": 8
+              }
+            }
+          }
+        }
+      },
+      "report_error": null,
+      "telemetry": {
+        "scope": "Warmup and measured requests; all traffic reaching the observed servers during the snapshots",
+        "gateway_counter_deltas": {
+          "arcspot_inference_queue_wait_seconds_count": 102.0,
+          "arcspot_inference_queue_wait_seconds_sum": 0.0,
+          "arcspot_worker_routing_duration_seconds_count": 102.0,
+          "arcspot_worker_routing_duration_seconds_sum": 0.9021715000021686,
+          "arcspot_rate_limit_rejected_total": 0.0,
+          "arcspot_inference_queue_rejected_total": 0.0,
+          "arcspot_inference_queue_timeouts_total": 0.0
+        },
+        "native_counter_deltas": {
+          "llamacpp:prompt_tokens_total": 1530.0,
+          "llamacpp:prompt_tokens_cached_total": 6426.0,
+          "llamacpp:prompt_seconds_total": 5.136150000000001,
+          "llamacpp:tokens_predicted_total": 3122.0,
+          "llamacpp:tokens_predicted_seconds_total": 57.590700000000005
+        },
+        "queue_wait_mean_seconds": 0.0,
+        "prompt_cache_reuse_ratio": 0.8076923076923077,
+        "issues": []
+      },
+      "resources": {
+        "arcspot_inference_waiting_requests": {
+          "samples": 37,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "arcspot_process_cpu_usage_percent": {
+          "samples": 37,
+          "mean": 7.524324324324325,
+          "max": 14.3
+        },
+        "arcspot_process_memory_rss_bytes": {
+          "samples": 37,
+          "mean": 64223840.86486486,
+          "max": 66056192.0
+        },
+        "arcspot_resource_monitor_up": {
+          "samples": 37,
+          "mean": 1.0,
+          "max": 1.0
+        },
+        "arcspot_system_cpu_usage_percent": {
+          "samples": 37,
+          "mean": 31.28108108108108,
+          "max": 51.5
+        },
+        "arcspot_system_memory_available_bytes": {
+          "samples": 37,
+          "mean": 474988986.8108108,
+          "max": 526725120.0
+        },
+        "arcspot_system_memory_usage_percent": {
+          "samples": 37,
+          "mean": 94.35945945945946,
+          "max": 94.9
+        },
+        "arcspot_system_memory_used_bytes": {
+          "samples": 37,
+          "mean": 7949585989.189189,
+          "max": 7994056704.0
+        },
+        "collection_duration_seconds": {
+          "samples": 37,
+          "mean": 0.06729729729737743,
+          "max": 0.14100000000053114
+        },
+        "gpu_memory_total_mib": {
+          "samples": 37,
+          "mean": 4096.0,
+          "max": 4096.0
+        },
+        "gpu_memory_used_mib": {
+          "samples": 37,
+          "mean": 1019.6486486486486,
+          "max": 1158.0
+        },
+        "gpu_utilization_percent": {
+          "samples": 37,
+          "mean": 76.62162162162163,
+          "max": 94.0
+        },
+        "llamacpp:n_busy_slots_per_decode": {
+          "samples": 37,
+          "mean": 1.158747027027027,
+          "max": 1.29266
+        },
+        "llamacpp:requests_deferred": {
+          "samples": 37,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "llamacpp:requests_processing": {
+          "samples": 37,
+          "mean": 1.7837837837837838,
+          "max": 2.0
+        }
+      },
+      "resource_samples": 37,
+      "telemetry_warnings": [],
+      "gpu_status": "available"
+    },
+    {
+      "case_number": 3,
+      "repeat": 1,
+      "prompt_mode": "unique",
+      "max_tokens": 64,
+      "concurrency": 4,
+      "status": "passed",
+      "directory": "case-003-unique-c4-t64",
+      "command": [
+        "<project>\\.venv\\Scripts\\python.exe",
+        "<project>\\scripts\\benchmark.py",
+        "--url",
+        "http://127.0.0.1:8002",
+        "--model",
+        "arcspot-chat",
+        "--engine",
+        "llama_cpp",
+        "--requests",
+        "100",
+        "--warmup",
+        "2",
+        "--concurrency",
+        "4",
+        "--max-tokens",
+        "64",
+        "--timeout",
+        "120.0",
+        "--hardware",
+        "Not specified",
+        "--prompt-mode",
+        "unique",
+        "--prompt",
+        "Experiment 20261206151624850373-000003. Explain AI inference in one short sentence.",
+        "--output-dir",
+        "<project>\\results\\gpu_concurrency_compare_long\\profile-20261206-151624-850373\\case-003-unique-c4-t64",
+        "--monitor-process",
+        "gateway=5828",
+        "--monitor-process",
+        "llama=11316"
+      ],
+      "benchmark_exit_code": 0,
+      "execution_error": null,
+      "benchmark_report": "arcspot_llama_cpp_c4_20261206_121846.json",
+      "benchmark_summary": {
+        "requests_total": 100,
+        "requests_successful": 100,
+        "requests_failed": 0,
+        "requests_gateway_failed": 0,
+        "requests_dropped": 0,
+        "success_rate": 1.0,
+        "error_rate": 0.0,
+        "gateway_error_rate": 0.0,
+        "drop_rate": 0.0,
+        "batch_duration_seconds": 32.092102600000544,
+        "requests_per_second": 3.116031418894887,
+        "latency_seconds": {
+          "count": 100,
+          "min": 0.7267866000001959,
+          "mean": 1.2739617579999594,
+          "p50": 1.2491956000003483,
+          "p95": 1.7158833999992567,
+          "p99": 1.8295379999999568,
+          "max": 2.2754242000000886
+        },
+        "ttft_seconds": {
+          "count": 100,
+          "min": 0.10513369999989663,
+          "mean": 0.19165984700002808,
+          "p50": 0.17737429999942833,
+          "p95": 0.27591469999970286,
+          "p99": 0.3135449999999764,
+          "max": 0.31605080000008456
+        },
+        "generation_seconds": {
+          "count": 100,
+          "min": 0.5464647999997396,
+          "mean": 1.0823019109999314,
+          "p50": 1.0914482999996835,
+          "p95": 1.5321917999999641,
+          "p99": 1.665917499999523,
+          "max": 2.1047576000000845
+        },
+        "mean_chunk_interval_seconds": {
+          "count": 100,
+          "min": 0.01831438620690184,
+          "mean": 0.03688467713400727,
+          "p50": 0.03701505217391652,
+          "p95": 0.04217642142855636,
+          "p99": 0.0443628434782706,
+          "max": 0.04603430888887993
+        },
+        "content_chunks_total": 2906,
+        "content_chunks_per_second": 90.55187303308543,
+        "completion_tokens_total": 3006,
+        "token_usage_coverage": 1.0,
+        "completion_tokens_per_second": 93.66790445198032
+      },
+      "benchmark_resource_metrics": {
+        "monitor": "psutil",
+        "schema_version": "2.0",
+        "metrics": {
+          "system_cpu_percent": {
+            "count": 31,
+            "min": 28.4,
+            "mean": 36.05161290322581,
+            "max": 60.2
+          },
+          "process_cpu_percent": {
+            "count": 31,
+            "min": 1.6,
+            "mean": 5.670967741935484,
+            "max": 10.6
+          },
+          "system_memory_percent": {
+            "count": 31,
+            "min": 87.1,
+            "mean": 91.19354838709677,
+            "max": 94.0
+          },
+          "process_rss_bytes": {
+            "count": 31,
+            "min": 39911424.0,
+            "mean": 41251873.03225806,
+            "max": 42536960.0
+          }
+        },
+        "scope": {
+          "system": "host operating system",
+          "process": "benchmark Python process",
+          "processes": [
+            "gateway",
+            "llama",
+            "benchmark_client"
+          ]
+        },
+        "sampling_interval_seconds": 1.0,
+        "duration_seconds": 32.092312499999935,
+        "sample_count": 31,
+        "sampling_errors": 0,
+        "system_sampling_errors": 0,
+        "system_error_counts": {},
+        "system": {
+          "cpu_percent": {
+            "count": 31,
+            "min": 28.4,
+            "mean": 36.05161290322581,
+            "max": 60.2
+          },
+          "memory_percent": {
+            "count": 31,
+            "min": 87.1,
+            "mean": 91.19354838709677,
+            "max": 94.0
+          },
+          "memory_available_bytes": {
+            "count": 31,
+            "min": 507674624.0,
+            "mean": 742368685.4193548,
+            "max": 1085276160.0
+          },
+          "memory_used_bytes": {
+            "count": 31,
+            "min": 7339298816.0,
+            "mean": 7682206290.580646,
+            "max": 7916900352.0
+          }
+        },
+        "processes": {
+          "gateway": {
+            "identity": {
+              "label": "gateway",
+              "pid": 5828,
+              "name": "python.exe",
+              "create_time": 1796569910.129102
+            },
+            "sample_status_counts": {
+              "running": 31
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 31,
+                "min": 4.6,
+                "mean": 9.751612903225807,
+                "max": 23.1
+              },
+              "rss_bytes": {
+                "count": 31,
+                "min": 62226432.0,
+                "mean": 64637258.32258064,
+                "max": 66740224.0
+              },
+              "memory_percent": {
+                "count": 31,
+                "min": 0.7386299270559189,
+                "mean": 0.7672465199338816,
+                "max": 0.7922087961722711
+              },
+              "threads": {
+                "count": 31,
+                "min": 2,
+                "mean": 2.5483870967741935,
+                "max": 3
+              }
+            }
+          },
+          "llama": {
+            "identity": {
+              "label": "llama",
+              "pid": 11316,
+              "name": "llama.exe",
+              "create_time": 1796569449.7756305
+            },
+            "sample_status_counts": {
+              "running": 31
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 31,
+                "min": 170.7,
+                "mean": 199.90322580645162,
+                "max": 241.8
+              },
+              "rss_bytes": {
+                "count": 31,
+                "min": 766902272.0,
+                "mean": 769027699.6129032,
+                "max": 770510848.0
+              },
+              "memory_percent": {
+                "count": 31,
+                "min": 9.103156826127819,
+                "mean": 9.128385726327036,
+                "max": 9.145990749622833
+              },
+              "threads": {
+                "count": 31,
+                "min": 26,
+                "mean": 26.838709677419356,
+                "max": 27
+              }
+            }
+          },
+          "benchmark_client": {
+            "identity": {
+              "label": "benchmark_client",
+              "pid": 12520,
+              "name": "python.exe",
+              "create_time": 1796570292.6883223
+            },
+            "sample_status_counts": {
+              "running": 31
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 31,
+                "min": 1.6,
+                "mean": 5.670967741935484,
+                "max": 10.6
+              },
+              "rss_bytes": {
+                "count": 31,
+                "min": 39911424.0,
+                "mean": 41251873.03225806,
+                "max": 42536960.0
+              },
+              "memory_percent": {
+                "count": 31,
+                "min": 0.47375000060774575,
+                "mean": 0.4896611775641709,
+                "max": 0.5049152048759689
+              },
+              "threads": {
+                "count": 31,
+                "min": 6,
+                "mean": 6.193548387096774,
+                "max": 8
+              }
+            }
+          }
+        }
+      },
+      "report_error": null,
+      "telemetry": {
+        "scope": "Warmup and measured requests; all traffic reaching the observed servers during the snapshots",
+        "gateway_counter_deltas": {
+          "arcspot_inference_queue_wait_seconds_count": 102.0,
+          "arcspot_inference_queue_wait_seconds_sum": 0.0,
+          "arcspot_worker_routing_duration_seconds_count": 102.0,
+          "arcspot_worker_routing_duration_seconds_sum": 1.0007015999972282,
+          "arcspot_rate_limit_rejected_total": 0.0,
+          "arcspot_inference_queue_rejected_total": 0.0,
+          "arcspot_inference_queue_timeouts_total": 0.0
+        },
+        "native_counter_deltas": {
+          "llamacpp:prompt_tokens_total": 1530.0,
+          "llamacpp:prompt_tokens_cached_total": 6426.0,
+          "llamacpp:prompt_seconds_total": 5.049899999999999,
+          "llamacpp:tokens_predicted_total": 3073.0,
+          "llamacpp:tokens_predicted_seconds_total": 108.60639999999998
+        },
+        "queue_wait_mean_seconds": 0.0,
+        "prompt_cache_reuse_ratio": 0.8076923076923077,
+        "issues": []
+      },
+      "resources": {
+        "arcspot_inference_waiting_requests": {
+          "samples": 34,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "arcspot_process_cpu_usage_percent": {
+          "samples": 34,
+          "mean": 9.15,
+          "max": 20.6
+        },
+        "arcspot_process_memory_rss_bytes": {
+          "samples": 34,
+          "mean": 64615243.294117644,
+          "max": 67268608.0
+        },
+        "arcspot_resource_monitor_up": {
+          "samples": 34,
+          "mean": 1.0,
+          "max": 1.0
+        },
+        "arcspot_system_cpu_usage_percent": {
+          "samples": 34,
+          "mean": 33.8235294117647,
+          "max": 58.8
+        },
+        "arcspot_system_memory_available_bytes": {
+          "samples": 34,
+          "mean": 707404980.7058823,
+          "max": 1085276160.0
+        },
+        "arcspot_system_memory_usage_percent": {
+          "samples": 34,
+          "mean": 91.60588235294118,
+          "max": 94.1
+        },
+        "arcspot_system_memory_used_bytes": {
+          "samples": 34,
+          "mean": 7717169995.294118,
+          "max": 7926513664.0
+        },
+        "collection_duration_seconds": {
+          "samples": 34,
+          "mean": 0.0827352941176233,
+          "max": 0.25
+        },
+        "gpu_memory_total_mib": {
+          "samples": 34,
+          "mean": 4096.0,
+          "max": 4096.0
+        },
+        "gpu_memory_used_mib": {
+          "samples": 34,
+          "mean": 1072.1470588235295,
+          "max": 1193.0
+        },
+        "gpu_utilization_percent": {
+          "samples": 34,
+          "mean": 61.3235294117647,
+          "max": 93.0
+        },
+        "llamacpp:n_busy_slots_per_decode": {
+          "samples": 34,
+          "mean": 1.4658144117647058,
+          "max": 1.63824
+        },
+        "llamacpp:requests_deferred": {
+          "samples": 34,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "llamacpp:requests_processing": {
+          "samples": 34,
+          "mean": 3.5,
+          "max": 4.0
+        }
+      },
+      "resource_samples": 34,
+      "telemetry_warnings": [],
+      "gpu_status": "available"
+    },
+    {
+      "case_number": 4,
+      "repeat": 2,
+      "prompt_mode": "unique",
+      "max_tokens": 64,
+      "concurrency": 4,
+      "status": "passed",
+      "directory": "case-004-unique-c4-t64",
+      "command": [
+        "<project>\\.venv\\Scripts\\python.exe",
+        "<project>\\scripts\\benchmark.py",
+        "--url",
+        "http://127.0.0.1:8002",
+        "--model",
+        "arcspot-chat",
+        "--engine",
+        "llama_cpp",
+        "--requests",
+        "100",
+        "--warmup",
+        "2",
+        "--concurrency",
+        "4",
+        "--max-tokens",
+        "64",
+        "--timeout",
+        "120.0",
+        "--hardware",
+        "Not specified",
+        "--prompt-mode",
+        "unique",
+        "--prompt",
+        "Experiment 20261206151624850373-000004. Explain AI inference in one short sentence.",
+        "--output-dir",
+        "<project>\\results\\gpu_concurrency_compare_long\\profile-20261206-151624-850373\\case-004-unique-c4-t64",
+        "--monitor-process",
+        "gateway=5828",
+        "--monitor-process",
+        "llama=11316"
+      ],
+      "benchmark_exit_code": 0,
+      "execution_error": null,
+      "benchmark_report": "arcspot_llama_cpp_c4_20261206_121928.json",
+      "benchmark_summary": {
+        "requests_total": 100,
+        "requests_successful": 100,
+        "requests_failed": 0,
+        "requests_gateway_failed": 0,
+        "requests_dropped": 0,
+        "success_rate": 1.0,
+        "error_rate": 0.0,
+        "gateway_error_rate": 0.0,
+        "drop_rate": 0.0,
+        "batch_duration_seconds": 33.393076100000144,
+        "requests_per_second": 2.9946327705940083,
+        "latency_seconds": {
+          "count": 100,
+          "min": 0.7265888000001723,
+          "mean": 1.3302409450000505,
+          "p50": 1.2929199999998673,
+          "p95": 1.7567156000004616,
+          "p99": 1.9275411999997232,
+          "max": 2.0300428999998985
+        },
+        "ttft_seconds": {
+          "count": 100,
+          "min": 0.09830719999990833,
+          "mean": 0.2028023270000358,
+          "p50": 0.1826848999999129,
+          "p95": 0.35028280000005907,
+          "p99": 0.3785789000003206,
+          "max": 0.3902654999992592
+        },
+        "generation_seconds": {
+          "count": 100,
+          "min": 0.5525363000006109,
+          "mean": 1.1274386180000147,
+          "p50": 1.0926471999991918,
+          "p95": 1.5522420000006605,
+          "p99": 1.6121124000001146,
+          "max": 1.8253598000001148
+        },
+        "mean_chunk_interval_seconds": {
+          "count": 100,
+          "min": 0.0233486000000124,
+          "mean": 0.03816306375946707,
+          "p50": 0.03823644074071598,
+          "p95": 0.04705378823529613,
+          "p99": 0.04800593499999195,
+          "max": 0.051261556666668186
+        },
+        "content_chunks_total": 2938,
+        "content_chunks_per_second": 87.98231080005198,
+        "completion_tokens_total": 3038,
+        "token_usage_coverage": 1.0,
+        "completion_tokens_per_second": 90.97694357064599
+      },
+      "benchmark_resource_metrics": {
+        "monitor": "psutil",
+        "schema_version": "2.0",
+        "metrics": {
+          "system_cpu_percent": {
+            "count": 32,
+            "min": 28.3,
+            "mean": 41.13125,
+            "max": 70.9
+          },
+          "process_cpu_percent": {
+            "count": 32,
+            "min": 1.6,
+            "mean": 5.671875,
+            "max": 12.1
+          },
+          "system_memory_percent": {
+            "count": 32,
+            "min": 85.5,
+            "mean": 88.225,
+            "max": 93.9
+          },
+          "process_rss_bytes": {
+            "count": 32,
+            "min": 39669760.0,
+            "mean": 41235712.0,
+            "max": 42348544.0
+          }
+        },
+        "scope": {
+          "system": "host operating system",
+          "process": "benchmark Python process",
+          "processes": [
+            "gateway",
+            "llama",
+            "benchmark_client"
+          ]
+        },
+        "sampling_interval_seconds": 1.0,
+        "duration_seconds": 33.39324570000008,
+        "sample_count": 32,
+        "sampling_errors": 0,
+        "system_sampling_errors": 0,
+        "system_error_counts": {},
+        "system": {
+          "cpu_percent": {
+            "count": 32,
+            "min": 28.3,
+            "mean": 41.13125,
+            "max": 70.9
+          },
+          "memory_percent": {
+            "count": 32,
+            "min": 85.5,
+            "mean": 88.225,
+            "max": 93.9
+          },
+          "memory_available_bytes": {
+            "count": 32,
+            "min": 513712128.0,
+            "mean": 991770496.0,
+            "max": 1219055616.0
+          },
+          "memory_used_bytes": {
+            "count": 32,
+            "min": 7205519360.0,
+            "mean": 7432804480.0,
+            "max": 7910862848.0
+          }
+        },
+        "processes": {
+          "gateway": {
+            "identity": {
+              "label": "gateway",
+              "pid": 5828,
+              "name": "python.exe",
+              "create_time": 1796569910.129102
+            },
+            "sample_status_counts": {
+              "running": 32
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 32,
+                "min": 1.5,
+                "mean": 9.434375,
+                "max": 15.4
+              },
+              "rss_bytes": {
+                "count": 32,
+                "min": 64237568.0,
+                "mean": 67059072.0,
+                "max": 69050368.0
+              },
+              "memory_percent": {
+                "count": 32,
+                "min": 0.762502181807397,
+                "mean": 0.7959935330985651,
+                "max": 0.8196302863552317
+              },
+              "threads": {
+                "count": 32,
+                "min": 2,
+                "mean": 2,
+                "max": 2
+              }
+            }
+          },
+          "llama": {
+            "identity": {
+              "label": "llama",
+              "pid": 11316,
+              "name": "llama.exe",
+              "create_time": 1796569449.7756305
+            },
+            "sample_status_counts": {
+              "running": 32
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 32,
+                "min": 160.6,
+                "mean": 201.6875,
+                "max": 241.0
+              },
+              "rss_bytes": {
+                "count": 32,
+                "min": 765968384.0,
+                "mean": 769440512.0,
+                "max": 771174400.0
+              },
+              "memory_percent": {
+                "count": 32,
+                "min": 9.092071542862366,
+                "mean": 9.13328582381887,
+                "max": 9.153867135100917
+              },
+              "threads": {
+                "count": 32,
+                "min": 26,
+                "mean": 26.65625,
+                "max": 27
+              }
+            }
+          },
+          "benchmark_client": {
+            "identity": {
+              "label": "benchmark_client",
+              "pid": 3120,
+              "name": "python.exe",
+              "create_time": 1796570332.6174364
+            },
+            "sample_status_counts": {
+              "running": 32
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 32,
+                "min": 1.6,
+                "mean": 5.671875,
+                "max": 12.1
+              },
+              "rss_bytes": {
+                "count": 32,
+                "min": 39669760.0,
+                "mean": 41235712.0,
+                "max": 42348544.0
+              },
+              "memory_percent": {
+                "count": 32,
+                "min": 0.4708814404644928,
+                "mean": 0.48946934554529625,
+                "max": 0.5026787003575004
+              },
+              "threads": {
+                "count": 32,
+                "min": 6,
+                "mean": 6.3125,
+                "max": 8
+              }
+            }
+          }
+        }
+      },
+      "report_error": null,
+      "telemetry": {
+        "scope": "Warmup and measured requests; all traffic reaching the observed servers during the snapshots",
+        "gateway_counter_deltas": {
+          "arcspot_inference_queue_wait_seconds_count": 102.0,
+          "arcspot_inference_queue_wait_seconds_sum": 0.0,
+          "arcspot_worker_routing_duration_seconds_count": 102.0,
+          "arcspot_worker_routing_duration_seconds_sum": 0.9577781000025425,
+          "arcspot_rate_limit_rejected_total": 0.0,
+          "arcspot_inference_queue_rejected_total": 0.0,
+          "arcspot_inference_queue_timeouts_total": 0.0
+        },
+        "native_counter_deltas": {
+          "llamacpp:prompt_tokens_total": 1530.0,
+          "llamacpp:prompt_tokens_cached_total": 6426.0,
+          "llamacpp:prompt_seconds_total": 5.120000000000001,
+          "llamacpp:tokens_predicted_total": 3106.0,
+          "llamacpp:tokens_predicted_seconds_total": 113.167
+        },
+        "queue_wait_mean_seconds": 0.0,
+        "prompt_cache_reuse_ratio": 0.8076923076923077,
+        "issues": []
+      },
+      "resources": {
+        "arcspot_inference_waiting_requests": {
+          "samples": 36,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "arcspot_process_cpu_usage_percent": {
+          "samples": 36,
+          "mean": 8.619444444444444,
+          "max": 15.6
+        },
+        "arcspot_process_memory_rss_bytes": {
+          "samples": 36,
+          "mean": 67144248.8888889,
+          "max": 69050368.0
+        },
+        "arcspot_resource_monitor_up": {
+          "samples": 36,
+          "mean": 1.0,
+          "max": 1.0
+        },
+        "arcspot_system_cpu_usage_percent": {
+          "samples": 36,
+          "mean": 38.230555555555554,
+          "max": 71.8
+        },
+        "arcspot_system_memory_available_bytes": {
+          "samples": 36,
+          "mean": 999554503.1111112,
+          "max": 1217679360.0
+        },
+        "arcspot_system_memory_usage_percent": {
+          "samples": 36,
+          "mean": 88.13055555555556,
+          "max": 93.9
+        },
+        "arcspot_system_memory_used_bytes": {
+          "samples": 36,
+          "mean": 7425020472.888889,
+          "max": 7910862848.0
+        },
+        "collection_duration_seconds": {
+          "samples": 36,
+          "mean": 0.07688888888894023,
+          "max": 0.26600000000053114
+        },
+        "gpu_memory_total_mib": {
+          "samples": 36,
+          "mean": 4096.0,
+          "max": 4096.0
+        },
+        "gpu_memory_used_mib": {
+          "samples": 36,
+          "mean": 1078.2777777777778,
+          "max": 1214.0
+        },
+        "gpu_utilization_percent": {
+          "samples": 36,
+          "mean": 60.861111111111114,
+          "max": 94.0
+        },
+        "llamacpp:n_busy_slots_per_decode": {
+          "samples": 36,
+          "mean": 1.7663113888888888,
+          "max": 1.89632
+        },
+        "llamacpp:requests_deferred": {
+          "samples": 36,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "llamacpp:requests_processing": {
+          "samples": 36,
+          "mean": 3.611111111111111,
+          "max": 4.0
+        }
+      },
+      "resource_samples": 36,
+      "telemetry_warnings": [],
+      "gpu_status": "available"
+    },
+    {
+      "case_number": 5,
+      "repeat": 2,
+      "prompt_mode": "unique",
+      "max_tokens": 64,
+      "concurrency": 2,
+      "status": "passed",
+      "directory": "case-005-unique-c2-t64",
+      "command": [
+        "<project>\\.venv\\Scripts\\python.exe",
+        "<project>\\scripts\\benchmark.py",
+        "--url",
+        "http://127.0.0.1:8002",
+        "--model",
+        "arcspot-chat",
+        "--engine",
+        "llama_cpp",
+        "--requests",
+        "100",
+        "--warmup",
+        "2",
+        "--concurrency",
+        "2",
+        "--max-tokens",
+        "64",
+        "--timeout",
+        "120.0",
+        "--hardware",
+        "Not specified",
+        "--prompt-mode",
+        "unique",
+        "--prompt",
+        "Experiment 20261206151624850373-000005. Explain AI inference in one short sentence.",
+        "--output-dir",
+        "<project>\\results\\gpu_concurrency_compare_long\\profile-20261206-151624-850373\\case-005-unique-c2-t64",
+        "--monitor-process",
+        "gateway=5828",
+        "--monitor-process",
+        "llama=11316"
+      ],
+      "benchmark_exit_code": 0,
+      "execution_error": null,
+      "benchmark_report": "arcspot_llama_cpp_c2_20261206_122014.json",
+      "benchmark_summary": {
+        "requests_total": 100,
+        "requests_successful": 100,
+        "requests_failed": 0,
+        "requests_gateway_failed": 0,
+        "requests_dropped": 0,
+        "success_rate": 1.0,
+        "error_rate": 0.0,
+        "gateway_error_rate": 0.0,
+        "drop_rate": 0.0,
+        "batch_duration_seconds": 37.94878620000054,
+        "requests_per_second": 2.635130395817471,
+        "latency_seconds": {
+          "count": 100,
+          "min": 0.46885909999946307,
+          "mean": 0.7570821380000597,
+          "p50": 0.7546253000000434,
+          "p95": 0.9792932000000292,
+          "p99": 1.0574603000004572,
+          "max": 1.0840352000004714
+        },
+        "ttft_seconds": {
+          "count": 100,
+          "min": 0.087897399999747,
+          "mean": 0.16541007900001203,
+          "p50": 0.15644350000002305,
+          "p95": 0.2604150999995909,
+          "p99": 0.28872750000027736,
+          "max": 0.2911001000002216
+        },
+        "generation_seconds": {
+          "count": 100,
+          "min": 0.34306130000004487,
+          "mean": 0.5916720590000477,
+          "p50": 0.5950158000005104,
+          "p95": 0.7957844000002297,
+          "p99": 0.8472452999994857,
+          "max": 0.8875321000004988
+        },
+        "mean_chunk_interval_seconds": {
+          "count": 100,
+          "min": 0.014781308695645472,
+          "mean": 0.01923750951342561,
+          "p50": 0.01976233076920135,
+          "p95": 0.021322012499998284,
+          "p99": 0.02297260833332378,
+          "max": 0.02511959000000085
+        },
+        "content_chunks_total": 3021,
+        "content_chunks_per_second": 79.60728925764579,
+        "completion_tokens_total": 3121,
+        "token_usage_coverage": 1.0,
+        "completion_tokens_per_second": 82.24241965346326
+      },
+      "benchmark_resource_metrics": {
+        "monitor": "psutil",
+        "schema_version": "2.0",
+        "metrics": {
+          "system_cpu_percent": {
+            "count": 37,
+            "min": 26.0,
+            "mean": 31.543243243243243,
+            "max": 41.2
+          },
+          "process_cpu_percent": {
+            "count": 37,
+            "min": 1.5,
+            "mean": 4.635135135135135,
+            "max": 9.4
+          },
+          "system_memory_percent": {
+            "count": 37,
+            "min": 85.1,
+            "mean": 85.19189189189188,
+            "max": 85.5
+          },
+          "process_rss_bytes": {
+            "count": 37,
+            "min": 39305216.0,
+            "mean": 40308514.5945946,
+            "max": 40919040.0
+          }
+        },
+        "scope": {
+          "system": "host operating system",
+          "process": "benchmark Python process",
+          "processes": [
+            "gateway",
+            "llama",
+            "benchmark_client"
+          ]
+        },
+        "sampling_interval_seconds": 1.0,
+        "duration_seconds": 37.94897889999993,
+        "sample_count": 37,
+        "sampling_errors": 0,
+        "system_sampling_errors": 0,
+        "system_error_counts": {},
+        "system": {
+          "cpu_percent": {
+            "count": 37,
+            "min": 26.0,
+            "mean": 31.543243243243243,
+            "max": 41.2
+          },
+          "memory_percent": {
+            "count": 37,
+            "min": 85.1,
+            "mean": 85.19189189189188,
+            "max": 85.5
+          },
+          "memory_available_bytes": {
+            "count": 37,
+            "min": 1217736704.0,
+            "mean": 1247608167.7837837,
+            "max": 1258262528.0
+          },
+          "memory_used_bytes": {
+            "count": 37,
+            "min": 7166312448.0,
+            "mean": 7176966808.216216,
+            "max": 7206838272.0
+          }
+        },
+        "processes": {
+          "gateway": {
+            "identity": {
+              "label": "gateway",
+              "pid": 5828,
+              "name": "python.exe",
+              "create_time": 1796569910.129102
+            },
+            "sample_status_counts": {
+              "running": 37
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 37,
+                "min": 3.1,
+                "mean": 7.208108108108108,
+                "max": 12.1
+              },
+              "rss_bytes": {
+                "count": 37,
+                "min": 66441216.0,
+                "mean": 68050722.5945946,
+                "max": 69517312.0
+              },
+              "memory_percent": {
+                "count": 37,
+                "min": 0.7886595607407886,
+                "mean": 0.8077644603847443,
+                "max": 0.8251729279879579
+              },
+              "threads": {
+                "count": 37,
+                "min": 2,
+                "mean": 2,
+                "max": 2
+              }
+            }
+          },
+          "llama": {
+            "identity": {
+              "label": "llama",
+              "pid": 11316,
+              "name": "llama.exe",
+              "create_time": 1796569449.7756305
+            },
+            "sample_status_counts": {
+              "running": 37
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 37,
+                "min": 168.8,
+                "mean": 197.72972972972974,
+                "max": 237.1
+              },
+              "rss_bytes": {
+                "count": 37,
+                "min": 768983040.0,
+                "mean": 772653388.1081082,
+                "max": 774713344.0
+              },
+              "memory_percent": {
+                "count": 37,
+                "min": 9.127855615157861,
+                "mean": 9.171422775739424,
+                "max": 9.195874524317368
+              },
+              "threads": {
+                "count": 37,
+                "min": 27,
+                "mean": 27,
+                "max": 27
+              }
+            }
+          },
+          "benchmark_client": {
+            "identity": {
+              "label": "benchmark_client",
+              "pid": 7572,
+              "name": "python.exe",
+              "create_time": 1796570374.344618
+            },
+            "sample_status_counts": {
+              "running": 37
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 37,
+                "min": 1.5,
+                "mean": 4.635135135135135,
+                "max": 9.4
+              },
+              "rss_bytes": {
+                "count": 37,
+                "min": 39305216.0,
+                "mean": 40308514.5945946,
+                "max": 40919040.0
+              },
+              "memory_percent": {
+                "count": 37,
+                "min": 0.46655429041789087,
+                "mean": 0.4784634798719915,
+                "max": 0.4857104378152073
+              },
+              "threads": {
+                "count": 37,
+                "min": 6,
+                "mean": 6.54054054054054,
+                "max": 8
+              }
+            }
+          }
+        }
+      },
+      "report_error": null,
+      "telemetry": {
+        "scope": "Warmup and measured requests; all traffic reaching the observed servers during the snapshots",
+        "gateway_counter_deltas": {
+          "arcspot_inference_queue_wait_seconds_count": 102.0,
+          "arcspot_inference_queue_wait_seconds_sum": 0.0,
+          "arcspot_worker_routing_duration_seconds_count": 102.0,
+          "arcspot_worker_routing_duration_seconds_sum": 0.8601456999922448,
+          "arcspot_rate_limit_rejected_total": 0.0,
+          "arcspot_inference_queue_rejected_total": 0.0,
+          "arcspot_inference_queue_timeouts_total": 0.0
+        },
+        "native_counter_deltas": {
+          "llamacpp:prompt_tokens_total": 1530.0,
+          "llamacpp:prompt_tokens_cached_total": 6426.0,
+          "llamacpp:prompt_seconds_total": 4.8992,
+          "llamacpp:tokens_predicted_total": 3188.0,
+          "llamacpp:tokens_predicted_seconds_total": 59.610000000000014
+        },
+        "queue_wait_mean_seconds": 0.0,
+        "prompt_cache_reuse_ratio": 0.8076923076923077,
+        "issues": []
+      },
+      "resources": {
+        "arcspot_inference_waiting_requests": {
+          "samples": 40,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "arcspot_process_cpu_usage_percent": {
+          "samples": 40,
+          "mean": 6.5375,
+          "max": 12.7
+        },
+        "arcspot_process_memory_rss_bytes": {
+          "samples": 40,
+          "mean": 68233216.0,
+          "max": 69517312.0
+        },
+        "arcspot_resource_monitor_up": {
+          "samples": 40,
+          "mean": 1.0,
+          "max": 1.0
+        },
+        "arcspot_system_cpu_usage_percent": {
+          "samples": 40,
+          "mean": 29.6525,
+          "max": 38.8
+        },
+        "arcspot_system_memory_available_bytes": {
+          "samples": 40,
+          "mean": 1250298060.8,
+          "max": 1290260480.0
+        },
+        "arcspot_system_memory_usage_percent": {
+          "samples": 40,
+          "mean": 85.1575,
+          "max": 85.4
+        },
+        "arcspot_system_memory_used_bytes": {
+          "samples": 40,
+          "mean": 7174276915.2,
+          "max": 7195291648.0
+        },
+        "collection_duration_seconds": {
+          "samples": 40,
+          "mean": 0.0675499999999829,
+          "max": 0.14099999999962165
+        },
+        "gpu_memory_total_mib": {
+          "samples": 40,
+          "mean": 4096.0,
+          "max": 4096.0
+        },
+        "gpu_memory_used_mib": {
+          "samples": 40,
+          "mean": 976.7,
+          "max": 1015.0
+        },
+        "gpu_utilization_percent": {
+          "samples": 40,
+          "mean": 72.15,
+          "max": 93.0
+        },
+        "llamacpp:n_busy_slots_per_decode": {
+          "samples": 40,
+          "mean": 1.890042,
+          "max": 1.89742
+        },
+        "llamacpp:requests_deferred": {
+          "samples": 40,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "llamacpp:requests_processing": {
+          "samples": 40,
+          "mean": 1.85,
+          "max": 2.0
+        }
+      },
+      "resource_samples": 40,
+      "telemetry_warnings": [],
+      "gpu_status": "available"
+    },
+    {
+      "case_number": 6,
+      "repeat": 2,
+      "prompt_mode": "unique",
+      "max_tokens": 64,
+      "concurrency": 1,
+      "status": "passed",
+      "directory": "case-006-unique-c1-t64",
+      "command": [
+        "<project>\\.venv\\Scripts\\python.exe",
+        "<project>\\scripts\\benchmark.py",
+        "--url",
+        "http://127.0.0.1:8002",
+        "--model",
+        "arcspot-chat",
+        "--engine",
+        "llama_cpp",
+        "--requests",
+        "100",
+        "--warmup",
+        "2",
+        "--concurrency",
+        "1",
+        "--max-tokens",
+        "64",
+        "--timeout",
+        "120.0",
+        "--hardware",
+        "Not specified",
+        "--prompt-mode",
+        "unique",
+        "--prompt",
+        "Experiment 20261206151624850373-000006. Explain AI inference in one short sentence.",
+        "--output-dir",
+        "<project>\\results\\gpu_concurrency_compare_long\\profile-20261206-151624-850373\\case-006-unique-c1-t64",
+        "--monitor-process",
+        "gateway=5828",
+        "--monitor-process",
+        "llama=11316"
+      ],
+      "benchmark_exit_code": 0,
+      "execution_error": null,
+      "benchmark_report": "arcspot_llama_cpp_c1_20261206_122106.json",
+      "benchmark_summary": {
+        "requests_total": 100,
+        "requests_successful": 100,
+        "requests_failed": 0,
+        "requests_gateway_failed": 0,
+        "requests_dropped": 0,
+        "success_rate": 1.0,
+        "error_rate": 0.0,
+        "gateway_error_rate": 0.0,
+        "drop_rate": 0.0,
+        "batch_duration_seconds": 43.52843529999973,
+        "requests_per_second": 2.297348832109309,
+        "latency_seconds": {
+          "count": 100,
+          "min": 0.3259154999996099,
+          "mean": 0.4352009700000326,
+          "p50": 0.42464709999967454,
+          "p95": 0.5288279000005787,
+          "p99": 0.5551096999997753,
+          "max": 0.570275699999911
+        },
+        "ttft_seconds": {
+          "count": 100,
+          "min": 0.06723959999999352,
+          "mean": 0.07149527000003218,
+          "p50": 0.07075139999960811,
+          "p95": 0.07880550000027142,
+          "p99": 0.08205640000051062,
+          "max": 0.08273510000071838
+        },
+        "generation_seconds": {
+          "count": 100,
+          "min": 0.2573266999997941,
+          "mean": 0.3637057000000004,
+          "p50": 0.35141310000017256,
+          "p95": 0.4606493000001137,
+          "p99": 0.48244419999991806,
+          "max": 0.5018788999996104
+        },
+        "mean_chunk_interval_seconds": {
+          "count": 100,
+          "min": 0.01238157499999813,
+          "mean": 0.012766067752126076,
+          "p50": 0.012683262068972469,
+          "p95": 0.01310250833334218,
+          "p99": 0.014418186666656159,
+          "max": 0.014935891304365055
+        },
+        "content_chunks_total": 2819,
+        "content_chunks_per_second": 64.76226357716142,
+        "completion_tokens_total": 2919,
+        "token_usage_coverage": 1.0,
+        "completion_tokens_per_second": 67.05961240927073
+      },
+      "benchmark_resource_metrics": {
+        "monitor": "psutil",
+        "schema_version": "2.0",
+        "metrics": {
+          "system_cpu_percent": {
+            "count": 43,
+            "min": 26.1,
+            "mean": 30.795348837209303,
+            "max": 41.5
+          },
+          "process_cpu_percent": {
+            "count": 43,
+            "min": 0.0,
+            "mean": 3.658139534883721,
+            "max": 10.8
+          },
+          "system_memory_percent": {
+            "count": 43,
+            "min": 84.8,
+            "mean": 85.47906976744186,
+            "max": 86.3
+          },
+          "process_rss_bytes": {
+            "count": 43,
+            "min": 39403520.0,
+            "mean": 40166519.069767445,
+            "max": 40665088.0
+          }
+        },
+        "scope": {
+          "system": "host operating system",
+          "process": "benchmark Python process",
+          "processes": [
+            "gateway",
+            "llama",
+            "benchmark_client"
+          ]
+        },
+        "sampling_interval_seconds": 1.0,
+        "duration_seconds": 43.52862910000022,
+        "sample_count": 43,
+        "sampling_errors": 0,
+        "system_sampling_errors": 0,
+        "system_error_counts": {},
+        "system": {
+          "cpu_percent": {
+            "count": 43,
+            "min": 26.1,
+            "mean": 30.795348837209303,
+            "max": 41.5
+          },
+          "memory_percent": {
+            "count": 43,
+            "min": 84.8,
+            "mean": 85.47906976744186,
+            "max": 86.3
+          },
+          "memory_available_bytes": {
+            "count": 43,
+            "min": 1155198976.0,
+            "mean": 1223807547.5348837,
+            "max": 1280188416.0
+          },
+          "memory_used_bytes": {
+            "count": 43,
+            "min": 7144386560.0,
+            "mean": 7200767428.4651165,
+            "max": 7269376000.0
+          }
+        },
+        "processes": {
+          "gateway": {
+            "identity": {
+              "label": "gateway",
+              "pid": 5828,
+              "name": "python.exe",
+              "create_time": 1796569910.129102
+            },
+            "sample_status_counts": {
+              "running": 43
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 43,
+                "min": 1.6,
+                "mean": 6.667441860465116,
+                "max": 14.1
+              },
+              "rss_bytes": {
+                "count": 43,
+                "min": 67579904.0,
+                "mean": 68411201.48837209,
+                "max": 69148672.0
+              },
+              "memory_percent": {
+                "count": 43,
+                "min": 0.8021758271784892,
+                "mean": 0.8120433574781221,
+                "max": 0.8207971582779109
+              },
+              "threads": {
+                "count": 43,
+                "min": 2,
+                "mean": 2,
+                "max": 2
+              }
+            }
+          },
+          "llama": {
+            "identity": {
+              "label": "llama",
+              "pid": 11316,
+              "name": "llama.exe",
+              "create_time": 1796569449.7756305
+            },
+            "sample_status_counts": {
+              "running": 43
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 43,
+                "min": 180.8,
+                "mean": 197.53488372093022,
+                "max": 216.7
+              },
+              "rss_bytes": {
+                "count": 43,
+                "min": 771575808.0,
+                "mean": 773802031.6279069,
+                "max": 774979584.0
+              },
+              "memory_percent": {
+                "count": 43,
+                "min": 9.158631862118524,
+                "mean": 9.185057214545786,
+                "max": 9.19903480244129
+              },
+              "threads": {
+                "count": 43,
+                "min": 26,
+                "mean": 26.74418604651163,
+                "max": 27
+              }
+            }
+          },
+          "benchmark_client": {
+            "identity": {
+              "label": "benchmark_client",
+              "pid": 3196,
+              "name": "python.exe",
+              "create_time": 1796570420.5001607
+            },
+            "sample_status_counts": {
+              "running": 43
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 43,
+                "min": 0.0,
+                "mean": 3.658139534883721,
+                "max": 10.8
+              },
+              "rss_bytes": {
+                "count": 43,
+                "min": 39403520.0,
+                "mean": 40166519.069767445,
+                "max": 40665088.0
+              },
+              "memory_percent": {
+                "count": 43,
+                "min": 0.4677211623405701,
+                "mean": 0.4767779880195044,
+                "max": 0.48269601868161943
+              },
+              "threads": {
+                "count": 43,
+                "min": 6,
+                "mean": 6.6976744186046515,
+                "max": 8
+              }
+            }
+          }
+        }
+      },
+      "report_error": null,
+      "telemetry": {
+        "scope": "Warmup and measured requests; all traffic reaching the observed servers during the snapshots",
+        "gateway_counter_deltas": {
+          "arcspot_inference_queue_wait_seconds_count": 102.0,
+          "arcspot_inference_queue_wait_seconds_sum": 0.0,
+          "arcspot_worker_routing_duration_seconds_count": 102.0,
+          "arcspot_worker_routing_duration_seconds_sum": 0.763680300001397,
+          "arcspot_rate_limit_rejected_total": 0.0,
+          "arcspot_inference_queue_rejected_total": 0.0,
+          "arcspot_inference_queue_timeouts_total": 0.0
+        },
+        "native_counter_deltas": {
+          "llamacpp:prompt_tokens_total": 1530.0,
+          "llamacpp:prompt_tokens_cached_total": 6426.0,
+          "llamacpp:prompt_seconds_total": 5.4087,
+          "llamacpp:tokens_predicted_total": 2982.0,
+          "llamacpp:tokens_predicted_seconds_total": 36.911
+        },
+        "queue_wait_mean_seconds": 0.0,
+        "prompt_cache_reuse_ratio": 0.8076923076923077,
+        "issues": []
+      },
+      "resources": {
+        "arcspot_inference_waiting_requests": {
+          "samples": 46,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "arcspot_process_cpu_usage_percent": {
+          "samples": 46,
+          "mean": 6.256521739130435,
+          "max": 12.5
+        },
+        "arcspot_process_memory_rss_bytes": {
+          "samples": 46,
+          "mean": 68295724.52173913,
+          "max": 69148672.0
+        },
+        "arcspot_resource_monitor_up": {
+          "samples": 46,
+          "mean": 1.0,
+          "max": 1.0
+        },
+        "arcspot_system_cpu_usage_percent": {
+          "samples": 46,
+          "mean": 30.02391304347826,
+          "max": 40.9
+        },
+        "arcspot_system_memory_available_bytes": {
+          "samples": 46,
+          "mean": 1224012577.3913043,
+          "max": 1279627264.0
+        },
+        "arcspot_system_memory_usage_percent": {
+          "samples": 46,
+          "mean": 85.4695652173913,
+          "max": 86.3
+        },
+        "arcspot_system_memory_used_bytes": {
+          "samples": 46,
+          "mean": 7200562398.608696,
+          "max": 7269376000.0
+        },
+        "collection_duration_seconds": {
+          "samples": 46,
+          "mean": 0.06086956521741503,
+          "max": 0.09400000000005093
+        },
+        "gpu_memory_total_mib": {
+          "samples": 46,
+          "mean": 4096.0,
+          "max": 4096.0
+        },
+        "gpu_memory_used_mib": {
+          "samples": 46,
+          "mean": 955.195652173913,
+          "max": 1198.0
+        },
+        "gpu_utilization_percent": {
+          "samples": 46,
+          "mean": 85.47826086956522,
+          "max": 95.0
+        },
+        "llamacpp:n_busy_slots_per_decode": {
+          "samples": 46,
+          "mean": 1.7631060869565218,
+          "max": 1.88898
+        },
+        "llamacpp:requests_deferred": {
+          "samples": 46,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "llamacpp:requests_processing": {
+          "samples": 46,
+          "mean": 0.8043478260869565,
+          "max": 1.0
+        }
+      },
+      "resource_samples": 46,
+      "telemetry_warnings": [],
+      "gpu_status": "available"
+    },
+    {
+      "case_number": 7,
+      "repeat": 3,
+      "prompt_mode": "unique",
+      "max_tokens": 64,
+      "concurrency": 1,
+      "status": "passed",
+      "directory": "case-007-unique-c1-t64",
+      "command": [
+        "<project>\\.venv\\Scripts\\python.exe",
+        "<project>\\scripts\\benchmark.py",
+        "--url",
+        "http://127.0.0.1:8002",
+        "--model",
+        "arcspot-chat",
+        "--engine",
+        "llama_cpp",
+        "--requests",
+        "100",
+        "--warmup",
+        "2",
+        "--concurrency",
+        "1",
+        "--max-tokens",
+        "64",
+        "--timeout",
+        "120.0",
+        "--hardware",
+        "Not specified",
+        "--prompt-mode",
+        "unique",
+        "--prompt",
+        "Experiment 20261206151624850373-000007. Explain AI inference in one short sentence.",
+        "--output-dir",
+        "<project>\\results\\gpu_concurrency_compare_long\\profile-20261206-151624-850373\\case-007-unique-c1-t64",
+        "--monitor-process",
+        "gateway=5828",
+        "--monitor-process",
+        "llama=11316"
+      ],
+      "benchmark_exit_code": 0,
+      "execution_error": null,
+      "benchmark_report": "arcspot_llama_cpp_c1_20261206_122159.json",
+      "benchmark_summary": {
+        "requests_total": 100,
+        "requests_successful": 100,
+        "requests_failed": 0,
+        "requests_gateway_failed": 0,
+        "requests_dropped": 0,
+        "success_rate": 1.0,
+        "error_rate": 0.0,
+        "gateway_error_rate": 0.0,
+        "drop_rate": 0.0,
+        "batch_duration_seconds": 45.837897800000064,
+        "requests_per_second": 2.181600919752473,
+        "latency_seconds": {
+          "count": 100,
+          "min": 0.3331993000001603,
+          "mean": 0.45829208700005436,
+          "p50": 0.45745999999962805,
+          "p95": 0.5654306000005818,
+          "p99": 0.588790799999515,
+          "max": 0.6506186999995407
+        },
+        "ttft_seconds": {
+          "count": 100,
+          "min": 0.06672410000010132,
+          "mean": 0.07275809499999923,
+          "p50": 0.07184379999944213,
+          "p95": 0.08029609999994136,
+          "p99": 0.09113310000066122,
+          "max": 0.09967799999958515
+        },
+        "generation_seconds": {
+          "count": 100,
+          "min": 0.2649989999999889,
+          "mean": 0.38553399200005517,
+          "p50": 0.3832824000000983,
+          "p95": 0.4957352000001265,
+          "p99": 0.5149435000002995,
+          "max": 0.5817566999994597
+        },
+        "mean_chunk_interval_seconds": {
+          "count": 100,
+          "min": 0.01246950999998262,
+          "mean": 0.012971134244479066,
+          "p50": 0.012977453846150847,
+          "p95": 0.013355469230786045,
+          "p99": 0.014211988461528772,
+          "max": 0.01480957391306773
+        },
+        "content_chunks_total": 2942,
+        "content_chunks_per_second": 64.18269905911775,
+        "completion_tokens_total": 3042,
+        "token_usage_coverage": 1.0,
+        "completion_tokens_per_second": 66.36429997887024
+      },
+      "benchmark_resource_metrics": {
+        "monitor": "psutil",
+        "schema_version": "2.0",
+        "metrics": {
+          "system_cpu_percent": {
+            "count": 45,
+            "min": 26.8,
+            "mean": 34.797777777777775,
+            "max": 44.6
+          },
+          "process_cpu_percent": {
+            "count": 45,
+            "min": 0.0,
+            "mean": 4.157777777777778,
+            "max": 7.7
+          },
+          "system_memory_percent": {
+            "count": 45,
+            "min": 84.8,
+            "mean": 86.44888888888889,
+            "max": 87.4
+          },
+          "process_rss_bytes": {
+            "count": 45,
+            "min": 39084032.0,
+            "mean": 39955751.822222225,
+            "max": 40493056.0
+          }
+        },
+        "scope": {
+          "system": "host operating system",
+          "process": "benchmark Python process",
+          "processes": [
+            "gateway",
+            "llama",
+            "benchmark_client"
+          ]
+        },
+        "sampling_interval_seconds": 1.0,
+        "duration_seconds": 45.8381090999992,
+        "sample_count": 45,
+        "sampling_errors": 0,
+        "system_sampling_errors": 0,
+        "system_error_counts": {},
+        "system": {
+          "cpu_percent": {
+            "count": 45,
+            "min": 26.8,
+            "mean": 34.797777777777775,
+            "max": 44.6
+          },
+          "memory_percent": {
+            "count": 45,
+            "min": 84.8,
+            "mean": 86.44888888888889,
+            "max": 87.4
+          },
+          "memory_available_bytes": {
+            "count": 45,
+            "min": 1058975744.0,
+            "mean": 1141455985.7777777,
+            "max": 1279684608.0
+          },
+          "memory_used_bytes": {
+            "count": 45,
+            "min": 7144890368.0,
+            "mean": 7283118990.222222,
+            "max": 7365599232.0
+          }
+        },
+        "processes": {
+          "gateway": {
+            "identity": {
+              "label": "gateway",
+              "pid": 5828,
+              "name": "python.exe",
+              "create_time": 1796569910.129102
+            },
+            "sample_status_counts": {
+              "running": 45
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 45,
+                "min": 3.1,
+                "mean": 6.331111111111111,
+                "max": 14.3
+              },
+              "rss_bytes": {
+                "count": 45,
+                "min": 62525440.0,
+                "mean": 64067720.53333333,
+                "max": 69038080.0
+              },
+              "memory_percent": {
+                "count": 45,
+                "min": 0.7421791624874015,
+                "mean": 0.7604860864298792,
+                "max": 0.8194844273648969
+              },
+              "threads": {
+                "count": 45,
+                "min": 2,
+                "mean": 2.2,
+                "max": 3
+              }
+            }
+          },
+          "llama": {
+            "identity": {
+              "label": "llama",
+              "pid": 11316,
+              "name": "llama.exe",
+              "create_time": 1796569449.7756305
+            },
+            "sample_status_counts": {
+              "running": 45
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 45,
+                "min": 179.3,
+                "mean": 197.10666666666665,
+                "max": 215.6
+              },
+              "rss_bytes": {
+                "count": 45,
+                "min": 771670016.0,
+                "mean": 773129011.2,
+                "max": 773910528.0
+              },
+              "memory_percent": {
+                "count": 45,
+                "min": 9.159750114377758,
+                "mean": 9.177068438496855,
+                "max": 9.186345070282155
+              },
+              "threads": {
+                "count": 45,
+                "min": 27,
+                "mean": 27,
+                "max": 27
+              }
+            }
+          },
+          "benchmark_client": {
+            "identity": {
+              "label": "benchmark_client",
+              "pid": 7592,
+              "name": "python.exe",
+              "create_time": 1796570472.2977076
+            },
+            "sample_status_counts": {
+              "running": 45
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 45,
+                "min": 0.0,
+                "mean": 4.157777777777778,
+                "max": 7.7
+              },
+              "rss_bytes": {
+                "count": 45,
+                "min": 39084032.0,
+                "mean": 39955751.822222225,
+                "max": 40493056.0
+              },
+              "memory_percent": {
+                "count": 45,
+                "min": 0.46392882859186274,
+                "mean": 0.47427617340991685,
+                "max": 0.4806539928169309
+              },
+              "threads": {
+                "count": 45,
+                "min": 6,
+                "mean": 6.7555555555555555,
+                "max": 8
+              }
+            }
+          }
+        }
+      },
+      "report_error": null,
+      "telemetry": {
+        "scope": "Warmup and measured requests; all traffic reaching the observed servers during the snapshots",
+        "gateway_counter_deltas": {
+          "arcspot_inference_queue_wait_seconds_count": 102.0,
+          "arcspot_inference_queue_wait_seconds_sum": 0.0,
+          "arcspot_worker_routing_duration_seconds_count": 102.0,
+          "arcspot_worker_routing_duration_seconds_sum": 0.7635713000072428,
+          "arcspot_rate_limit_rejected_total": 0.0,
+          "arcspot_inference_queue_rejected_total": 0.0,
+          "arcspot_inference_queue_timeouts_total": 0.0
+        },
+        "native_counter_deltas": {
+          "llamacpp:prompt_tokens_total": 1530.0,
+          "llamacpp:prompt_tokens_cached_total": 6426.0,
+          "llamacpp:prompt_seconds_total": 5.517899999999997,
+          "llamacpp:tokens_predicted_total": 3109.0,
+          "llamacpp:tokens_predicted_seconds_total": 39.024
+        },
+        "queue_wait_mean_seconds": 0.0,
+        "prompt_cache_reuse_ratio": 0.8076923076923077,
+        "issues": []
+      },
+      "resources": {
+        "arcspot_inference_waiting_requests": {
+          "samples": 48,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "arcspot_process_cpu_usage_percent": {
+          "samples": 48,
+          "mean": 6.09375,
+          "max": 12.7
+        },
+        "arcspot_process_memory_rss_bytes": {
+          "samples": 48,
+          "mean": 64355669.333333336,
+          "max": 69033984.0
+        },
+        "arcspot_resource_monitor_up": {
+          "samples": 48,
+          "mean": 1.0,
+          "max": 1.0
+        },
+        "arcspot_system_cpu_usage_percent": {
+          "samples": 48,
+          "mean": 33.34791666666667,
+          "max": 41.7
+        },
+        "arcspot_system_memory_available_bytes": {
+          "samples": 48,
+          "mean": 1150645077.3333333,
+          "max": 1306189824.0
+        },
+        "arcspot_system_memory_usage_percent": {
+          "samples": 48,
+          "mean": 86.34583333333333,
+          "max": 87.6
+        },
+        "arcspot_system_memory_used_bytes": {
+          "samples": 48,
+          "mean": 7273929898.666667,
+          "max": 7380459520.0
+        },
+        "collection_duration_seconds": {
+          "samples": 48,
+          "mean": 0.06737500000002683,
+          "max": 0.15599999999994907
+        },
+        "gpu_memory_total_mib": {
+          "samples": 48,
+          "mean": 4096.0,
+          "max": 4096.0
+        },
+        "gpu_memory_used_mib": {
+          "samples": 48,
+          "mean": 948.7083333333334,
+          "max": 1039.0
+        },
+        "gpu_utilization_percent": {
+          "samples": 48,
+          "mean": 86.08333333333333,
+          "max": 94.0
+        },
+        "llamacpp:n_busy_slots_per_decode": {
+          "samples": 48,
+          "mean": 1.5781308333333333,
+          "max": 1.65355
+        },
+        "llamacpp:requests_deferred": {
+          "samples": 48,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "llamacpp:requests_processing": {
+          "samples": 48,
+          "mean": 0.9375,
+          "max": 1.0
+        }
+      },
+      "resource_samples": 48,
+      "telemetry_warnings": [],
+      "gpu_status": "available"
+    },
+    {
+      "case_number": 8,
+      "repeat": 3,
+      "prompt_mode": "unique",
+      "max_tokens": 64,
+      "concurrency": 2,
+      "status": "passed",
+      "directory": "case-008-unique-c2-t64",
+      "command": [
+        "<project>\\.venv\\Scripts\\python.exe",
+        "<project>\\scripts\\benchmark.py",
+        "--url",
+        "http://127.0.0.1:8002",
+        "--model",
+        "arcspot-chat",
+        "--engine",
+        "llama_cpp",
+        "--requests",
+        "100",
+        "--warmup",
+        "2",
+        "--concurrency",
+        "2",
+        "--max-tokens",
+        "64",
+        "--timeout",
+        "120.0",
+        "--hardware",
+        "Not specified",
+        "--prompt-mode",
+        "unique",
+        "--prompt",
+        "Experiment 20261206151624850373-000008. Explain AI inference in one short sentence.",
+        "--output-dir",
+        "<project>\\results\\gpu_concurrency_compare_long\\profile-20261206-151624-850373\\case-008-unique-c2-t64",
+        "--monitor-process",
+        "gateway=5828",
+        "--monitor-process",
+        "llama=11316"
+      ],
+      "benchmark_exit_code": 0,
+      "execution_error": null,
+      "benchmark_report": "arcspot_llama_cpp_c2_20261206_122246.json",
+      "benchmark_summary": {
+        "requests_total": 100,
+        "requests_successful": 100,
+        "requests_failed": 0,
+        "requests_gateway_failed": 0,
+        "requests_dropped": 0,
+        "success_rate": 1.0,
+        "error_rate": 0.0,
+        "gateway_error_rate": 0.0,
+        "drop_rate": 0.0,
+        "batch_duration_seconds": 38.55871990000014,
+        "requests_per_second": 2.593447092106386,
+        "latency_seconds": {
+          "count": 100,
+          "min": 0.5222125000000233,
+          "mean": 0.7678622729999824,
+          "p50": 0.7637714000002234,
+          "p95": 0.9711307999996279,
+          "p99": 1.0982868999999482,
+          "max": 1.1568884999996953
+        },
+        "ttft_seconds": {
+          "count": 100,
+          "min": 0.08534970000073372,
+          "mean": 0.1748210420000305,
+          "p50": 0.16025810000064666,
+          "p95": 0.2520488000000114,
+          "p99": 0.28551360000074055,
+          "max": 0.31559199999992416
+        },
+        "generation_seconds": {
+          "count": 100,
+          "min": 0.3600319999995918,
+          "mean": 0.593041230999952,
+          "p50": 0.5852579000002152,
+          "p95": 0.775007000000187,
+          "p99": 0.9068581000001359,
+          "max": 0.9621932999998535
+        },
+        "mean_chunk_interval_seconds": {
+          "count": 100,
+          "min": 0.013928687878791552,
+          "mean": 0.01967190052962073,
+          "p50": 0.02019981428571295,
+          "p95": 0.022211911538481496,
+          "p99": 0.024151082051293297,
+          "max": 0.026479457142851884
+        },
+        "content_chunks_total": 2979,
+        "content_chunks_per_second": 77.25878887384923,
+        "completion_tokens_total": 3079,
+        "token_usage_coverage": 1.0,
+        "completion_tokens_per_second": 79.85223596595561
+      },
+      "benchmark_resource_metrics": {
+        "monitor": "psutil",
+        "schema_version": "2.0",
+        "metrics": {
+          "system_cpu_percent": {
+            "count": 38,
+            "min": 24.8,
+            "mean": 34.444736842105264,
+            "max": 47.0
+          },
+          "process_cpu_percent": {
+            "count": 38,
+            "min": 0.0,
+            "mean": 4.647368421052631,
+            "max": 9.4
+          },
+          "system_memory_percent": {
+            "count": 38,
+            "min": 85.0,
+            "mean": 85.33684210526316,
+            "max": 85.8
+          },
+          "process_rss_bytes": {
+            "count": 38,
+            "min": 39358464.0,
+            "mean": 40297633.684210524,
+            "max": 41058304.0
+          }
+        },
+        "scope": {
+          "system": "host operating system",
+          "process": "benchmark Python process",
+          "processes": [
+            "gateway",
+            "llama",
+            "benchmark_client"
+          ]
+        },
+        "sampling_interval_seconds": 1.0,
+        "duration_seconds": 38.55888740000046,
+        "sample_count": 38,
+        "sampling_errors": 0,
+        "system_sampling_errors": 0,
+        "system_error_counts": {},
+        "system": {
+          "cpu_percent": {
+            "count": 38,
+            "min": 24.8,
+            "mean": 34.444736842105264,
+            "max": 47.0
+          },
+          "memory_percent": {
+            "count": 38,
+            "min": 85.0,
+            "mean": 85.33684210526316,
+            "max": 85.8
+          },
+          "memory_available_bytes": {
+            "count": 38,
+            "min": 1198546944.0,
+            "mean": 1234982480.8421052,
+            "max": 1262583808.0
+          },
+          "memory_used_bytes": {
+            "count": 38,
+            "min": 7161991168.0,
+            "mean": 7189592495.157895,
+            "max": 7226028032.0
+          }
+        },
+        "processes": {
+          "gateway": {
+            "identity": {
+              "label": "gateway",
+              "pid": 5828,
+              "name": "python.exe",
+              "create_time": 1796569910.129102
+            },
+            "sample_status_counts": {
+              "running": 38
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 38,
+                "min": 3.1,
+                "mean": 7.3921052631578945,
+                "max": 14.1
+              },
+              "rss_bytes": {
+                "count": 38,
+                "min": 63676416.0,
+                "mean": 65242920.421052635,
+                "max": 66621440.0
+              },
+              "memory_percent": {
+                "count": 38,
+                "min": 0.7558412879154368,
+                "mean": 0.7744357502534812,
+                "max": 0.7907988259323672
+              },
+              "threads": {
+                "count": 38,
+                "min": 3,
+                "mean": 3,
+                "max": 3
+              }
+            }
+          },
+          "llama": {
+            "identity": {
+              "label": "llama",
+              "pid": 11316,
+              "name": "llama.exe",
+              "create_time": 1796569449.7756305
+            },
+            "sample_status_counts": {
+              "running": 38
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 38,
+                "min": 158.6,
+                "mean": 207.13684210526316,
+                "max": 258.4
+              },
+              "rss_bytes": {
+                "count": 38,
+                "min": 768425984.0,
+                "mean": 772407080.4210526,
+                "max": 774049792.0
+              },
+              "memory_percent": {
+                "count": 38,
+                "min": 9.121243340929345,
+                "mean": 9.168499094868197,
+                "max": 9.187998138839284
+              },
+              "threads": {
+                "count": 38,
+                "min": 27,
+                "mean": 27,
+                "max": 27
+              }
+            }
+          },
+          "benchmark_client": {
+            "identity": {
+              "label": "benchmark_client",
+              "pid": 9792,
+              "name": "python.exe",
+              "create_time": 1796570525.9860835
+            },
+            "sample_status_counts": {
+              "running": 38
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 38,
+                "min": 0.0,
+                "mean": 4.647368421052631,
+                "max": 9.4
+              },
+              "rss_bytes": {
+                "count": 38,
+                "min": 39358464.0,
+                "mean": 40297633.684210524,
+                "max": 41058304.0
+              },
+              "memory_percent": {
+                "count": 38,
+                "min": 0.4671863460426754,
+                "mean": 0.47833432308467505,
+                "max": 0.4873635063723362
+              },
+              "threads": {
+                "count": 38,
+                "min": 6,
+                "mean": 6.526315789473684,
+                "max": 8
+              }
+            }
+          }
+        }
+      },
+      "report_error": null,
+      "telemetry": {
+        "scope": "Warmup and measured requests; all traffic reaching the observed servers during the snapshots",
+        "gateway_counter_deltas": {
+          "arcspot_inference_queue_wait_seconds_count": 102.0,
+          "arcspot_inference_queue_wait_seconds_sum": 0.0,
+          "arcspot_worker_routing_duration_seconds_count": 102.0,
+          "arcspot_worker_routing_duration_seconds_sum": 0.8783261999979004,
+          "arcspot_rate_limit_rejected_total": 0.0,
+          "arcspot_inference_queue_rejected_total": 0.0,
+          "arcspot_inference_queue_timeouts_total": 0.0
+        },
+        "native_counter_deltas": {
+          "llamacpp:prompt_tokens_total": 1530.0,
+          "llamacpp:prompt_tokens_cached_total": 6426.0,
+          "llamacpp:prompt_seconds_total": 4.962400000000002,
+          "llamacpp:tokens_predicted_total": 3144.0,
+          "llamacpp:tokens_predicted_seconds_total": 59.73900000000003
+        },
+        "queue_wait_mean_seconds": 0.0,
+        "prompt_cache_reuse_ratio": 0.8076923076923077,
+        "issues": []
+      },
+      "resources": {
+        "arcspot_inference_waiting_requests": {
+          "samples": 40,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "arcspot_process_cpu_usage_percent": {
+          "samples": 40,
+          "mean": 6.9975000000000005,
+          "max": 12.5
+        },
+        "arcspot_process_memory_rss_bytes": {
+          "samples": 40,
+          "mean": 65189068.8,
+          "max": 66486272.0
+        },
+        "arcspot_resource_monitor_up": {
+          "samples": 40,
+          "mean": 1.0,
+          "max": 1.0
+        },
+        "arcspot_system_cpu_usage_percent": {
+          "samples": 40,
+          "mean": 33.4375,
+          "max": 47.2
+        },
+        "arcspot_system_memory_available_bytes": {
+          "samples": 40,
+          "mean": 1236879257.6,
+          "max": 1288052736.0
+        },
+        "arcspot_system_memory_usage_percent": {
+          "samples": 40,
+          "mean": 85.32,
+          "max": 85.8
+        },
+        "arcspot_system_memory_used_bytes": {
+          "samples": 40,
+          "mean": 7187695718.4,
+          "max": 7226028032.0
+        },
+        "collection_duration_seconds": {
+          "samples": 40,
+          "mean": 0.0658999999999196,
+          "max": 0.125
+        },
+        "gpu_memory_total_mib": {
+          "samples": 40,
+          "mean": 4096.0,
+          "max": 4096.0
+        },
+        "gpu_memory_used_mib": {
+          "samples": 40,
+          "mean": 927.475,
+          "max": 1047.0
+        },
+        "gpu_utilization_percent": {
+          "samples": 40,
+          "mean": 73.325,
+          "max": 94.0
+        },
+        "llamacpp:n_busy_slots_per_decode": {
+          "samples": 40,
+          "mean": 1.5292795,
+          "max": 1.54813
+        },
+        "llamacpp:requests_deferred": {
+          "samples": 40,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "llamacpp:requests_processing": {
+          "samples": 40,
+          "mean": 1.85,
+          "max": 2.0
+        }
+      },
+      "resource_samples": 40,
+      "telemetry_warnings": [],
+      "gpu_status": "available"
+    },
+    {
+      "case_number": 9,
+      "repeat": 3,
+      "prompt_mode": "unique",
+      "max_tokens": 64,
+      "concurrency": 4,
+      "status": "passed",
+      "directory": "case-009-unique-c4-t64",
+      "command": [
+        "<project>\\.venv\\Scripts\\python.exe",
+        "<project>\\scripts\\benchmark.py",
+        "--url",
+        "http://127.0.0.1:8002",
+        "--model",
+        "arcspot-chat",
+        "--engine",
+        "llama_cpp",
+        "--requests",
+        "100",
+        "--warmup",
+        "2",
+        "--concurrency",
+        "4",
+        "--max-tokens",
+        "64",
+        "--timeout",
+        "120.0",
+        "--hardware",
+        "Not specified",
+        "--prompt-mode",
+        "unique",
+        "--prompt",
+        "Experiment 20261206151624850373-000009. Explain AI inference in one short sentence.",
+        "--output-dir",
+        "<project>\\results\\gpu_concurrency_compare_long\\profile-20261206-151624-850373\\case-009-unique-c4-t64",
+        "--monitor-process",
+        "gateway=5828",
+        "--monitor-process",
+        "llama=11316"
+      ],
+      "benchmark_exit_code": 0,
+      "execution_error": null,
+      "benchmark_report": "arcspot_llama_cpp_c4_20261206_122328.json",
+      "benchmark_summary": {
+        "requests_total": 100,
+        "requests_successful": 100,
+        "requests_failed": 0,
+        "requests_gateway_failed": 0,
+        "requests_dropped": 0,
+        "success_rate": 1.0,
+        "error_rate": 0.0,
+        "gateway_error_rate": 0.0,
+        "drop_rate": 0.0,
+        "batch_duration_seconds": 34.159655599999496,
+        "requests_per_second": 2.927429982637222,
+        "latency_seconds": {
+          "count": 100,
+          "min": 0.7337649999999485,
+          "mean": 1.3578101749999678,
+          "p50": 1.3504554000001008,
+          "p95": 1.753466600000138,
+          "p99": 1.8220454000002064,
+          "max": 1.8592553999997108
+        },
+        "ttft_seconds": {
+          "count": 100,
+          "min": 0.10535460000028252,
+          "mean": 0.2201958349999768,
+          "p50": 0.19917420000001584,
+          "p95": 0.34347840000009455,
+          "p99": 0.3656918999995469,
+          "max": 0.3903645000000324
+        },
+        "generation_seconds": {
+          "count": 100,
+          "min": 0.5128502000006847,
+          "mean": 1.137614339999991,
+          "p50": 1.160357099999601,
+          "p95": 1.519927600000301,
+          "p99": 1.5988731000006737,
+          "max": 1.6398618000002898
+        },
+        "mean_chunk_interval_seconds": {
+          "count": 100,
+          "min": 0.018384922222240776,
+          "mean": 0.03695552443836105,
+          "p50": 0.03750197931035002,
+          "p95": 0.04349382962963891,
+          "p99": 0.044177534615370787,
+          "max": 0.04898044500000651
+        },
+        "content_chunks_total": 3050,
+        "content_chunks_per_second": 89.28661447043527,
+        "completion_tokens_total": 3150,
+        "token_usage_coverage": 1.0,
+        "completion_tokens_per_second": 92.21404445307249
+      },
+      "benchmark_resource_metrics": {
+        "monitor": "psutil",
+        "schema_version": "2.0",
+        "metrics": {
+          "system_cpu_percent": {
+            "count": 33,
+            "min": 25.2,
+            "mean": 32.2969696969697,
+            "max": 38.8
+          },
+          "process_cpu_percent": {
+            "count": 33,
+            "min": 1.5,
+            "mean": 5.318181818181818,
+            "max": 9.2
+          },
+          "system_memory_percent": {
+            "count": 33,
+            "min": 85.3,
+            "mean": 85.42424242424242,
+            "max": 85.5
+          },
+          "process_rss_bytes": {
+            "count": 33,
+            "min": 39784448.0,
+            "mean": 41202036.36363637,
+            "max": 42389504.0
+          }
+        },
+        "scope": {
+          "system": "host operating system",
+          "process": "benchmark Python process",
+          "processes": [
+            "gateway",
+            "llama",
+            "benchmark_client"
+          ]
+        },
+        "sampling_interval_seconds": 1.0,
+        "duration_seconds": 34.15988430000016,
+        "sample_count": 33,
+        "sampling_errors": 0,
+        "system_sampling_errors": 0,
+        "system_error_counts": {},
+        "system": {
+          "cpu_percent": {
+            "count": 33,
+            "min": 25.2,
+            "mean": 32.2969696969697,
+            "max": 38.8
+          },
+          "memory_percent": {
+            "count": 33,
+            "min": 85.3,
+            "mean": 85.42424242424242,
+            "max": 85.5
+          },
+          "memory_available_bytes": {
+            "count": 33,
+            "min": 1217552384.0,
+            "mean": 1227591555.878788,
+            "max": 1235656704.0
+          },
+          "memory_used_bytes": {
+            "count": 33,
+            "min": 7188918272.0,
+            "mean": 7196983420.121212,
+            "max": 7207022592.0
+          }
+        },
+        "processes": {
+          "gateway": {
+            "identity": {
+              "label": "gateway",
+              "pid": 5828,
+              "name": "python.exe",
+              "create_time": 1796569910.129102
+            },
+            "sample_status_counts": {
+              "running": 33
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 33,
+                "min": 1.5,
+                "mean": 8.093939393939394,
+                "max": 16.7
+              },
+              "rss_bytes": {
+                "count": 33,
+                "min": 64757760.0,
+                "mean": 66724460.60606061,
+                "max": 69054464.0
+              },
+              "memory_percent": {
+                "count": 33,
+                "min": 0.7686768790649078,
+                "mean": 0.7920216841341647,
+                "max": 0.8196789060186769
+              },
+              "threads": {
+                "count": 33,
+                "min": 2,
+                "mean": 2.1515151515151514,
+                "max": 3
+              }
+            }
+          },
+          "llama": {
+            "identity": {
+              "label": "llama",
+              "pid": 11316,
+              "name": "llama.exe",
+              "create_time": 1796569449.7756305
+            },
+            "sample_status_counts": {
+              "running": 33
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 33,
+                "min": 163.0,
+                "mean": 205.35454545454544,
+                "max": 231.6
+              },
+              "rss_bytes": {
+                "count": 33,
+                "min": 767524864.0,
+                "mean": 770940928.0,
+                "max": 772816896.0
+              },
+              "memory_percent": {
+                "count": 33,
+                "min": 9.110547014971452,
+                "mean": 9.151095814284554,
+                "max": 9.173363620142348
+              },
+              "threads": {
+                "count": 33,
+                "min": 26,
+                "mean": 26.939393939393938,
+                "max": 27
+              }
+            }
+          },
+          "benchmark_client": {
+            "identity": {
+              "label": "benchmark_client",
+              "pid": 12440,
+              "name": "python.exe",
+              "create_time": 1796570572.3828623
+            },
+            "sample_status_counts": {
+              "running": 33
+            },
+            "sampling_errors": 0,
+            "metrics": {
+              "cpu_percent": {
+                "count": 33,
+                "min": 1.5,
+                "mean": 5.318181818181818,
+                "max": 9.2
+              },
+              "rss_bytes": {
+                "count": 33,
+                "min": 39784448.0,
+                "mean": 41202036.36363637,
+                "max": 42389504.0
+              },
+              "memory_percent": {
+                "count": 33,
+                "min": 0.4722427910409518,
+                "mean": 0.48906961456231407,
+                "max": 0.50316489699195
+              },
+              "threads": {
+                "count": 33,
+                "min": 6,
+                "mean": 6.303030303030303,
+                "max": 8
+              }
+            }
+          }
+        }
+      },
+      "report_error": null,
+      "telemetry": {
+        "scope": "Warmup and measured requests; all traffic reaching the observed servers during the snapshots",
+        "gateway_counter_deltas": {
+          "arcspot_inference_queue_wait_seconds_count": 102.0,
+          "arcspot_inference_queue_wait_seconds_sum": 0.0,
+          "arcspot_worker_routing_duration_seconds_count": 102.0,
+          "arcspot_worker_routing_duration_seconds_sum": 0.9568545000020094,
+          "arcspot_rate_limit_rejected_total": 0.0,
+          "arcspot_inference_queue_rejected_total": 0.0,
+          "arcspot_inference_queue_timeouts_total": 0.0
+        },
+        "native_counter_deltas": {
+          "llamacpp:prompt_tokens_total": 1530.0,
+          "llamacpp:prompt_tokens_cached_total": 6426.0,
+          "llamacpp:prompt_seconds_total": 4.8984999999999985,
+          "llamacpp:tokens_predicted_total": 3213.0,
+          "llamacpp:tokens_predicted_seconds_total": 114.14299999999992
+        },
+        "queue_wait_mean_seconds": 0.0,
+        "prompt_cache_reuse_ratio": 0.8076923076923077,
+        "issues": []
+      },
+      "resources": {
+        "arcspot_inference_waiting_requests": {
+          "samples": 36,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "arcspot_process_cpu_usage_percent": {
+          "samples": 36,
+          "mean": 7.311111111111111,
+          "max": 12.7
+        },
+        "arcspot_process_memory_rss_bytes": {
+          "samples": 36,
+          "mean": 66648974.222222224,
+          "max": 69492736.0
+        },
+        "arcspot_resource_monitor_up": {
+          "samples": 36,
+          "mean": 1.0,
+          "max": 1.0
+        },
+        "arcspot_system_cpu_usage_percent": {
+          "samples": 36,
+          "mean": 29.67222222222222,
+          "max": 40.0
+        },
+        "arcspot_system_memory_available_bytes": {
+          "samples": 36,
+          "mean": 1228554126.2222223,
+          "max": 1253675008.0
+        },
+        "arcspot_system_memory_usage_percent": {
+          "samples": 36,
+          "mean": 85.41666666666667,
+          "max": 85.5
+        },
+        "arcspot_system_memory_used_bytes": {
+          "samples": 36,
+          "mean": 7196020849.777778,
+          "max": 7204589568.0
+        },
+        "collection_duration_seconds": {
+          "samples": 36,
+          "mean": 0.0738333333333685,
+          "max": 0.1720000000004802
+        },
+        "gpu_memory_total_mib": {
+          "samples": 36,
+          "mean": 4096.0,
+          "max": 4096.0
+        },
+        "gpu_memory_used_mib": {
+          "samples": 36,
+          "mean": 836.25,
+          "max": 852.0
+        },
+        "gpu_utilization_percent": {
+          "samples": 36,
+          "mean": 65.36111111111111,
+          "max": 96.0
+        },
+        "llamacpp:n_busy_slots_per_decode": {
+          "samples": 36,
+          "mean": 1.600233888888889,
+          "max": 1.65511
+        },
+        "llamacpp:requests_deferred": {
+          "samples": 36,
+          "mean": 0.0,
+          "max": 0.0
+        },
+        "llamacpp:requests_processing": {
+          "samples": 36,
+          "mean": 3.6944444444444446,
+          "max": 4.0
+        }
+      },
+      "resource_samples": 36,
+      "telemetry_warnings": [],
+      "gpu_status": "available"
+    }
+  ],
+  "finished_utc": "2026-12-06T15:23:28.453789+00:00"
+}

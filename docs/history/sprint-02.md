@@ -22,7 +22,7 @@ llama serve -hf Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M --device none --threads 4
 
 Terminal 2 — gateway:
 ```powershell
-cd Z:\\arcspot_ai_infrastructure
+cd <path-to-your-clone>
 .\\.venv\\Scripts\\Activate.ps1
 $env:ARCSPOT_PROVIDER = "llama_cpp"
 $env:LLAMA_CPP_BASE_URL = "http://127.0.0.1:9931/v1"

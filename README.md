@@ -20,6 +20,7 @@ Written in asynchronous Python and designed around failure.
 ![Grafana](https://img.shields.io/badge/dashboards-Grafana-F46800?logo=grafana&logoColor=white)
 [![Tests](https://github.com/arcspots/arcspot-ai-infrastructure/actions/workflows/ci.yml/badge.svg)](https://github.com/arcspots/arcspot-ai-infrastructure/actions/workflows/ci.yml)
 ![Status](https://img.shields.io/badge/status-active%20development-orange)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 [Architecture](#4-architecture) ·
 [Failure behaviour](#5-request-lifecycle-and-failure-behaviour) ·
@@ -51,6 +52,8 @@ Written in asynchronous Python and designed around failure.
 | Mid-request non-streaming fault | **HTTP 200** | one client POST, two worker attempts, transparent retry |
 | Mid-stream fault | **SSE error + `[DONE]`** | partial output never replayed, capacity fully released |
 | Regression suite | **1,369 tests** | revision `b7e8ad7`; CI on Ubuntu and Windows × Python 3.11 / 3.12 / 3.13 |
+
+The raw data behind the measurements is in [`benchmarks/`](benchmarks/README.md), and CI recomputes the numbers from it.
 
 ### In one minute
 
@@ -175,7 +178,7 @@ Prometheus metrics across ten areas, per-request timing diagnostics, a provision
 <td valign="top">
 
 **🧪 Evidence, not claims**<br/>
-1,369 regression tests, fault-injection experiments with saved evidence, and an offline checker for client-visible SSE traces.
+1,369 regression tests, fault-injection experiments with [published raw data](benchmarks/README.md), and an offline checker for client-visible SSE traces.
 
 </td>
 </tr>
@@ -1482,6 +1485,9 @@ ARCSPOT has been exercised end to end through a real `llama.cpp` server. The nar
 these experiments, including what went wrong along the way, is in the
 [engineering write-up](https://arcspots.github.io/arcspot-ai-infrastructure/).
 
+The raw data is in [`benchmarks/`](benchmarks/README.md), and
+[a test](tests/test_benchmark_evidence.py) recomputes the numbers below from it.
+
 ### Single-host, two-worker reliability validation
 
 **Setup.** The gateway and both `llama.cpp` workers ran on the same Windows host. The workers listened
@@ -1522,11 +1528,14 @@ Both detection times include the polling interval. The isolation batch began aft
 Each row describes one batch. The isolation batch also used lower concurrency, so these figures
 cannot establish a performance advantage for either worker configuration.
 
+📊 Evidence: [two-worker reliability](benchmarks/README.md#two-worker-reliability)
+
 ### Fault injection during an active request
 
 The following were separate one-request runs, not part of the 100-request total. Protocols:
 [in-flight failover](docs/validation/inflight_failover_protocol.md) ·
 [public finalisation](docs/validation/public_inflight_finalization.md).
+Evidence: [in-flight faults](benchmarks/README.md#in-flight-faults).
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff", "actorBkg": "#0f172a", "actorTextColor": "#f8fafc", "actorBorder": "#334155", "signalColor": "#475569", "noteBkgColor": "#fef9c3", "noteBorderColor": "#ca8a04", "noteTextColor": "#422006", "activationBkgColor": "#e0f2fe", "labelBoxBkgColor": "#e0f2fe", "labelBoxBorderColor": "#0284c7", "labelTextColor": "#0c4a6e", "loopTextColor": "#0c4a6e"}}}%%
@@ -1578,12 +1587,12 @@ python -m pytest -q `
     tests/test_finalize_stream_interruption.py
 ```
 
-With the original experiment directory available, replay its audit offline. This checks the client
+Replay the audit of the [saved run](benchmarks/inflight-faults/streaming) offline. This checks the client
 frames against the native task record and before/after counters, and exits with code zero when the
 contract holds:
 
 ```powershell
-$run = '.\results\stream_interruption\20261206-233053-232895'
+$run = '.\benchmarks\inflight-faults\streaming'
 @'
 from pathlib import Path
 import sys
@@ -1625,13 +1634,16 @@ xychart-beta
 
 Throughput rises with concurrency while per-request latency and TTFT grow with it.
 
+📊 Evidence: [single worker through the gateway](benchmarks/README.md#single-worker-through-the-gateway)
+
 | Native experiment | Finding |
 |---|---|
 | Prefill with prompt cache | A 268-token input reused 267 tokens; median prefill fell from 347–349 ms to about 13 ms across three repeats |
 | Fixed-output decode (Windows Performance Recorder) | 79.71 tokens/s at concurrency 1 and 153.04 at 4; client P50 rose from 1.603 s to 3.344 s |
 
 These experiments use different request paths and output lengths.
-📄 [Inference profiling](docs/inference_profiling.md) · [Prefill protocol](docs/prefill_experiments.md) · [Execution trace](docs/performance/ARCSPOT_execution_trace_review_20261206.md)
+📊 Evidence: [native prefill](benchmarks/README.md#native-prefill) · [fixed-output decode](benchmarks/README.md#native-fixed-output-decode)
+<br/>📄 [Inference profiling](docs/inference_profiling.md) · [Prefill protocol](docs/prefill_experiments.md) · [Execution trace](docs/performance/ARCSPOT_execution_trace_review_20261206.md)
 
 <details>
 <summary><strong>Earlier single-worker streaming benchmark and live probe</strong></summary>
@@ -1639,6 +1651,7 @@ These experiments use different request paths and output lengths.
 <br/>
 
 `scripts/benchmark.py`: 20 requests, concurrency 1, 32 max tokens, no warmup.
+[Evidence](benchmarks/README.md#earlier-streaming-benchmark).
 
 | Metric | P50 | P95 | P99 |
 |---|---:|---:|---:|
@@ -1658,7 +1671,7 @@ With only 20 samples, the upper percentiles are sensitive to individual requests
 measuring steady-state performance.
 
 **Earlier live probe** (27 requests): 0 failures, average latency 0.551 s (min 0.484 s, max 0.828 s),
-56 prompt and 40 completion tokens per request, 1,080 tokens generated.
+56 prompt and 40 completion tokens per request, 1,080 tokens generated. The probe only prints a summary, so it has no raw data.
 
 </details>
 
@@ -1666,6 +1679,7 @@ measuring steady-state performance.
 slots and a queue of ten returned 14 successes and 6 immediate `503`s. A pool with one unreachable
 worker routed every request to the healthy one. Both match the
 [failure matrix](#5-request-lifecycle-and-failure-behaviour).
+📊 Evidence for the overload split: [raw data and commands](benchmarks/README.md#overload-with-the-mock-provider).
 
 > [!NOTE]
 > These are functional validations and single-host measurements. They are **not** a standardised
@@ -1754,6 +1768,7 @@ arcspot-ai-infrastructure/
 │   └── resource_monitoring/         collectors, models, monitor, process registry
 ├── tests/                           regression suite (81 modules)
 ├── scripts/                         benchmarks, stream contract tools, fault experiments, profiling, Windows launchers
+├── benchmarks/                      raw benchmark data behind the README numbers
 ├── examples/stream_capture/         example SSE traces (complete, partial error) for the offline checker
 ├── observability/                   prometheus.yml, alert rules, Grafana provisioning, docker/ for Compose
 ├── monitoring/grafana/              earlier dashboard exports
@@ -1768,6 +1783,7 @@ arcspot-ai-infrastructure/
 ├── compose.yaml                     gateway (mock), Prometheus and Grafana
 ├── compose.multi-gateway.yaml       second gateway and Redis
 ├── Dockerfile                       gateway image
+├── LICENSE                          MIT
 ├── .env.example
 ├── requirements.txt
 ├── requirements-dev.txt
@@ -1785,6 +1801,7 @@ arcspot-ai-infrastructure/
 | [ADR 0004](docs/adr/0004-shared-client-limits-in-redis.md) | Shared client limits in Redis |
 | [In-flight failover protocol](docs/validation/inflight_failover_protocol.md) | How the non-streaming retry experiment is run |
 | [Public in-flight finalisation](docs/validation/public_inflight_finalization.md) | Finalising saved evidence with public endpoints only |
+| [Benchmark evidence](benchmarks/README.md) | Raw data and source script of each performance number |
 | [Inference profiling](docs/inference_profiling.md) | Benchmark runner with telemetry and comparisons |
 | [Prefill experiments](docs/prefill_experiments.md) | Prompt-cache prefill comparison |
 | [Execution trace review](docs/performance/ARCSPOT_execution_trace_review_20261206.md) | Native decode trace analysis |
@@ -1878,6 +1895,10 @@ flowchart LR
 > [!TIP]
 > **Next milestone: shared worker capacity.** Gateways can share client limits, but two of them that use the same
 > worker do not see each other's requests, so its slots and token budget have to be divided by hand.
+
+## License
+
+[MIT](LICENSE)
 
 ---
 

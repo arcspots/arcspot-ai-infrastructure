@@ -1,0 +1,10 @@
+{
+  "stopped": true,
+  "pid": 2676,
+  "port": 9931,
+  "stop_requested_at_utc": "2026-12-07T00:06:09.3882394Z",
+  "stop_returned_at_utc": "2026-12-07T00:06:09.4184422Z",
+  "slot_id": 0,
+  "task_id": 25674,
+  "processing_rechecked": true
+}

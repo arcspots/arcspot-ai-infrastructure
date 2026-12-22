@@ -1,0 +1,15 @@
+[
+  {
+    "diagnostic_id": "5c2da60031944b43bef2aeede6075ea8",
+    "provider": "llama_cpp",
+    "worker_id": "llama-9932",
+    "streaming": false,
+    "outcome": "success",
+    "admission_wait_ms": 0.013199998647905886,
+    "routing_ms": 192.61240000196267,
+    "ttft_ms": null,
+    "generation_ms": null,
+    "inference_ms": 6390.981399999873,
+    "total_ms": 6583.652900000743
+  }
+]

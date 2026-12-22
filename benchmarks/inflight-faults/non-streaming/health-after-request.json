@@ -1,0 +1,43 @@
+{
+  "status": "degraded",
+  "workers": [
+    {
+      "latency_seconds": 1.9885713000039686,
+      "consecutive_failures": 1,
+      "last_checked_at": "2026-12-07T00:06:11.204069+00:00",
+      "last_error": "Health check failed.",
+      "details": null,
+      "worker_id": "llama-9931",
+      "worker": "llama-9931",
+      "provider": "llama_cpp",
+      "status": "DEGRADED",
+      "orchestrator_status": "DEGRADED",
+      "active_requests": 0,
+      "max_concurrency": 2,
+      "utilization": 0.0,
+      "token_capacity": 2048,
+      "reserved_tokens": 0,
+      "available_tokens": 2048,
+      "token_utilization": 0.0
+    },
+    {
+      "latency_seconds": 0.002822599999490194,
+      "consecutive_failures": 0,
+      "last_checked_at": "2026-12-07T00:06:13.190906+00:00",
+      "last_error": null,
+      "details": null,
+      "worker_id": "llama-9932",
+      "worker": "llama-9932",
+      "provider": "llama_cpp",
+      "status": "HEALTHY",
+      "orchestrator_status": "HEALTHY",
+      "active_requests": 0,
+      "max_concurrency": 2,
+      "utilization": 0.0,
+      "token_capacity": 2048,
+      "reserved_tokens": 0,
+      "available_tokens": 2048,
+      "token_utilization": 0.0
+    }
+  ]
+}
