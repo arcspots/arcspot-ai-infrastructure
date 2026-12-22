@@ -54,7 +54,7 @@ class ChatCompletionService:
         # Resolve the public alias before reserving capacity.
         deployments = self._resolve_deployments(request, started_at)
         await self._check_rate_limit(request, client_id, started_at)
-        token_reservation = self._reserve_tokens(request, started_at)
+        token_reservation = await self._reserve_tokens(request, started_at)
 
         try:
             return await self._reserve_worker(
@@ -175,13 +175,13 @@ class ChatCompletionService:
                 headers={"Retry-After": str(max(1, math.ceil(retry_after)))},
             )
 
-    def _reserve_tokens(self, request, started_at):
+    async def _reserve_tokens(self, request, started_at):
         """Hold tokens of the client's daily limit, or None without a quota."""
         if self._token_quota is None:
             return None
 
         try:
-            return self._token_quota.reserve(request)
+            return await self._token_quota.acquire(request)
         except TokenLimitExceeded as exc:
             self._record_rejection(request, 429, started_at)
             raise ChatRequestError(

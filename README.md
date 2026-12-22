@@ -37,7 +37,7 @@ Written in asynchronous Python and designed around failure.
 > **Project status.** ARCSPOT has been validated with two real `llama.cpp` workers on one Windows host.
 > The gateway routed around an unavailable worker, retried an interrupted non-streaming request, and
 > reported an interrupted stream to the client without replaying it. It is **not** a managed production
-> service: gateway state lives in one process, and cross-host operation has not been validated.
+> service: several gateways can share client limits but not worker capacity, and cross-host operation has not been validated.
 > See [results](#13-validation-and-performance), [limitations](#18-known-limitations) and the [roadmap](#19-roadmap).
 
 ### At a glance
@@ -58,7 +58,7 @@ Written in asynchronous Python and designed around failure.
 |---|---|
 | A gateway that sits in front of one or more model servers and decides *whether*, *where* and *how safely* a request runs | An inference engine. Tokens are produced by `llama.cpp` (or Ollama); ARCSPOT never touches model weights |
 | A study of failure semantics: overload, worker loss, mid-stream interruption, cancellation, stale events | A replacement for LiteLLM, vLLM's router or a managed AI gateway |
-| A single-process system with explicit, documented limits | A distributed control plane (yet). State lives in one process |
+| A single-process system that can share client limits with other gateways through Redis | A distributed control plane (yet). Worker state lives in one process |
 | Small, independently tested components with ADRs | A single proxy function |
 
 ---
@@ -206,7 +206,7 @@ ARCSPOT is organised in three planes that share one process:
 
 | Plane | Responsibility | Main modules |
 |---|---|---|
-| **Data plane** | Accept, admit, route and execute inference requests; stream results | `main.py`, `api_keys.py`, `chat/`, `rate_limit.py`, `token_quota.py`, `admission.py`, `model_registry.py`, `orchestration.py`, `token_budget.py`, `providers/` |
+| **Data plane** | Accept, admit, route and execute inference requests; stream results | `main.py`, `api_keys.py`, `chat/`, `rate_limit.py`, `token_quota.py`, `coordination.py`, `admission.py`, `model_registry.py`, `orchestration.py`, `token_budget.py`, `providers/` |
 | **Control plane** | Register, validate, drain, revoke and reconcile workers | `admin/`, `worker_manager.py`, `worker_runtime.py`, `worker_discovery.py`, `dynamic_worker_registrar.py`, `worker_discovery_monitor.py` |
 | **Observability plane** | Measure every stage and expose it | Prometheus metrics in each module, `resource_monitoring/`, `observability/` |
 
@@ -311,6 +311,7 @@ flowchart LR
 | | API keys | [`app/api_keys.py`](app/api_keys.py) | Optional client authentication, strict key configuration |
 | | Rate limiting | [`app/rate_limit.py`](app/rate_limit.py) | Token bucket per client, LRU-bounded client table |
 | | Token quota | [`app/token_quota.py`](app/token_quota.py) | Daily token accounting and limit per API key |
+| | Coordination | [`app/coordination.py`](app/coordination.py) | Optional: client limits shared by several gateways through Redis |
 | | Admission control | [`app/admission.py`](app/admission.py) | Concurrency limit, bounded FIFO queue, explicit leases |
 | **Routing** | Model registry | [`app/model_registry.py`](app/model_registry.py) | Model alias to deployments, capability matching |
 | | Orchestrator | [`app/orchestration.py`](app/orchestration.py) | Worker selection, capacity tracking, token demand, worker leases |
@@ -510,6 +511,22 @@ limit** ([`app/token_quota.py`](app/token_quota.py)). It counts prompt and compl
 | Rejected, or failed before any content | Nothing |
 
 llama.cpp streams report usage only with `LLAMA_CPP_STREAM_INCLUDE_USAGE=true`. Enable it for exact accounting.
+
+#### Several gateways
+
+By default these limits live in the memory of one gateway. With `ARCSPOT_REDIS_URL` set, every gateway that uses
+the same Redis draws from the same request buckets and daily token limits, and daily usage survives a gateway restart
+([`app/coordination.py`](app/coordination.py), [ADR 0004](docs/adr/0004-shared-client-limits-in-redis.md)).
+
+| Situation | Behaviour |
+|---|---|
+| Redis fails or does not answer in time | Requests are still served. Each gateway applies the limits on its own until Redis answers again, then sends the token usage it recorded |
+| Redis unreachable at startup | The gateway starts with its own limits and keeps trying to connect |
+| A gateway crashes | Tokens it had reserved are returned after 15 minutes |
+
+Everything else is still separate per gateway: admission, worker slots and token budgets, health, circuit breakers and
+dynamic registrations. **If gateways share a worker, divide its `max_concurrency` and `token_capacity` between them.**
+Give every gateway the same limits for each key, and keep their clocks synchronised.
 
 ### 6.3 Health-aware routing
 
@@ -825,6 +842,7 @@ flowchart LR
 | **Network scope** | Only `127.0.0.1` and private ranges `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`. |
 | **Payload limits** | `worker_id` matches `^[A-Za-z0-9][A-Za-z0-9_.-]*$` (≤ 128); `max_concurrency` 1–32; `lease_ttl_seconds` 5–3600; `lease_renewal` `gateway` or `worker`; exactly one model; provider `llama_cpp` only. |
 | **API keys** | Optional. With `ARCSPOT_API_KEYS_JSON` set, every `/v1/*` route needs a known key. Only SHA-256 digests are configured, never the keys. An invalid or empty list stops the gateway at startup instead of leaving it open. API keys do not open admin routes, and the admin token is refused as an API key. |
+| **Redis** | Optional. It holds key ids or client addresses and token counts, never keys or prompts. Anyone who can write to it can reset the limits, so keep it on a private network with a password; use `rediss://` for TLS. |
 | **Diagnostics** | `/workers/health` and `/workers/performance` sit behind the same token, because they reveal topology. |
 
 > [!WARNING]
@@ -882,6 +900,7 @@ Selected metrics, all prefixed `arcspot_`:
 | Gateway | `http_requests_total`, `http_request_duration_seconds` |
 | Admission | `inference_active_requests`, `inference_waiting_requests`, `inference_queue_wait_seconds`, `inference_queue_rejected_total`, `inference_queue_timeouts_total`, `rate_limit_rejected_total` |
 | API keys | `api_key_auth_failures_total`, `api_key_tokens_total` and `api_key_token_limit_rejected_total` (both by `key_id`) |
+| Coordination | `coordination_degraded` (`1` while Redis is configured but unreachable), `coordination_errors_total`, `coordination_pending_settlements` |
 | Inference | `inference_outcomes_total`, `time_to_first_chunk_seconds`, `stream_chunks_total`, `stream_chunk_interarrival_seconds`, `generation_duration_seconds`, `generation_tokens_total`, `generation_tokens_per_second`, `provider_generation_*` |
 | Routing | `worker_routing_decisions_total`, `worker_routing_duration_seconds`, `worker_routing_unavailable_total`, `worker_active_requests`, `worker_available_capacity`, `worker_max_concurrency`, `worker_utilization_ratio` |
 | Worker performance | `worker_inference_attempts_total`, `worker_inference_executions_total`, `worker_inference_latency_seconds`, `worker_inference_latency_ewma_seconds`, `worker_inference_consecutive_failures` |
@@ -1170,6 +1189,8 @@ Configuration comes from environment variables (a `.env` file is loaded if prese
 | `ARCSPOT_RATE_LIMIT_REFILL_RATE` | `1` | Tokens added per second; default for API keys |
 | `ARCSPOT_RATE_LIMIT_MAX_CLIENTS` | `10000` | Tracked addresses before LRU eviction; not used with API keys |
 | `ARCSPOT_API_KEYS_JSON` | Unset | [API keys](#api-keys-arcspot_api_keys_json) and their limits. Unset leaves the inference routes open |
+| `ARCSPOT_REDIS_URL` | Unset | Redis that [shares client limits](#several-gateways) between gateways, for example `redis://:password@host:6379/0` |
+| `ARCSPOT_REDIS_TIMEOUT_SECONDS` | `0.25` | Longest wait for Redis before a gateway uses its own limits |
 
 </details>
 
@@ -1374,6 +1395,21 @@ services:
 ```
 
 On Linux, llama.cpp must listen on an address that containers can reach, not only on `127.0.0.1`.
+
+</details>
+
+<details>
+<summary>Run two gateways that share client limits</summary>
+
+[`compose.multi-gateway.yaml`](compose.multi-gateway.yaml) adds a second gateway on port `8003`
+(`ARCSPOT_GATEWAY_B_PORT`) and a Redis that only the containers can reach:
+
+```bash
+docker compose -f compose.yaml -f compose.multi-gateway.yaml up --build --detach --wait
+```
+
+Requests sent to both ports count towards the same limits. Prometheus still scrapes only the first gateway.
+Pass the same two `-f` options to `docker compose down`.
 
 </details>
 
@@ -1648,7 +1684,7 @@ python -m pytest -q
 | Test modules | 75 |
 | Test code vs application code | ≈ 31.7k lines of tests for ≈ 9.2k lines in `app/` |
 | CI matrix | `ubuntu-latest` and `windows-latest` × Python 3.11, 3.12, 3.13 ([workflow](.github/workflows/ci.yml)) |
-| External services needed | None: the mock provider and HTTP fakes cover every path |
+| External services needed | None: the mock provider, HTTP fakes and an in-memory Redis cover every path |
 
 | Area | What is covered |
 |---|---|
@@ -1659,7 +1695,7 @@ python -m pytest -q
 | Routing and orchestration | Selection, capacity, token-aware routing, failover, model routing, global admission with pools |
 | Admin and security | Admin API, endpoint policy, schemas, OpenAPI, token checks, stale deletes, public diagnostics exposure |
 | API and streaming | Endpoints, streaming metadata, failure contract and cancellation, request cancellation, non-streaming metrics |
-| Admission and client limits | Queue, timeout, rejection, token bucket, API keys, daily token quota, API behaviour |
+| Admission and client limits | Queue, timeout, rejection, token bucket, API keys, daily token quota, limits shared through Redis and its outages, API behaviour |
 | Tooling and experiments | Benchmark, analysis and comparison scripts, profiling runners, finalisers |
 | Resource monitoring | Collectors, process registry, monitor, metric publisher |
 
@@ -1673,6 +1709,7 @@ repeated cancellation of a monitor, circuit breaker abandon) so the invariants s
 | Explicit leases and permits for every reservation | Capacity must be recoverable after any cancellation | [ADR 0001](docs/adr/0001-leases-with-shielded-release.md) |
 | Generation tokens on state transitions and registrations | Late events must not overwrite newer state | [ADR 0002](docs/adr/0002-generation-tokens-for-stale-events.md) |
 | Stop flag in addition to task cancellation | Shutdown must not depend on every callee propagating `CancelledError` | [ADR 0003](docs/adr/0003-explicit-stop-flag-for-background-loops.md) |
+| Shared client limits fall back to local ones when Redis fails | An optional component must not become a single point of failure | [ADR 0004](docs/adr/0004-shared-client-limits-in-redis.md) |
 | Cheap rejections before capacity reservation | Overload should cost as little as possible | |
 | Latency enters routing only after a minimum history | Avoids steering traffic on statistically meaningless samples | |
 | Health first, then load, then latency | A fast worker that is degraded must not beat a healthy one | |
@@ -1699,6 +1736,7 @@ arcspot-ai-infrastructure/
 │   ├── api_keys.py                  API key configuration and authentication
 │   ├── rate_limit.py                token bucket with LRU client table
 │   ├── token_quota.py               daily token accounting per API key
+│   ├── coordination.py              client limits shared through Redis
 │   ├── model_registry.py            aliases, deployments, capabilities
 │   ├── orchestration.py             worker selection, token demand, leases
 │   ├── token_budget.py              per-worker token reservations
@@ -1714,7 +1752,7 @@ arcspot-ai-infrastructure/
 │   ├── admin/                       router, security, endpoint policy, schemas
 │   ├── providers/                   base, registry, mock, llama_cpp, ollama
 │   └── resource_monitoring/         collectors, models, monitor, process registry
-├── tests/                           regression suite (80 modules)
+├── tests/                           regression suite (81 modules)
 ├── scripts/                         benchmarks, stream contract tools, fault experiments, profiling, Windows launchers
 ├── examples/stream_capture/         example SSE traces (complete, partial error) for the offline checker
 ├── observability/                   prometheus.yml, alert rules, Grafana provisioning, docker/ for Compose
@@ -1728,6 +1766,7 @@ arcspot-ai-infrastructure/
 │   └── history/                     sprint notes
 ├── .github/workflows/ci.yml
 ├── compose.yaml                     gateway (mock), Prometheus and Grafana
+├── compose.multi-gateway.yaml       second gateway and Redis
 ├── Dockerfile                       gateway image
 ├── .env.example
 ├── requirements.txt
@@ -1743,6 +1782,7 @@ arcspot-ai-infrastructure/
 | [ADR 0001](docs/adr/0001-leases-with-shielded-release.md) | Explicit leases with shielded release |
 | [ADR 0002](docs/adr/0002-generation-tokens-for-stale-events.md) | Generation tokens for stale events |
 | [ADR 0003](docs/adr/0003-explicit-stop-flag-for-background-loops.md) | Explicit stop flag for background loops |
+| [ADR 0004](docs/adr/0004-shared-client-limits-in-redis.md) | Shared client limits in Redis |
 | [In-flight failover protocol](docs/validation/inflight_failover_protocol.md) | How the non-streaming retry experiment is run |
 | [Public in-flight finalisation](docs/validation/public_inflight_finalization.md) | Finalising saved evidence with public endpoints only |
 | [Inference profiling](docs/inference_profiling.md) | Benchmark runner with telemetry and comparisons |
@@ -1752,13 +1792,13 @@ arcspot-ai-infrastructure/
 
 ## 18. Known limitations
 
-ARCSPOT is a single-process system. These are known gaps, not hidden ones:
+Apart from optional shared client limits, ARCSPOT is a single-process system. These are known gaps, not hidden ones:
 
 | Area | Limitation |
 |---|---|
 | **Authentication** | API keys are optional and off by default; without them, keep the gateway on loopback or behind a trusted access layer. Adding or revoking a key needs a restart. All keys see the same models and share admission and worker capacity, so this is not tenant isolation. |
-| **Client limits** | Without API keys, rate limiting is keyed by the connection address, so all clients behind a reverse proxy share one limit. Daily token usage is in memory: restarting the gateway resets it. Requests without provider-reported usage are charged by estimate, and a prompt longer than its estimate can take a key slightly past its limit. |
-| **State** | In memory and single process. There is no shared state, so no horizontal scaling of the gateway itself. |
+| **Client limits** | Without API keys, rate limiting is keyed by the connection address, so all clients behind a reverse proxy share one limit. Without Redis, daily token usage is in memory and restarting the gateway resets it. Requests without provider-reported usage are charged by estimate, and a prompt longer than its estimate can take a key slightly past its limit. |
+| **State** | In memory and single process, except client limits when Redis is configured. Gateways do not coordinate admission, worker capacity, circuit breakers or dynamic registrations, so capacity must be divided between them by hand. While Redis is down, a client can use up to its limit on each gateway. |
 | **Streaming** | No replay or resume once content was sent. A mid-stream provider error is reported as an SSE error event; the partial completion remains incomplete. |
 | **Capacity** | Admission and worker capacity are configured separately and must be kept consistent by hand. |
 | **Routing** | The windowed failure rate has no minimum sample size: on a quiet worker a single failure can count as a 100% rate, which at most doubles its score, until the window passes or more attempts dilute it. |
@@ -1788,10 +1828,11 @@ flowchart LR
         d13["Windowed failure rate"]
         d14["API keys + per-key limits"]
         d15["Docker Compose stack"]
+        d16["Client limits shared<br/>between gateways"]
     end
     subgraph NEXT["🎯 Next"]
         direction TB
-        n1["Multi-node coordination"]
+        n1["Shared worker capacity<br/>and registrations"]
     end
     subgraph LATER["🔭 Later"]
         direction TB
@@ -1803,7 +1844,7 @@ flowchart LR
     classDef done fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef next fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef later fill:#f1f5f9,stroke:#64748b,color:#334155
-    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,d13,d14,d15 done
+    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,d13,d14,d15,d16 done
     class n1 next
     class l1,l2 later
 ```
@@ -1828,13 +1869,15 @@ flowchart LR
 - [x] Windowed failure rate in routing
 - [x] API-key authentication with per-key rate and daily token limits
 - [x] Docker Compose stack (gateway, Prometheus, Grafana)
-- [ ] Distributed coordination and multi-node orchestration
+- [x] Distributed coordination: client limits shared between gateways through Redis
+- [ ] Distributed coordination: worker capacity shared between gateways
+- [ ] Distributed coordination: dynamic registrations shared between gateways, and multi-node validation
 - [ ] GPU-aware scheduling and capacity management
 - [ ] Tenant isolation and production hardening
 
 > [!TIP]
-> **Next milestone: distributed coordination.** Gateway state lives in one process, so a second gateway cannot
-> share admission, worker leases or client limits with the first.
+> **Next milestone: shared worker capacity.** Gateways can share client limits, but two of them that use the same
+> worker do not see each other's requests, so its slots and token budget have to be divided by hand.
 
 ---
 

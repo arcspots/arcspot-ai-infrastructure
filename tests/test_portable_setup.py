@@ -78,6 +78,12 @@ def test_compose_files_agree_with_the_shared_observability_setup():
     # The gateway is open by default, so no port may leave the host.
     ports = re.findall(r'^\s+- "([^"]+:\d+)"$', compose, re.M)
     assert len(ports) == 3
+    ports += re.findall(
+        r'^\s+- "([^"]+:\d+)"$',
+        _read(ROOT / "compose.multi-gateway.yaml"),
+        re.M,
+    )
+    assert len(ports) == 4
     assert all(port.startswith("127.0.0.1:") for port in ports)
 
     uid = r"^\s+uid:\s*(\S+)"

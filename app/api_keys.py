@@ -13,6 +13,11 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from prometheus_client import Counter
 
 from app.admin.security import ADMIN_TOKEN_ENV
+from app.coordination import (
+    RedisCoordinator,
+    SharedRateLimiter,
+    SharedTokenQuota,
+)
 from app.rate_limit import TokenBucketRateLimiter
 from app.token_quota import DailyTokenQuota
 
@@ -40,7 +45,7 @@ class ApiKey:
     """An authenticated client and the state of its limits."""
 
     key_id: str
-    rate_limiter: TokenBucketRateLimiter
+    rate_limiter: TokenBucketRateLimiter | SharedRateLimiter
     token_quota: DailyTokenQuota
 
 
@@ -68,8 +73,11 @@ def load_api_keys(
     *,
     default_capacity: int = 60,
     default_refill_rate: float = 1.0,
+    coordinator: RedisCoordinator | None = None,
 ) -> ApiKeyRegistry | None:
     """Load the configured keys, or None when the variable is unset or blank.
+
+    With a coordinator, the limits of each key are shared between gateways.
 
     Any mistake raises ValueError, so a gateway meant to require keys never
     starts without them. Messages do not repeat the configured digests.
@@ -101,6 +109,7 @@ def load_api_keys(
             prefix,
             default_capacity=default_capacity,
             default_refill_rate=default_refill_rate,
+            coordinator=coordinator,
         )
 
         if key.key_id in seen_ids:
@@ -126,6 +135,7 @@ def _parse_entry(
     *,
     default_capacity: int,
     default_refill_rate: float,
+    coordinator: RedisCoordinator | None,
 ) -> tuple[str, ApiKey]:
     if not isinstance(entry, dict):
         raise ValueError(f"{prefix} must be an object.")
@@ -159,14 +169,27 @@ def _parse_entry(
             daily_token_limit, f"{prefix}.daily_token_limit"
         )
 
+    rate_limiter = TokenBucketRateLimiter(
+        capacity=capacity,
+        refill_rate=refill_rate,
+        max_clients=1,
+    )
+    token_quota = DailyTokenQuota(key_id, daily_token_limit)
+
+    if coordinator is not None:
+        rate_limiter = SharedRateLimiter(
+            coordinator, rate_limiter, scope="key"
+        )
+
+        if daily_token_limit is not None:
+            token_quota = SharedTokenQuota(
+                coordinator, key_id, daily_token_limit
+            )
+
     return digest, ApiKey(
         key_id=key_id,
-        rate_limiter=TokenBucketRateLimiter(
-            capacity=capacity,
-            refill_rate=refill_rate,
-            max_clients=1,
-        ),
-        token_quota=DailyTokenQuota(key_id, daily_token_limit),
+        rate_limiter=rate_limiter,
+        token_quota=token_quota,
     )
 
 
