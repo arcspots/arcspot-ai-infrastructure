@@ -112,7 +112,7 @@ questions, and the inference engine answers none of them:
 | What happens when 200 requests arrive and the backend can serve 4? | **Admission control**: bounded concurrency, a bounded FIFO queue, a queue timeout and explicit `503` rejection with `Retry-After`. |
 | Which worker should take this request? | **Health-aware routing** over healthy workers with free capacity, ranked by latency, load and failure history. |
 | Will this prompt even fit on that worker? | **Token-aware admission per worker**: prompt tokens are counted with the engine's own tokenizer and reserved together with `max_tokens`. |
-| What if a worker fails halfway through a request? | A non-streaming request retries on another worker. An open stream reports an SSE error without replaying partial output. |
+| What if a worker fails halfway through a request? | The request retries on another worker as long as the client has received no content. After that, a stream reports an SSE error without replaying partial output. |
 | How do we stop hammering a worker that keeps failing? | A per-worker **circuit breaker** with a single recovery probe. |
 | How do workers join and leave without corrupting state? | **Leases, generations and shielded rollback** for registration, draining and shutdown. |
 | What happens when a client disconnects mid-generation? | The attempt is recorded as `cancelled`, **not** as a worker failure, and every reservation is released. |
@@ -375,11 +375,11 @@ sequenceDiagram
         alt success
             P-->>G: result or chunks
             G->>B: permit.success()
-        else provider error, non-streaming
+        else provider error, no content sent yet
             G->>B: permit.failure()
             G->>O: release lease and exclude worker
-            Note over G,O: retry on the next eligible worker, 502 when none is left
-        else provider error, streaming
+            Note over G,O: retry on the next eligible worker<br/>none left: 502, or SSE error + [DONE] if streaming
+        else provider error after streamed content
             G->>B: permit.failure()
             G-->>C: SSE error event, then [DONE] (no replay)
         else client disconnects
@@ -420,7 +420,8 @@ rejected, so a pool that keeps changing underneath a request cannot loop it fore
 | 🟧 | No healthy worker has a free slot or enough token budget | Not queued; rejected | `503` + `Retry-After` (shortest open-circuit recovery, or 1) |
 | 🟩 | Worker's circuit is open | Worker skipped, next candidate tried | transparent to the client |
 | 🟩 | Provider error, **non-streaming** | Failure counted, worker excluded, request retried on another worker | `502` only when no other worker is left |
-| 🟨 | Provider error, **streaming** | Headers are already sent, so the error is emitted as an SSE event followed by `[DONE]`; no failover | `200` + `data: {"error": {"type": "inference_provider_error", ...}}` |
+| 🟩 | Provider error, **streaming, before any content** | Same retry as above; the client only sees the answer from the next worker | `200`; if no other worker is left, the SSE error event below without content |
+| 🟨 | Provider error, **streaming, after content** | Headers are already sent, so the error is emitted as an SSE event followed by `[DONE]`; no failover | `200` + `data: {"error": {"type": "inference_provider_error", ...}}` |
 | ⬜ | Client disconnects or the request is cancelled | Recorded as `cancelled`; the breaker permit is **abandoned**, not failed; all leases released | n/a |
 | 🟩 | Worker removed or re-registered while the request waited | Deployment is revalidated after the worker lease is granted | transparent to the client |
 
@@ -936,7 +937,7 @@ Unknown fields are ignored, not rejected.
 | `409` | admin | Registration conflict, or the worker registration changed during removal |
 | `422` | all | Request body failed validation |
 | `429` | chat | Rate limit exceeded |
-| `502` | chat | Provider failed on every eligible worker (non-streaming) |
+| `502` | chat | Provider failed on every eligible worker (non-streaming; a stream reports it in-band) |
 | `503` | chat, admin | Capacity exhausted, no capable deployment, or admin plane disabled |
 
 ### Register a worker at runtime
@@ -1031,9 +1032,9 @@ flowchart LR
 |---|---|
 | Status | `200` stays in effect for the whole stream, including the error path |
 | Identity | Every chunk carries `id = chatcmpl-<request id>`, matching `X-Request-ID` |
-| Terminal event | Exactly one: a `finish_reason`, **or** an `inference_provider_error` after at least one content chunk |
+| Terminal event | Exactly one: a `finish_reason`, **or** an `inference_provider_error`. The error follows partial content, or arrives alone when every eligible worker failed before producing any |
 | Terminator | `[DONE]` always closes the stream and nothing may follow it |
-| Failover | Never after content was sent; partial output is not replayed elsewhere |
+| Failover | Only before the first content chunk; partial output is never replayed elsewhere |
 
 ### Verify a trace offline
 
@@ -1059,7 +1060,7 @@ Both examples are minimal illustrative traces with demo identifiers, not evidenc
 |:---:|---|---|
 | `0` | `complete` | Content, a `finish_reason`, then `[DONE]` |
 | `2` | `partial_error` | Content, a provider error, then `[DONE]`: the answer is incomplete |
-| `1` | `invalid` | Wrong status, missing id, malformed JSON, events after `[DONE]`, error in the wrong position, or no terminal outcome |
+| `1` | `invalid` | Wrong status, missing id, malformed JSON, events after `[DONE]`, error without content or in the wrong position, or no terminal outcome: there is no usable answer |
 
 To capture your own trace from a running gateway:
 `python scripts/capture_stream_contract.py --gateway http://127.0.0.1:8002 --model arcspot-chat`.
@@ -1593,7 +1594,7 @@ ARCSPOT is a single-process system. These are known gaps, not hidden ones:
 | **Authentication** | No per-client inference authentication. The admin bearer token protects diagnostics and admin routes only; it does not provide per-client or tenant isolation. Keep the gateway on loopback for local testing or put it behind a trusted access layer. |
 | **Rate limiting** | Keyed by the connection address. Behind a reverse proxy all clients share one address; per-API-key limits are planned. |
 | **State** | In memory and single process. There is no shared state, so no horizontal scaling of the gateway itself. |
-| **Streaming** | No replay or resume after a stream opens. A mid-stream provider error is reported as an SSE error event; the partial completion remains incomplete. |
+| **Streaming** | No replay or resume once content was sent. A mid-stream provider error is reported as an SSE error event; the partial completion remains incomplete. |
 | **Capacity** | Admission and worker capacity are configured separately and must be kept consistent by hand. |
 | **Routing** | Failure rate is cumulative, not windowed, so an early burst of failures is remembered for a long time. |
 | **Dynamic registration** | Admin registration supports `llama_cpp` workers with one model each. A standalone HTTP heartbeat endpoint for lease renewal remains on the roadmap. |
@@ -1657,6 +1658,7 @@ flowchart LR
 - [x] Validate in-flight non-streaming retry and client-visible SSE interruption
 - [x] Reference offline SSE client check with a bundled complete-stream example
 - [x] Bundle a partial-error example so both terminal outcomes run from a fresh checkout
+- [x] Retry a stream on another worker when it fails before the first content chunk
 - [ ] Service layer extracted from the chat completions handler
 - [ ] HTTP heartbeat endpoint for worker lease renewal
 - [ ] Windowed failure rate in routing

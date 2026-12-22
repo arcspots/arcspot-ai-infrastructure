@@ -1076,6 +1076,127 @@ async def chat_completions(
         0.0, time.perf_counter() - routing_started_at
     )
 
+    async def switch_to_next_worker() -> bool:
+        """Replace a failed worker, keeping the global admission lease.
+
+        Returns False when no other worker can take the request.
+        """
+        nonlocal routing_attempts_remaining, worker_lease, runtime
+        nonlocal circuit_permit, selected_worker_id
+        nonlocal provider, provider_name, provider_request
+
+        excluded_worker_ids.add(selected_worker_id)
+
+        # Keep global admission but release the failed worker.
+        await worker_lease.release()
+
+        # Find another worker, skipping open circuits.
+        while True:
+            try:
+                if routing_attempts_remaining <= 0:
+                    raise NoAvailableWorker(
+                        "Routing attempt budget exhausted."
+                    )
+
+                routing_attempts_remaining -= 1
+                routing_deployments = dict(deployment_by_worker)
+
+                next_worker_lease = (
+                    await app.state.orchestrator.acquire_for_request(
+                        request=request,
+                        exclude_worker_ids=excluded_worker_ids,
+                        eligible_worker_ids=eligible_worker_ids,
+                        deployments=routing_deployments,
+                    )
+                )
+
+            except NoAvailableWorker:
+                snapshot_changed = refresh_deployment_snapshot()
+
+                if (
+                    routing_attempts_remaining > 0
+                    and snapshot_changed
+                    and eligible_worker_ids
+                    and eligible_worker_ids - excluded_worker_ids
+                ):
+                    continue
+
+                return False
+
+            try:
+                next_worker_id = (
+                    next_worker_lease.worker.worker_id
+                )
+
+                # Failover must also validate the current deployment
+                # without reusing the previous attempt's snapshot.
+                refresh_deployment_snapshot()
+                next_deployment = deployment_by_worker.get(
+                    next_worker_id
+                )
+
+                if (
+                    eligible_worker_ids is not None
+                    and next_deployment is None
+                ):
+                    excluded_worker_ids.add(next_worker_id)
+                    await next_worker_lease.release()
+                    continue
+
+                if (
+                    next_worker_lease.worker.token_budget is not None
+                    and next_deployment
+                    != routing_deployments.get(next_worker_id)
+                ):
+                    await next_worker_lease.release()
+                    continue
+
+                next_runtime = (
+                    app.state.worker_manager.get_worker(
+                        next_worker_id
+                    )
+                )
+
+                next_circuit_permit = (
+                    await next_runtime.circuit_breaker.acquire()
+                )
+
+                if not await validate_reserved_deployment(
+                    next_worker_lease,
+                    next_deployment,
+                    next_circuit_permit,
+                ):
+                    await next_worker_lease.release()
+                    continue
+
+            except CircuitOpenError:
+                excluded_worker_ids.add(next_worker_id)
+                await next_worker_lease.release()
+                continue
+
+            except BaseException:
+                await next_worker_lease.release()
+                raise
+
+            # Replace resources from the previous attempt.
+            worker_lease = next_worker_lease
+            runtime = next_runtime
+            circuit_permit = next_circuit_permit
+
+            selected_worker_id = next_worker_id
+            provider = worker_lease.worker.provider
+            provider_name = provider.name
+
+            provider_request = (
+                request.model_copy(
+                    update={"model": next_deployment.model_name}
+                )
+                if next_deployment is not None
+                else request
+            )
+
+            return True
+
     # --------------------------------------------------------
     # STREAMING SSE
     # --------------------------------------------------------
@@ -1096,6 +1217,7 @@ async def chat_completions(
             inference_started_at = time.perf_counter()
             inference_outcome = "cancelled"
             provider_wait_elapsed = 0.0
+            attempt_recorded = False
 
             async def timed_provider_stream(stream):
                 nonlocal provider_wait_elapsed
@@ -1117,112 +1239,120 @@ async def chat_completions(
 
                     yield item
 
-            try:
-                # Providers with metadata support may supply
-                # usage and finish_reason during streaming.
+            async def provider_events():
+                """Yield provider events, retrying until content arrives.
 
-                generate_with_metadata = getattr(
-                    provider,
-                    "generate_with_metadata",
-                    None,
-                )
+                Once content was received the client may have seen it, so a
+                later failure propagates instead of being replayed elsewhere.
+                """
+                nonlocal provider_wait_elapsed, attempt_recorded
+                nonlocal usage, finish_reason
+                nonlocal provider_generation_duration_seconds
 
-                if generate_with_metadata is not None:
+                while True:
+                    content_received = False
 
-                    stream_iterator = generate_with_metadata(provider_request)
-
-                    async for event in timed_provider_stream(stream_iterator):
-
-                        content = event.get("content") or ""
-
-                        # Capture token counts reported by the provider.
-                        if event.get("usage"):
-                            usage = event["usage"]
-
-                        candidate_duration = event.get(
-                            "generation_duration_seconds"
+                    try:
+                        # Providers with metadata support may supply
+                        # usage and finish_reason during streaming.
+                        generate_with_metadata = getattr(
+                            provider,
+                            "generate_with_metadata",
+                            None,
                         )
+
+                        if generate_with_metadata is not None:
+                            stream = generate_with_metadata(provider_request)
+                        else:
+                            stream = provider.generate(provider_request)
+
+                        async for item in timed_provider_stream(stream):
+                            event = (
+                                item
+                                if generate_with_metadata is not None
+                                else {"content": item}
+                            )
+
+                            if event.get("content"):
+                                content_received = True
+
+                            yield event
+
+                        return
+
+                    except Exception:
+                        if content_received:
+                            raise
+
+                        # Count the failure before trying another worker.
+                        app.state.worker_performance_tracker.record_failure(
+                            selected_worker_id,
+                            provider_name,
+                            provider_wait_elapsed,
+                        )
+
+                        WORKER_INFERENCE_ATTEMPTS.labels(
+                            provider=provider_name,
+                            worker_id=selected_worker_id,
+                            outcome="failure",
+                        ).inc()
+
+                        attempt_recorded = True
+                        await circuit_permit.failure()
+
                         try:
-                            valid_candidate_duration = (
-                                isinstance(candidate_duration, (int, float))
-                                and not isinstance(candidate_duration, bool)
-                                and math.isfinite(candidate_duration)
-                                and candidate_duration > 0
-                            )
-                        except (OverflowError, TypeError):
-                            valid_candidate_duration = False
+                            switched = await switch_to_next_worker()
+                        except Exception:
+                            # The client still needs a terminal SSE event.
+                            logger.exception("Streaming failover failed.")
+                            switched = False
 
-                        if valid_candidate_duration:
-                            provider_generation_duration_seconds = float(
-                                candidate_duration
-                            )
+                        if not switched:
+                            raise
 
-                        # Preserve the actual finish reason.
-                        if event.get("finish_reason"):
-                            finish_reason = event["finish_reason"]
+                    # Discard everything reported by the failed attempt.
+                    attempt_recorded = False
+                    provider_wait_elapsed = 0.0
+                    usage = None
+                    finish_reason = "stop"
+                    provider_generation_duration_seconds = None
 
-                        if content:
+            try:
+                async for event in provider_events():
 
-                            now = time.perf_counter()
+                    content = event.get("content") or ""
 
-                            # TTFT: time to the first chunk.
-                            if first_chunk_at is None:
+                    # Capture token counts reported by the provider.
+                    if event.get("usage"):
+                        usage = event["usage"]
 
-                                first_chunk_at = now
+                    candidate_duration = event.get(
+                        "generation_duration_seconds"
+                    )
+                    try:
+                        valid_candidate_duration = (
+                            isinstance(candidate_duration, (int, float))
+                            and not isinstance(candidate_duration, bool)
+                            and math.isfinite(candidate_duration)
+                            and candidate_duration > 0
+                        )
+                    except (OverflowError, TypeError):
+                        valid_candidate_duration = False
 
-                                TTFT.labels(
-                                    provider=provider_name
-                                ).observe(
-                                    first_chunk_at - started_at
-                                )
+                    if valid_candidate_duration:
+                        provider_generation_duration_seconds = float(
+                            candidate_duration
+                        )
 
-                            # Interval between chunks.
-                            elif previous_chunk_at is not None:
+                    # Preserve the actual finish reason.
+                    if event.get("finish_reason"):
+                        finish_reason = event["finish_reason"]
 
-                                CHUNK_INTERVAL.labels(
-                                    provider=provider_name
-                                ).observe(
-                                    now - previous_chunk_at
-                                )
-
-                            previous_chunk_at = now
-                            chunk_count += 1
-
-                            chunk = {
-                                "id": f"chatcmpl-{request.request_id}",
-                                "object": "chat.completion.chunk",
-                                "created": int(time.time()),
-                                "model": request.model,
-                                "choices": [
-                                    {
-                                        "index": 0,
-                                        "delta": {
-                                            "content": content
-                                        },
-                                        "finish_reason": None,
-                                    }
-                                ],
-                            }
-
-                            yield (
-                                f"data: {json.dumps(chunk, ensure_ascii=False)}\n\n"
-                            )
-
-                # ------------------------------------------------
-                # FALLBACK FOR PROVIDERS WITHOUT METADATA
-                # ------------------------------------------------
-
-                else:
-
-                    async for content in timed_provider_stream(
-                        provider.generate(provider_request)
-                    ):
-
-                        if not content:
-                            continue
+                    if content:
 
                         now = time.perf_counter()
 
+                        # TTFT: time to the first chunk.
                         if first_chunk_at is None:
 
                             first_chunk_at = now
@@ -1233,6 +1363,7 @@ async def chat_completions(
                                 first_chunk_at - started_at
                             )
 
+                        # Interval between chunks.
                         elif previous_chunk_at is not None:
 
                             CHUNK_INTERVAL.labels(
@@ -1374,11 +1505,13 @@ async def chat_completions(
                     outcome=inference_outcome,
                 ).inc()
 
-                WORKER_INFERENCE_ATTEMPTS.labels(
-                    provider=provider_name,
-                    worker_id=selected_worker_id,
-                    outcome=inference_outcome,
-                ).inc()
+                # A failure before any content was recorded when it happened.
+                if not attempt_recorded:
+                    WORKER_INFERENCE_ATTEMPTS.labels(
+                        provider=provider_name,
+                        worker_id=selected_worker_id,
+                        outcome=inference_outcome,
+                    ).inc()
 
                 if inference_outcome == "success":
                     app.state.worker_performance_tracker.record_success(
@@ -1386,7 +1519,7 @@ async def chat_completions(
                         provider_name,
                         provider_wait_elapsed,
                     )
-                elif inference_outcome == "failure":
+                elif inference_outcome == "failure" and not attempt_recorded:
                     app.state.worker_performance_tracker.record_failure(
                         selected_worker_id,
                         provider_name,
@@ -1549,120 +1682,11 @@ async def chat_completions(
                 # Count the failure before trying another worker.
                 await circuit_permit.failure()
 
-                excluded_worker_ids.add(selected_worker_id)
-
-                # Keep global admission but release the failed worker.
-                await worker_lease.release()
-
-                # Find another worker, skipping open circuits.
-                while True:
-                    try:
-                        if routing_attempts_remaining <= 0:
-                            raise NoAvailableWorker(
-                                "Routing attempt budget exhausted."
-                            )
-
-                        routing_attempts_remaining -= 1
-                        routing_deployments = dict(deployment_by_worker)
-
-                        next_worker_lease = (
-                            await app.state.orchestrator.acquire_for_request(
-                                request=request,
-                                exclude_worker_ids=excluded_worker_ids,
-                                eligible_worker_ids=eligible_worker_ids,
-                                deployments=routing_deployments,
-                            )
-                        )
-
-                    except NoAvailableWorker:
-                        snapshot_changed = refresh_deployment_snapshot()
-
-                        if (
-                            routing_attempts_remaining > 0
-                            and snapshot_changed
-                            and eligible_worker_ids
-                            and eligible_worker_ids - excluded_worker_ids
-                        ):
-                            continue
-
-                        raise HTTPException(
-                            status_code=502,
-                            detail="Inference provider failed.",
-                        ) from provider_exc
-
-                    try:
-                        next_worker_id = (
-                            next_worker_lease.worker.worker_id
-                        )
-
-                        # Failover must also validate the current deployment
-                        # without reusing the previous attempt's snapshot.
-                        refresh_deployment_snapshot()
-                        next_deployment = deployment_by_worker.get(
-                            next_worker_id
-                        )
-
-                        if (
-                            eligible_worker_ids is not None
-                            and next_deployment is None
-                        ):
-                            excluded_worker_ids.add(next_worker_id)
-                            await next_worker_lease.release()
-                            continue
-
-                        if (
-                            next_worker_lease.worker.token_budget is not None
-                            and next_deployment
-                            != routing_deployments.get(next_worker_id)
-                        ):
-                            await next_worker_lease.release()
-                            continue
-
-                        next_runtime = (
-                            app.state.worker_manager.get_worker(
-                                next_worker_id
-                            )
-                        )
-
-                        next_circuit_permit = (
-                            await next_runtime.circuit_breaker.acquire()
-                        )
-
-                        if not await validate_reserved_deployment(
-                            next_worker_lease,
-                            next_deployment,
-                            next_circuit_permit,
-                        ):
-                            await next_worker_lease.release()
-                            continue
-
-                    except CircuitOpenError:
-                        excluded_worker_ids.add(next_worker_id)
-                        await next_worker_lease.release()
-                        continue
-
-                    except BaseException:
-                        await next_worker_lease.release()
-                        raise
-
-                    # Replace resources from the previous attempt.
-                    worker_lease = next_worker_lease
-                    runtime = next_runtime
-                    circuit_permit = next_circuit_permit
-
-                    selected_worker_id = next_worker_id
-                    provider = worker_lease.worker.provider
-                    provider_name = provider.name
-
-                    provider_request = (
-                        request.model_copy(
-                            update={"model": next_deployment.model_name}
-                        )
-                        if next_deployment is not None
-                        else request
-                    )
-
-                    break
+                if not await switch_to_next_worker():
+                    raise HTTPException(
+                        status_code=502,
+                        detail="Inference provider failed.",
+                    ) from provider_exc
 
                 continue
 
