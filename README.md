@@ -1416,6 +1416,20 @@ Pass the same two `-f` options to `docker compose down`.
 
 </details>
 
+### Run it on Kubernetes
+
+[`deploy/kubernetes`](deploy/kubernetes/README.md) runs two gateways with the mock provider and a Redis that shares
+their client limits. It needs Docker, [kind](https://kind.sigs.k8s.io/) and kubectl, and no model or GPU:
+
+```bash
+docker build -t arcspot-gateway:local .
+kind create cluster --name arcspot
+kind load docker-image arcspot-gateway:local --name arcspot
+kubectl apply -k deploy/kubernetes
+```
+
+The [guide](deploy/kubernetes/README.md) covers sending requests, API keys, scaling and what CI checks on a real cluster.
+
 ### Step 2 · Connect llama.cpp
 
 Start a llama.cpp server that exposes an OpenAI-compatible `/v1` endpoint, for example:
@@ -1467,6 +1481,7 @@ python scripts/benchmark.py --url http://127.0.0.1:8000 --requests 20 --concurre
 | | [`check_stream_capture.py`](scripts/check_stream_capture.py) | Classifies a saved trace offline (`complete` / `partial_error` / `invalid`) |
 | **Fault experiments** | [`profile_inflight_failover.py`](scripts/profile_inflight_failover.py) | Interrupts one active native task and verifies non-streaming retry |
 | | [`profile_stream_interruption.py`](scripts/profile_stream_interruption.py) | Interrupts a native task after SSE content was delivered |
+| | [`test_kubernetes.py`](scripts/test_kubernetes.py) | Checks shared limits, a rolling restart and a Redis outage on a test cluster |
 | | [`finalize_inflight_public.py`](scripts/finalize_inflight_public.py) / [`finalize_stream_interruption.py`](scripts/finalize_stream_interruption.py) | Audit saved runs and verify recovered worker health |
 | **Profiling** | [`profile_inference.py`](scripts/profile_inference.py) | Runs the benchmark with experiment telemetry and comparisons |
 | | [`profile_gateway_stages.py`](scripts/profile_gateway_stages.py) | Profiles gateway stages from Prometheus counter deltas |
@@ -1804,7 +1819,8 @@ arcspot-ai-infrastructure/
 │   ├── validation/                  fault experiment protocols
 │   ├── performance/                 native execution trace analysis
 │   └── history/                     sprint notes
-├── .github/workflows/               Python tests; C++ benchmark build on Linux and Windows
+├── deploy/kubernetes/               Kustomize manifests: two gateways (mock) and Redis
+├── .github/workflows/               Python tests; C++ benchmark build; Kubernetes test on a kind cluster
 ├── compose.yaml                     gateway (mock), Prometheus and Grafana
 ├── compose.multi-gateway.yaml       second gateway and Redis
 ├── Dockerfile                       gateway image
@@ -1826,6 +1842,7 @@ arcspot-ai-infrastructure/
 | [ADR 0004](docs/adr/0004-shared-client-limits-in-redis.md) | Shared client limits in Redis |
 | [In-flight failover protocol](docs/validation/inflight_failover_protocol.md) | How the non-streaming retry experiment is run |
 | [Public in-flight finalisation](docs/validation/public_inflight_finalization.md) | Finalising saved evidence with public endpoints only |
+| [Kubernetes guide](deploy/kubernetes/README.md) | Running, configuring and testing the gateway on a cluster |
 | [Benchmark evidence](benchmarks/README.md) | Raw data and source script of each performance number |
 | [Inference profiling](docs/inference_profiling.md) | Benchmark runner with telemetry and comparisons |
 | [Native C++ benchmark](benchmarks/native/README.md) | In-process llama.cpp measurements, raw data and comparison with the gateway |
@@ -1848,7 +1865,7 @@ Apart from optional shared client limits, ARCSPOT is a single-process system. Th
 | **Routing** | The windowed failure rate has no minimum sample size: on a quiet worker a single failure can count as a 100% rate, which at most doubles its score, until the window passes or more attempts dilute it. |
 | **Dynamic registration** | Admin registration supports `llama_cpp` workers with one model each. HTTP heartbeats use the shared admin token, so a worker that renews its own lease holds full admin access; there are no per-worker credentials. |
 | **API surface** | Chat completions only. `max_tokens` is capped at 512, and parameters such as `top_p` or `tools` are accepted and ignored. |
-| **Scale of validation** | One host with small models; no multi-node, GPU-aware or tenant-isolation testing. Ollama is implemented and unit-tested but was not part of the live validation. |
+| **Scale of validation** | One host with small models; no multi-node, GPU-aware or tenant-isolation testing. The Kubernetes setup is tested on a single-node cluster with the mock provider only. Ollama is implemented and unit-tested but was not part of the live validation. |
 
 ## 19. Roadmap
 
@@ -1873,6 +1890,7 @@ flowchart LR
         d14["API keys + per-key limits"]
         d15["Docker Compose stack"]
         d16["Client limits shared<br/>between gateways"]
+        d17["Kubernetes manifests<br/>tested on kind"]
     end
     subgraph NEXT["🎯 Next"]
         direction TB
@@ -1888,7 +1906,7 @@ flowchart LR
     classDef done fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef next fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef later fill:#f1f5f9,stroke:#64748b,color:#334155
-    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,d13,d14,d15,d16 done
+    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,d13,d14,d15,d16,d17 done
     class n1 next
     class l1,l2 later
 ```
@@ -1915,6 +1933,7 @@ flowchart LR
 - [x] Docker Compose stack (gateway, Prometheus, Grafana)
 - [x] Distributed coordination: client limits shared between gateways through Redis
 - [x] C++ benchmark linked to llama.cpp, compared with the gateway path
+- [x] Kubernetes manifests for two gateways, tested on a kind cluster in CI
 - [ ] vLLM on two GPUs: one GPU, two replicas and tensor parallelism (test kit ready, not yet run)
 - [ ] Distributed coordination: worker capacity shared between gateways
 - [ ] Distributed coordination: dynamic registrations shared between gateways, and multi-node validation

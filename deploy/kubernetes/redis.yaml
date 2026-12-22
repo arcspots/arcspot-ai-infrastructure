@@ -1,0 +1,95 @@
+# Holds only client limits. While it is down, each gateway applies its own.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: arcspot-redis
+  labels:
+    app.kubernetes.io/name: arcspot-redis
+spec:
+  serviceName: arcspot-redis
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arcspot-redis
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: arcspot-redis
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        # The redis user of the Alpine image.
+        runAsUser: 999
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: redis
+          image: redis:8-alpine
+          args: ["redis-server", "--appendonly", "yes"]
+          ports:
+            - name: redis
+              containerPort: 6379
+          readinessProbe:
+            exec:
+              command: ["redis-cli", "ping"]
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests:
+            storage: 256Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: arcspot-redis
+  labels:
+    app.kubernetes.io/name: arcspot-redis
+spec:
+  selector:
+    app.kubernetes.io/name: arcspot-redis
+  ports:
+    - name: redis
+      port: 6379
+      targetPort: redis
+---
+# Redis has no password. Only the gateways may connect, on clusters whose
+# network plugin enforces policies.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: arcspot-redis
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: arcspot-redis
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: arcspot-gateway
+      ports:
+        - port: redis

@@ -1,0 +1,31 @@
+# Two gateways with the mock provider, and a Redis that shares their client
+# limits. No model or GPU needed. The guide is in README.md.
+#
+#   kubectl apply -k deploy/kubernetes
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: arcspot
+
+resources:
+  - namespace.yaml
+  - gateway.yaml
+  - redis.yaml
+
+# The generated name contains a hash of the values, so changing a value
+# restarts the gateways.
+configMapGenerator:
+  - name: arcspot-gateway
+    literals:
+      - ARCSPOT_PROVIDER=mock
+      - ARCSPOT_REDIS_URL=redis://arcspot-redis:6379/0
+      # Per gateway, not for the whole Deployment.
+      - ARCSPOT_MAX_CONCURRENCY=2
+      - ARCSPOT_MAX_QUEUE_SIZE=10
+
+# Built from the Dockerfile and loaded into the cluster. To use a registry,
+# set newName here.
+images:
+  - name: arcspot-gateway
+    newTag: local
