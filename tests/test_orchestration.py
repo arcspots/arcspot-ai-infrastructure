@@ -1263,3 +1263,40 @@ def test_router_preserves_cold_start_with_failure_history():
         await lease.release()
 
     asyncio.run(scenario())
+
+
+def test_router_restores_recovered_worker_after_failure_window():
+    async def scenario():
+        recovered = WorkerRecord(
+            "worker-recovered", FakeProvider("mock"), health_status="HEALTHY"
+        )
+        steady = WorkerRecord(
+            "worker-steady", FakeProvider("mock"), health_status="HEALTHY"
+        )
+        now = 0.0
+        registry = WorkerRegistry()
+        registry.register(recovered)
+        registry.register(steady)
+        tracker = WorkerPerformanceTracker(
+            alpha=1.0, failure_window_seconds=60, clock=lambda: now
+        )
+        orchestrator = InferenceOrchestrator(registry, tracker)
+
+        _record_successes(tracker, "worker-recovered", "mock", 0.10)
+        _record_successes(tracker, "worker-steady", "mock", 0.12)
+
+        for _ in range(3):
+            tracker.record_failure("worker-recovered", "mock", 0.15)
+
+        lease = await orchestrator.acquire()
+        assert lease.worker is steady
+        await lease.release()
+
+        # The recovered worker gets no traffic, yet its failures still expire.
+        now = 60.0
+
+        lease = await orchestrator.acquire()
+        assert lease.worker is recovered
+        await lease.release()
+
+    asyncio.run(scenario())

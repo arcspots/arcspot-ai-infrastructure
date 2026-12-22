@@ -3,7 +3,8 @@
 import math
 import threading
 import time
-from dataclasses import dataclass
+from collections import deque
+from dataclasses import dataclass, field
 from typing import Callable
 
 from prometheus_client import Counter, Gauge, Histogram
@@ -46,6 +47,16 @@ class WorkerPerformanceSnapshot:
     last_success_latency_seconds: float | None
     ewma_latency_seconds: float | None
     last_success_at: float | None
+    recent_attempts: int
+    recent_failures: int
+
+    @property
+    def recent_failure_rate(self) -> float:
+        """Failed share of the attempts inside the failure window."""
+        if self.recent_attempts == 0:
+            return 0.0
+
+        return self.recent_failures / self.recent_attempts
 
 
 @dataclass(slots=True)
@@ -58,6 +69,18 @@ class _WorkerPerformanceState:
     last_success_latency_seconds: float | None = None
     ewma_latency_seconds: float | None = None
     last_success_at: float | None = None
+    # Completion time and failure flag of each attempt inside the window.
+    recent_outcomes: deque[tuple[float, bool]] = field(default_factory=deque)
+    recent_failures: int = 0
+
+    def record_outcome(self, now: float, *, failed: bool) -> None:
+        self.recent_outcomes.append((now, failed))
+        self.recent_failures += failed
+
+    def discard_outcomes_until(self, cutoff: float) -> None:
+        while self.recent_outcomes and self.recent_outcomes[0][0] <= cutoff:
+            _, failed = self.recent_outcomes.popleft()
+            self.recent_failures -= failed
 
 
 class WorkerPerformanceTracker:
@@ -67,6 +90,7 @@ class WorkerPerformanceTracker:
         self,
         *,
         alpha: float = 0.2,
+        failure_window_seconds: float = 300.0,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
         if isinstance(alpha, bool) or not isinstance(alpha, (int, float)):
@@ -75,10 +99,21 @@ class WorkerPerformanceTracker:
         if not math.isfinite(alpha) or not 0 < alpha <= 1:
             raise ValueError("alpha precisa estar no intervalo (0, 1].")
 
+        if (
+            isinstance(failure_window_seconds, bool)
+            or not isinstance(failure_window_seconds, (int, float))
+            or not math.isfinite(failure_window_seconds)
+            or failure_window_seconds <= 0
+        ):
+            raise ValueError(
+                "failure_window_seconds must be a finite positive number"
+            )
+
         if not callable(clock):
             raise ValueError("clock precisa ser chamável.")
 
         self.alpha = float(alpha)
+        self.failure_window_seconds = float(failure_window_seconds)
         self._clock = clock
         self._lock = threading.Lock()
         self._states: dict[tuple[str, str], _WorkerPerformanceState] = {}
@@ -141,7 +176,9 @@ class WorkerPerformanceTracker:
             state.consecutive_failures = 0
             state.last_attempt_latency_seconds = latency
 
-            state.last_success_at = self._clock()
+            now = self._clock()
+            state.last_success_at = now
+            state.record_outcome(now, failed=False)
 
             if latency is not None:
                 state.last_success_latency_seconds = latency
@@ -200,6 +237,7 @@ class WorkerPerformanceTracker:
             state.failed_executions += 1
             state.consecutive_failures += 1
             state.last_attempt_latency_seconds = latency
+            state.record_outcome(self._clock(), failed=True)
 
             INFERENCE_EXECUTIONS.labels(
                 worker_id, provider, "failure"
@@ -216,12 +254,17 @@ class WorkerPerformanceTracker:
 
             return self._snapshot(worker_id, provider, state)
 
-    @staticmethod
     def _snapshot(
+        self,
         worker_id: str,
         provider: str,
         state: _WorkerPerformanceState,
     ) -> WorkerPerformanceSnapshot:
+        # Outcomes also expire on read, so an idle worker recovers its ranking.
+        state.discard_outcomes_until(
+            self._clock() - self.failure_window_seconds
+        )
+
         return WorkerPerformanceSnapshot(
             worker_id=worker_id,
             provider=provider,
@@ -233,6 +276,8 @@ class WorkerPerformanceTracker:
             last_success_latency_seconds=state.last_success_latency_seconds,
             ewma_latency_seconds=state.ewma_latency_seconds,
             last_success_at=state.last_success_at,
+            recent_attempts=len(state.recent_outcomes),
+            recent_failures=state.recent_failures,
         )
 
     def remove_worker(self, worker_id: str, provider: str) -> bool:

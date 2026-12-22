@@ -130,8 +130,12 @@ async def test_streaming_success_updates_worker_performance(monkeypatch):
 async def test_provider_failure_updates_failure_statistics(monkeypatch):
     worker_id = "performance-failure-worker"
     configure_worker(monkeypatch, worker_id)
+    monkeypatch.setenv("ARCSPOT_ROUTER_FAILURE_WINDOW_SECONDS", "45")
 
     async with app.router.lifespan_context(app):
+        tracker = app.state.worker_performance_tracker
+        assert tracker.failure_window_seconds == 45.0
+
         provider = app.state.provider
 
         async def failing_complete(request):
@@ -169,6 +173,8 @@ async def test_provider_failure_updates_failure_statistics(monkeypatch):
         assert snapshot["last_success_latency_seconds"] is None
         assert snapshot["ewma_latency_seconds"] is None
         assert snapshot["last_success_at"] is None
+        assert snapshot["recent_attempts"] == 1
+        assert snapshot["recent_failures"] == 1
 
 
 @pytest.mark.asyncio

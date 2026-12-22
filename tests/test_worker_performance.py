@@ -332,3 +332,48 @@ def test_failure_without_latency_updates_failures_without_histogram_sample():
 def test_non_callable_clock_is_rejected():
     with pytest.raises(ValueError, match="clock precisa ser"):
         WorkerPerformanceTracker(clock=123)
+
+
+def test_recent_counters_forget_attempts_older_than_the_window():
+    clock = FakeClock()
+    tracker = WorkerPerformanceTracker(failure_window_seconds=60, clock=clock)
+
+    tracker.record_failure("window-worker", "mock", 0.1)
+    clock.advance(30.0)
+    snapshot = tracker.record_success("window-worker", "mock", 0.1)
+
+    assert (snapshot.recent_attempts, snapshot.recent_failures) == (2, 1)
+    assert snapshot.recent_failure_rate == 0.5
+
+    clock.advance(30.0)
+    snapshot = tracker.record_success("window-worker", "mock", 0.1)
+
+    assert (snapshot.recent_attempts, snapshot.recent_failures) == (2, 0)
+    assert snapshot.recent_failure_rate == 0.0
+
+    # Lifetime counters keep their meaning.
+    assert snapshot.total_attempts == 3
+    assert snapshot.failed_executions == 1
+
+
+def test_recent_failures_expire_on_read_without_new_traffic():
+    clock = FakeClock()
+    tracker = WorkerPerformanceTracker(failure_window_seconds=60, clock=clock)
+
+    tracker.record_failure("idle-worker", "mock", 0.1)
+    clock.advance(59.0)
+    assert tracker.get_snapshot("idle-worker", "mock").recent_failure_rate == 1.0
+
+    clock.advance(1.0)
+    snapshot = tracker.get_snapshot("idle-worker", "mock")
+    assert snapshot.recent_attempts == 0
+    assert snapshot.recent_failure_rate == 0.0
+    assert tracker.list_snapshots() == (snapshot,)
+
+
+@pytest.mark.parametrize(
+    "window", [0, -1, float("nan"), float("inf"), True, "60"]
+)
+def test_invalid_failure_window_is_rejected(window):
+    with pytest.raises(ValueError, match="failure_window_seconds"):
+        WorkerPerformanceTracker(failure_window_seconds=window)
