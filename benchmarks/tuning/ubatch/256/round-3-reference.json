@@ -1,0 +1,498 @@
+{
+  "schema_version": "1.0",
+  "status": "completed",
+  "started_utc": "2026-11-30T12:50:05.614794+00:00",
+  "scope": "Native completion, sequential requests, raw text input, fixed slot",
+  "configuration": {
+    "native_url": "http://127.0.0.1:9931",
+    "word_counts": [
+      96,
+      256,
+      768
+    ],
+    "cache_modes": [
+      "off"
+    ],
+    "requests": 5,
+    "warmup": 1,
+    "repeats": 1,
+    "max_tokens": 8,
+    "slot": 0,
+    "seed": 42,
+    "timeout": 60,
+    "telemetry_timeout": 5,
+    "output_dir": "<project>\\results\\ubatch-256-input-sweep-20261130-094925\\round-3\\reference"
+  },
+  "cases": [
+    {
+      "case_number": 1,
+      "repeat": 1,
+      "words": 96,
+      "cache_mode": "off",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 108,
+      "directory": "case-001-w96-cache-off",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 227.19089999736752,
+          "processed_tokens": 108,
+          "cached_tokens": 0,
+          "prefill_ms": 137.08,
+          "generated_tokens": 8,
+          "generation_ms": 88.454,
+          "total_input_tokens": 108,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-11-30T12:50:05.858315+00:00"
+        },
+        {
+          "client_elapsed_ms": 225.26310000102967,
+          "processed_tokens": 108,
+          "cached_tokens": 0,
+          "prefill_ms": 135.617,
+          "generated_tokens": 8,
+          "generation_ms": 88.033,
+          "total_input_tokens": 108,
+          "index": 2,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:06.084157+00:00"
+        },
+        {
+          "client_elapsed_ms": 225.61259999929462,
+          "processed_tokens": 108,
+          "cached_tokens": 0,
+          "prefill_ms": 136.769,
+          "generated_tokens": 8,
+          "generation_ms": 87.168,
+          "total_input_tokens": 108,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:06.310635+00:00"
+        },
+        {
+          "client_elapsed_ms": 225.40859999571694,
+          "processed_tokens": 108,
+          "cached_tokens": 0,
+          "prefill_ms": 136.221,
+          "generated_tokens": 8,
+          "generation_ms": 87.344,
+          "total_input_tokens": 108,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:06.536476+00:00"
+        },
+        {
+          "client_elapsed_ms": 226.28090000216616,
+          "processed_tokens": 108,
+          "cached_tokens": 0,
+          "prefill_ms": 135.902,
+          "generated_tokens": 8,
+          "generation_ms": 88.441,
+          "total_input_tokens": 108,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:06.763469+00:00"
+        },
+        {
+          "client_elapsed_ms": 225.10899999906542,
+          "processed_tokens": 108,
+          "cached_tokens": 0,
+          "prefill_ms": 136.021,
+          "generated_tokens": 8,
+          "generation_ms": 87.473,
+          "total_input_tokens": 108,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:06.989676+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 648.0,
+        "llamacpp:prompt_tokens_cached_total": 0.0,
+        "llamacpp:prompt_seconds_total": 0.8140999999999963,
+        "llamacpp:tokens_predicted_total": 48.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.5269999999999868
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 5,
+        "processed_tokens": {
+          "median": 108,
+          "min": 108,
+          "max": 108
+        },
+        "cached_tokens": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "total_input_tokens": {
+          "median": 108,
+          "min": 108,
+          "max": 108
+        },
+        "generated_tokens": {
+          "median": 8,
+          "min": 8,
+          "max": 8
+        },
+        "prefill_ms": {
+          "median": 136.021,
+          "min": 135.617,
+          "max": 136.769
+        },
+        "generation_ms": {
+          "median": 87.473,
+          "min": 87.168,
+          "max": 88.441
+        },
+        "client_elapsed_ms": {
+          "median": 225.40859999571694,
+          "min": 225.10899999906542,
+          "max": 226.28090000216616
+        }
+      }
+    },
+    {
+      "case_number": 2,
+      "repeat": 1,
+      "words": 256,
+      "cache_mode": "off",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 268,
+      "directory": "case-002-w256-cache-off",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 449.7981000022264,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 359.626,
+          "generated_tokens": 8,
+          "generation_ms": 88.337,
+          "total_input_tokens": 268,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-11-30T12:50:07.467852+00:00"
+        },
+        {
+          "client_elapsed_ms": 448.3851999975741,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 358.228,
+          "generated_tokens": 8,
+          "generation_ms": 88.232,
+          "total_input_tokens": 268,
+          "index": 2,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:07.917016+00:00"
+        },
+        {
+          "client_elapsed_ms": 448.47460000164574,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 357.62,
+          "generated_tokens": 8,
+          "generation_ms": 88.6,
+          "total_input_tokens": 268,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:08.366183+00:00"
+        },
+        {
+          "client_elapsed_ms": 449.51889999356354,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 358.684,
+          "generated_tokens": 8,
+          "generation_ms": 88.774,
+          "total_input_tokens": 268,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:08.816218+00:00"
+        },
+        {
+          "client_elapsed_ms": 448.67360000353074,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 358.637,
+          "generated_tokens": 8,
+          "generation_ms": 87.855,
+          "total_input_tokens": 268,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:09.265334+00:00"
+        },
+        {
+          "client_elapsed_ms": 448.5555000064778,
+          "processed_tokens": 268,
+          "cached_tokens": 0,
+          "prefill_ms": 358.028,
+          "generated_tokens": 8,
+          "generation_ms": 88.338,
+          "total_input_tokens": 268,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:09.713775+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 1608.0,
+        "llamacpp:prompt_tokens_cached_total": 0.0,
+        "llamacpp:prompt_seconds_total": 2.1470000000000056,
+        "llamacpp:tokens_predicted_total": 48.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.5300000000000296
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 5,
+        "processed_tokens": {
+          "median": 268,
+          "min": 268,
+          "max": 268
+        },
+        "cached_tokens": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "total_input_tokens": {
+          "median": 268,
+          "min": 268,
+          "max": 268
+        },
+        "generated_tokens": {
+          "median": 8,
+          "min": 8,
+          "max": 8
+        },
+        "prefill_ms": {
+          "median": 358.228,
+          "min": 357.62,
+          "max": 358.684
+        },
+        "generation_ms": {
+          "median": 88.338,
+          "min": 87.855,
+          "max": 88.774
+        },
+        "client_elapsed_ms": {
+          "median": 448.5555000064778,
+          "min": 448.3851999975741,
+          "max": 449.51889999356354
+        }
+      }
+    },
+    {
+      "case_number": 3,
+      "repeat": 1,
+      "words": 768,
+      "cache_mode": "off",
+      "prompt": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "tokenizer_text_tokens": 780,
+      "directory": "case-003-w768-cache-off",
+      "status": "passed",
+      "samples": [
+        {
+          "client_elapsed_ms": 944.1468000004534,
+          "processed_tokens": 780,
+          "cached_tokens": 0,
+          "prefill_ms": 848.572,
+          "generated_tokens": 8,
+          "generation_ms": 92.102,
+          "total_input_tokens": 780,
+          "index": 1,
+          "phase": "warmup",
+          "timestamp_utc": "2026-11-30T12:50:10.691436+00:00"
+        },
+        {
+          "client_elapsed_ms": 963.0673999999999,
+          "processed_tokens": 780,
+          "cached_tokens": 0,
+          "prefill_ms": 845.879,
+          "generated_tokens": 8,
+          "generation_ms": 91.588,
+          "total_input_tokens": 780,
+          "index": 2,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:11.655046+00:00"
+        },
+        {
+          "client_elapsed_ms": 941.326799998933,
+          "processed_tokens": 780,
+          "cached_tokens": 0,
+          "prefill_ms": 845.213,
+          "generated_tokens": 8,
+          "generation_ms": 92.593,
+          "total_input_tokens": 780,
+          "index": 3,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:12.596636+00:00"
+        },
+        {
+          "client_elapsed_ms": 940.8928000048036,
+          "processed_tokens": 780,
+          "cached_tokens": 0,
+          "prefill_ms": 844.978,
+          "generated_tokens": 8,
+          "generation_ms": 92.21,
+          "total_input_tokens": 780,
+          "index": 4,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:13.538054+00:00"
+        },
+        {
+          "client_elapsed_ms": 943.1561000019428,
+          "processed_tokens": 780,
+          "cached_tokens": 0,
+          "prefill_ms": 847.22,
+          "generated_tokens": 8,
+          "generation_ms": 92.489,
+          "total_input_tokens": 780,
+          "index": 5,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:14.481786+00:00"
+        },
+        {
+          "client_elapsed_ms": 941.1720000061905,
+          "processed_tokens": 780,
+          "cached_tokens": 0,
+          "prefill_ms": 845.888,
+          "generated_tokens": 8,
+          "generation_ms": 92.154,
+          "total_input_tokens": 780,
+          "index": 6,
+          "phase": "measured",
+          "timestamp_utc": "2026-11-30T12:50:15.423579+00:00"
+        }
+      ],
+      "native_counter_deltas": {
+        "llamacpp:prompt_tokens_total": 4680.0,
+        "llamacpp:prompt_tokens_cached_total": 0.0,
+        "llamacpp:prompt_seconds_total": 5.072999999999993,
+        "llamacpp:tokens_predicted_total": 48.0,
+        "llamacpp:tokens_predicted_seconds_total": 0.5529999999999973
+      },
+      "telemetry_issues": [],
+      "telemetry_warnings": [],
+      "summary": {
+        "count": 5,
+        "processed_tokens": {
+          "median": 780,
+          "min": 780,
+          "max": 780
+        },
+        "cached_tokens": {
+          "median": 0,
+          "min": 0,
+          "max": 0
+        },
+        "total_input_tokens": {
+          "median": 780,
+          "min": 780,
+          "max": 780
+        },
+        "generated_tokens": {
+          "median": 8,
+          "min": 8,
+          "max": 8
+        },
+        "prefill_ms": {
+          "median": 845.879,
+          "min": 844.978,
+          "max": 847.22
+        },
+        "generation_ms": {
+          "median": 92.21,
+          "min": 91.588,
+          "max": 92.593
+        },
+        "client_elapsed_ms": {
+          "median": 941.326799998933,
+          "min": 940.8928000048036,
+          "max": 963.0673999999999
+        }
+      }
+    }
+  ],
+  "native_properties": {
+    "total_slots": 4,
+    "model_path": "<home>\\.cache\\huggingface\\hub\\models--Qwen--Qwen2.5-0.5B-Instruct-GGUF\\snapshots\\9217f5db79a29953eb74d5343926648285ec7e67\\qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "default_generation_settings": {
+      "params": {
+        "seed": 4294967295,
+        "temperature": 0.800000011920929,
+        "dynatemp_range": 0.0,
+        "dynatemp_exponent": 1.0,
+        "top_k": 40,
+        "top_p": 0.949999988079071,
+        "min_p": 0.05000000074505806,
+        "top_n_sigma": -1.0,
+        "xtc_probability": 0.0,
+        "xtc_threshold": 0.10000000149011612,
+        "typical_p": 1.0,
+        "repeat_last_n": 64,
+        "repeat_penalty": 1.0,
+        "presence_penalty": 0.0,
+        "frequency_penalty": 0.0,
+        "dry_multiplier": 0.0,
+        "dry_base": 1.75,
+        "dry_allowed_length": 2,
+        "dry_penalty_last_n": 64,
+        "mirostat": 0,
+        "mirostat_tau": 5.0,
+        "mirostat_eta": 0.10000000149011612,
+        "adaptive_target": -1.0,
+        "adaptive_decay": 0.8999999761581421,
+        "max_tokens": -1,
+        "n_predict": -1,
+        "n_keep": 0,
+        "n_discard": 0,
+        "ignore_eos": false,
+        "stream": false,
+        "n_probs": 0,
+        "min_keep": 0,
+        "chat_format": "Content-only",
+        "reasoning_format": "none",
+        "reasoning_in_content": false,
+        "generation_prompt": "",
+        "samplers": [
+          "penalties",
+          "dry",
+          "top_n_sigma",
+          "top_k",
+          "typ_p",
+          "top_p",
+          "min_p",
+          "xtc",
+          "temperature"
+        ],
+        "speculative.types": "none",
+        "timings_per_token": false,
+        "post_sampling_probs": false,
+        "backend_sampling": false,
+        "lora": []
+      },
+      "n_ctx": 2048
+    }
+  },
+  "prompts": {
+    "96": {
+      "text": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "text_tokens": 108
+    },
+    "256": {
+      "text": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "text_tokens": 268
+    },
+    "768": {
+      "text": "Read the following words. Reply with one short sentence.\nalpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha alpha ",
+      "text_tokens": 780
+    }
+  },
+  "finished_utc": "2026-11-30T12:50:15.428579+00:00",
+  "telemetry_warnings": []
+}

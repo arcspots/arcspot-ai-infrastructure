@@ -1,0 +1,410 @@
+{
+  "schema_version": "1.0",
+  "run_id": "9fef1e40-5942-46de-b42b-6677e21decf4",
+  "timestamp_utc": "2026-11-28T22:10:17.594395+00:00",
+  "benchmark": "ARCSPOT AI Infrastructure",
+  "configuration": {
+    "gateway_url": "http://127.0.0.1:9931",
+    "engine": "llama_cpp_direct",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M",
+    "requests": 12,
+    "concurrency": 4,
+    "load_mode": "closed",
+    "target_rps": null,
+    "warmup_requests": 0,
+    "max_tokens": 32,
+    "timeout_seconds": 180.0,
+    "temperature": 0.2,
+    "streaming": true,
+    "hardware_label": "ARCSPOT PE04 KV budget diagnostic",
+    "prompt": "Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Explain the main performance bottlenecks.",
+    "prompt_mode": "unique"
+  },
+  "environment": {
+    "python_version": "3.11.9",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+    "machine": "AMD64"
+  },
+  "summary": {
+    "requests_total": 12,
+    "requests_successful": 12,
+    "requests_failed": 0,
+    "requests_gateway_failed": 0,
+    "requests_dropped": 0,
+    "success_rate": 1.0,
+    "error_rate": 0.0,
+    "gateway_error_rate": 0.0,
+    "drop_rate": 0.0,
+    "batch_duration_seconds": 5.676485400000274,
+    "requests_per_second": 2.1139841212309682,
+    "latency_seconds": {
+      "count": 12,
+      "min": 1.6910743000007642,
+      "mean": 1.8806806416668376,
+      "p50": 1.9282015999997384,
+      "p95": 2.011674600000333,
+      "p99": 2.011674600000333,
+      "max": 2.011674600000333
+    },
+    "ttft_seconds": {
+      "count": 12,
+      "min": 0.8438365000001795,
+      "mean": 1.037405900000067,
+      "p50": 1.0895529000008537,
+      "p95": 1.16963719999967,
+      "p99": 1.16963719999967,
+      "max": 1.16963719999967
+    },
+    "generation_seconds": {
+      "count": 12,
+      "min": 0.8343931000008524,
+      "mean": 0.8432747416667704,
+      "p50": 0.8438761000006707,
+      "p95": 0.8477124000000913,
+      "p99": 0.8477124000000913,
+      "max": 0.8477124000000913
+    },
+    "mean_chunk_interval_seconds": {
+      "count": 12,
+      "min": 0.026848809677440223,
+      "mean": 0.027084914516132312,
+      "p50": 0.027121296774185472,
+      "p95": 0.027236864516130627,
+      "p99": 0.027236864516130627,
+      "max": 0.027236864516130627
+    },
+    "content_chunks_total": 384,
+    "content_chunks_per_second": 67.64749187939098,
+    "completion_tokens_total": null,
+    "token_usage_coverage": 0.0,
+    "completion_tokens_per_second": null
+  },
+  "resource_metrics": {
+    "monitor": "psutil",
+    "schema_version": "2.0",
+    "metrics": {
+      "system_cpu_percent": {
+        "count": 5,
+        "min": 4.7,
+        "mean": 26.580000000000002,
+        "max": 54.1
+      },
+      "process_cpu_percent": {
+        "count": 5,
+        "min": 0.0,
+        "mean": 2.56,
+        "max": 4.8
+      },
+      "system_memory_percent": {
+        "count": 5,
+        "min": 83.5,
+        "mean": 84.34,
+        "max": 85.7
+      },
+      "process_rss_bytes": {
+        "count": 5,
+        "min": 39206912.0,
+        "mean": 39705804.8,
+        "max": 40022016.0
+      }
+    },
+    "scope": {
+      "system": "host operating system",
+      "process": "benchmark Python process",
+      "processes": [
+        "benchmark_client"
+      ]
+    },
+    "sampling_interval_seconds": 1.0,
+    "duration_seconds": 5.67688950000047,
+    "sample_count": 5,
+    "sampling_errors": 0,
+    "system_sampling_errors": 0,
+    "system_error_counts": {},
+    "system": {
+      "cpu_percent": {
+        "count": 5,
+        "min": 4.7,
+        "mean": 26.580000000000002,
+        "max": 54.1
+      },
+      "memory_percent": {
+        "count": 5,
+        "min": 83.5,
+        "mean": 84.34,
+        "max": 85.7
+      },
+      "memory_available_bytes": {
+        "count": 5,
+        "min": 1206747136.0,
+        "mean": 1320543027.2,
+        "max": 1393704960.0
+      },
+      "memory_used_bytes": {
+        "count": 5,
+        "min": 7030870016.0,
+        "mean": 7104031948.8,
+        "max": 7217827840.0
+      }
+    },
+    "processes": {
+      "benchmark_client": {
+        "identity": {
+          "label": "benchmark_client",
+          "pid": 7004,
+          "name": "python.exe",
+          "create_time": 1795903811.3996332
+        },
+        "sample_status_counts": {
+          "running": 5
+        },
+        "sampling_errors": 0,
+        "metrics": {
+          "cpu_percent": {
+            "count": 5,
+            "min": 0.0,
+            "mean": 2.56,
+            "max": 4.8
+          },
+          "rss_bytes": {
+            "count": 5,
+            "min": 39206912.0,
+            "mean": 39705804.8,
+            "max": 40022016.0
+          },
+          "memory_percent": {
+            "count": 5,
+            "min": 0.46538741849521165,
+            "mean": 0.47130929350280854,
+            "max": 0.4750627315207599
+          },
+          "threads": {
+            "count": 5,
+            "min": 6,
+            "mean": 6,
+            "max": 6
+          }
+        }
+      }
+    }
+  },
+  "requests": [
+    {
+      "request_number": 1,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 1.9723415999997087,
+      "ttft_seconds": 1.1331243000004179,
+      "generation_seconds": 0.8392172999992908,
+      "mean_chunk_interval_seconds": 0.026910112903204855,
+      "content_chunks": 32,
+      "content_characters": 192,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 2,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 1.9282015999997384,
+      "ttft_seconds": 1.0904883000002883,
+      "generation_seconds": 0.8377132999994501,
+      "mean_chunk_interval_seconds": 0.026936367741919022,
+      "content_chunks": 32,
+      "content_characters": 191,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 3,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 1.9225609000004624,
+      "ttft_seconds": 1.08816779999961,
+      "generation_seconds": 0.8343931000008524,
+      "mean_chunk_interval_seconds": 0.026848809677440223,
+      "content_chunks": 32,
+      "content_characters": 200,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 4,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 1.9319804000006116,
+      "ttft_seconds": 1.0895529000008537,
+      "generation_seconds": 0.8424274999997579,
+      "mean_chunk_interval_seconds": 0.026954219354827787,
+      "content_chunks": 32,
+      "content_characters": 178,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 5,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 2.010012800000368,
+      "ttft_seconds": 1.16963719999967,
+      "generation_seconds": 0.8403756000006979,
+      "mean_chunk_interval_seconds": 0.027050193548406713,
+      "content_chunks": 32,
+      "content_characters": 182,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 6,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 2.011674600000333,
+      "ttft_seconds": 1.1666018000005351,
+      "generation_seconds": 0.845072799999798,
+      "mean_chunk_interval_seconds": 0.027121296774185472,
+      "content_chunks": 32,
+      "content_characters": 182,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 7,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 2.0072837000006984,
+      "ttft_seconds": 1.1634076000000277,
+      "generation_seconds": 0.8438761000006707,
+      "mean_chunk_interval_seconds": 0.027141845161314713,
+      "content_chunks": 32,
+      "content_characters": 192,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 8,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 2.008802100000139,
+      "ttft_seconds": 1.1610897000000477,
+      "generation_seconds": 0.8477124000000913,
+      "mean_chunk_interval_seconds": 0.02715693225805045,
+      "content_chunks": 32,
+      "content_characters": 213,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 9,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 1.6961534999991272,
+      "ttft_seconds": 0.8499808999995366,
+      "generation_seconds": 0.8461725999995906,
+      "mean_chunk_interval_seconds": 0.027209177419359958,
+      "content_chunks": 32,
+      "content_characters": 169,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 10,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 1.6944069999999556,
+      "ttft_seconds": 0.846947299999556,
+      "generation_seconds": 0.8474597000003996,
+      "mean_chunk_interval_seconds": 0.027221809677440992,
+      "content_chunks": 32,
+      "content_characters": 173,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 11,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 1.6936752000001434,
+      "ttft_seconds": 0.846036500000082,
+      "generation_seconds": 0.8476387000000614,
+      "mean_chunk_interval_seconds": 0.027236864516130627,
+      "content_chunks": 32,
+      "content_characters": 191,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 12,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 1.6910743000007642,
+      "ttft_seconds": 0.8438365000001795,
+      "generation_seconds": 0.8472378000005847,
+      "mean_chunk_interval_seconds": 0.027231345161306954,
+      "content_chunks": 32,
+      "content_characters": 196,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    }
+  ]
+}

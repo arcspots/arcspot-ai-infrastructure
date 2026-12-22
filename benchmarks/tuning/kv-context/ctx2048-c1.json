@@ -1,0 +1,266 @@
+{
+  "schema_version": "1.0",
+  "run_id": "5defec11-aad0-4e00-9c07-ae8325d43f47",
+  "timestamp_utc": "2026-11-28T22:06:40.460451+00:00",
+  "benchmark": "ARCSPOT AI Infrastructure",
+  "configuration": {
+    "gateway_url": "http://127.0.0.1:9931",
+    "engine": "llama_cpp_direct",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M",
+    "requests": 4,
+    "concurrency": 1,
+    "load_mode": "closed",
+    "target_rps": null,
+    "warmup_requests": 0,
+    "max_tokens": 32,
+    "timeout_seconds": 180.0,
+    "temperature": 0.2,
+    "streaming": true,
+    "hardware_label": "ARCSPOT PE04 long prompt context isolation",
+    "prompt": "Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Explain the main performance bottlenecks.",
+    "prompt_mode": "unique"
+  },
+  "environment": {
+    "python_version": "3.11.9",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+    "machine": "AMD64"
+  },
+  "summary": {
+    "requests_total": 4,
+    "requests_successful": 4,
+    "requests_failed": 0,
+    "requests_gateway_failed": 0,
+    "requests_dropped": 0,
+    "success_rate": 1.0,
+    "error_rate": 0.0,
+    "gateway_error_rate": 0.0,
+    "drop_rate": 0.0,
+    "batch_duration_seconds": 4.6698722000001,
+    "requests_per_second": 0.8565544898637514,
+    "latency_seconds": {
+      "count": 4,
+      "min": 1.1080579999998008,
+      "mean": 1.1673131000000012,
+      "p50": 1.1091857000001255,
+      "p95": 1.2931993000001967,
+      "p99": 1.2931993000001967,
+      "max": 1.2931993000001967
+    },
+    "ttft_seconds": {
+      "count": 4,
+      "min": 0.713195899999846,
+      "mean": 0.763582875000111,
+      "p50": 0.7134572000004482,
+      "p95": 0.8990065999996659,
+      "p99": 0.8990065999996659,
+      "max": 0.8990065999996659
+    },
+    "generation_seconds": {
+      "count": 4,
+      "min": 0.39419270000053075,
+      "mean": 0.4037302249998902,
+      "p50": 0.3948620999999548,
+      "p95": 0.43013759999939793,
+      "p99": 0.43013759999939793,
+      "max": 0.43013759999939793
+    },
+    "mean_chunk_interval_seconds": {
+      "count": 4,
+      "min": 0.012660980645177329,
+      "mean": 0.0129723209677415,
+      "p50": 0.012691832258056937,
+      "p95": 0.013818690322589264,
+      "p99": 0.013818690322589264,
+      "max": 0.013818690322589264
+    },
+    "content_chunks_total": 128,
+    "content_chunks_per_second": 27.409743675640044,
+    "completion_tokens_total": null,
+    "token_usage_coverage": 0.0,
+    "completion_tokens_per_second": null
+  },
+  "resource_metrics": {
+    "monitor": "psutil",
+    "schema_version": "2.0",
+    "metrics": {
+      "system_cpu_percent": {
+        "count": 4,
+        "min": 8.8,
+        "mean": 21.3,
+        "max": 27.4
+      },
+      "process_cpu_percent": {
+        "count": 4,
+        "min": 1.5,
+        "mean": 1.925,
+        "max": 3.2
+      },
+      "system_memory_percent": {
+        "count": 4,
+        "min": 84.3,
+        "mean": 84.425,
+        "max": 84.6
+      },
+      "process_rss_bytes": {
+        "count": 4,
+        "min": 39124992.0,
+        "mean": 39246848.0,
+        "max": 39325696.0
+      }
+    },
+    "scope": {
+      "system": "host operating system",
+      "process": "benchmark Python process",
+      "processes": [
+        "benchmark_client"
+      ]
+    },
+    "sampling_interval_seconds": 1.0,
+    "duration_seconds": 4.670106200000191,
+    "sample_count": 4,
+    "sampling_errors": 0,
+    "system_sampling_errors": 0,
+    "system_error_counts": {},
+    "system": {
+      "cpu_percent": {
+        "count": 4,
+        "min": 8.8,
+        "mean": 21.3,
+        "max": 27.4
+      },
+      "memory_percent": {
+        "count": 4,
+        "min": 84.3,
+        "mean": 84.425,
+        "max": 84.6
+      },
+      "memory_available_bytes": {
+        "count": 4,
+        "min": 1301405696.0,
+        "mean": 1314941952.0,
+        "max": 1326592000.0
+      },
+      "memory_used_bytes": {
+        "count": 4,
+        "min": 7097982976.0,
+        "mean": 7109633024.0,
+        "max": 7123169280.0
+      }
+    },
+    "processes": {
+      "benchmark_client": {
+        "identity": {
+          "label": "benchmark_client",
+          "pid": 10316,
+          "name": "python.exe",
+          "create_time": 1795903595.283714
+        },
+        "sample_status_counts": {
+          "running": 4
+        },
+        "sampling_errors": 0,
+        "metrics": {
+          "cpu_percent": {
+            "count": 4,
+            "min": 1.5,
+            "mean": 1.925,
+            "max": 3.2
+          },
+          "rss_bytes": {
+            "count": 4,
+            "min": 39124992.0,
+            "mean": 39246848.0,
+            "max": 39325696.0
+          },
+          "memory_percent": {
+            "count": 4,
+            "min": 0.4644150252263124,
+            "mean": 0.4658614602138001,
+            "max": 0.46679738873511567
+          },
+          "threads": {
+            "count": 4,
+            "min": 6,
+            "mean": 6,
+            "max": 6
+          }
+        }
+      }
+    }
+  },
+  "requests": [
+    {
+      "request_number": 1,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 1.2931993000001967,
+      "ttft_seconds": 0.8990065999996659,
+      "generation_seconds": 0.39419270000053075,
+      "mean_chunk_interval_seconds": 0.012660980645177329,
+      "content_chunks": 32,
+      "content_characters": 182,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 2,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 1.1080579999998008,
+      "ttft_seconds": 0.713195899999846,
+      "generation_seconds": 0.3948620999999548,
+      "mean_chunk_interval_seconds": 0.012691832258056937,
+      "content_chunks": 32,
+      "content_characters": 178,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 3,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 1.1091857000001255,
+      "ttft_seconds": 0.7134572000004482,
+      "generation_seconds": 0.3957284999996773,
+      "mean_chunk_interval_seconds": 0.012717780645142474,
+      "content_chunks": 32,
+      "content_characters": 182,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    },
+    {
+      "request_number": 4,
+      "status": "ok",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 1.1588093999998819,
+      "ttft_seconds": 0.7286718000004839,
+      "generation_seconds": 0.43013759999939793,
+      "mean_chunk_interval_seconds": 0.013818690322589264,
+      "content_chunks": 32,
+      "content_characters": 191,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": "length",
+      "error": null
+    }
+  ]
+}

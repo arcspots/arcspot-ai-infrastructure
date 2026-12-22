@@ -1676,6 +1676,21 @@ measuring steady-state performance.
 
 </details>
 
+### Tuning the worker
+
+Eight tuning experiments on the GTX 1050. The largest effects:
+
+| Change | Effect |
+|---|---|
+| KV context from 2,048 to 4,096 tokens | 648-token prompts at concurrency 4 went from 0 / 120 to 120 / 120 successful requests |
+| Prompt cache, with repeated prompts | 1.04 → 3.24 and 3.37 requests/s |
+| Load kept at 3.5 instead of 3.75 requests/s | P95 latency 0.560 s instead of 1.380 s; 720 / 720 requests succeeded in a longer run |
+| GPU instead of CPU | Decode 1.95× and prefill 4.7× faster |
+
+Micro-batch size, continuous batching and thread count gave no useful gain.
+📄 [Tuning review: every result, the reasons and the limits](docs/performance/tuning.md)
+· [raw data](benchmarks/README.md#tuning-experiments)
+
 ### In-process C++ baseline
 
 [`benchmarks/native`](benchmarks/native/README.md) is a C++17 benchmark that links llama.cpp directly. It measures
@@ -1827,6 +1842,7 @@ arcspot-ai-infrastructure/
 | [Benchmark evidence](benchmarks/README.md) | Raw data and source script of each performance number |
 | [Inference profiling](docs/inference_profiling.md) | Benchmark runner with telemetry and comparisons |
 | [Native C++ benchmark](benchmarks/native/README.md) | In-process llama.cpp measurements, raw data and comparison with the gateway |
+| [Tuning review](docs/performance/tuning.md) | What was tuned on the GPU worker, how much it changed and why |
 | [Prefill experiments](docs/prefill_experiments.md) | Prompt-cache prefill comparison |
 | [Execution trace review](docs/performance/ARCSPOT_execution_trace_review_20261206.md) | Native decode trace analysis |
 | [Language conventions](docs/language_conventions.md) | Wording rules and compatibility contracts |

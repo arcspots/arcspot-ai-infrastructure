@@ -1,0 +1,336 @@
+{
+  "schema_version": "1.0",
+  "run_id": "346c8247-af1d-4f0e-80cf-139bc367145b",
+  "timestamp_utc": "2026-11-28T22:09:07.159814+00:00",
+  "benchmark": "ARCSPOT AI Infrastructure",
+  "configuration": {
+    "gateway_url": "http://127.0.0.1:9931",
+    "engine": "llama_cpp_direct",
+    "model": "Qwen/Qwen2.5-0.5B-Instruct-GGUF:Q4_K_M",
+    "requests": 8,
+    "concurrency": 4,
+    "load_mode": "closed",
+    "target_rps": null,
+    "warmup_requests": 0,
+    "max_tokens": 32,
+    "timeout_seconds": 180.0,
+    "temperature": 0.2,
+    "streaming": true,
+    "hardware_label": "ARCSPOT PE04 C4 context reproduction",
+    "prompt": "Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Distributed inference systems coordinate worker scheduling, admission control, health monitoring, streaming responses, and resource utilization. Explain the main performance bottlenecks.",
+    "prompt_mode": "unique"
+  },
+  "environment": {
+    "python_version": "3.11.9",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "processor": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+    "machine": "AMD64"
+  },
+  "summary": {
+    "requests_total": 8,
+    "requests_successful": 0,
+    "requests_failed": 8,
+    "requests_gateway_failed": 8,
+    "requests_dropped": 0,
+    "success_rate": 0.0,
+    "error_rate": 1.0,
+    "gateway_error_rate": 1.0,
+    "drop_rate": 0.0,
+    "batch_duration_seconds": 0.9251849000002039,
+    "requests_per_second": 0.0,
+    "latency_seconds": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "p99": null,
+      "max": null
+    },
+    "ttft_seconds": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "p99": null,
+      "max": null
+    },
+    "generation_seconds": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "p99": null,
+      "max": null
+    },
+    "mean_chunk_interval_seconds": {
+      "count": 0,
+      "min": null,
+      "mean": null,
+      "p50": null,
+      "p95": null,
+      "p99": null,
+      "max": null
+    },
+    "content_chunks_total": 0,
+    "content_chunks_per_second": 0.0,
+    "completion_tokens_total": null,
+    "token_usage_coverage": 0.0,
+    "completion_tokens_per_second": null
+  },
+  "resource_metrics": {
+    "monitor": "psutil",
+    "schema_version": "2.0",
+    "metrics": {
+      "system_cpu_percent": {
+        "count": 0,
+        "min": null,
+        "mean": null,
+        "max": null
+      },
+      "process_cpu_percent": {
+        "count": 0,
+        "min": null,
+        "mean": null,
+        "max": null
+      },
+      "system_memory_percent": {
+        "count": 0,
+        "min": null,
+        "mean": null,
+        "max": null
+      },
+      "process_rss_bytes": {
+        "count": 0,
+        "min": null,
+        "mean": null,
+        "max": null
+      }
+    },
+    "scope": {
+      "system": "host operating system",
+      "process": "benchmark Python process",
+      "processes": [
+        "benchmark_client"
+      ]
+    },
+    "sampling_interval_seconds": 1.0,
+    "duration_seconds": 0.9256155999992188,
+    "sample_count": 0,
+    "sampling_errors": 0,
+    "system_sampling_errors": 0,
+    "system_error_counts": {},
+    "system": {
+      "cpu_percent": {
+        "count": 0,
+        "min": null,
+        "mean": null,
+        "max": null
+      },
+      "memory_percent": {
+        "count": 0,
+        "min": null,
+        "mean": null,
+        "max": null
+      },
+      "memory_available_bytes": {
+        "count": 0,
+        "min": null,
+        "mean": null,
+        "max": null
+      },
+      "memory_used_bytes": {
+        "count": 0,
+        "min": null,
+        "mean": null,
+        "max": null
+      }
+    },
+    "processes": {
+      "benchmark_client": {
+        "identity": {
+          "label": "benchmark_client",
+          "pid": 8764,
+          "name": "python.exe",
+          "create_time": 1795903745.723147
+        },
+        "sample_status_counts": {},
+        "sampling_errors": 0,
+        "metrics": {
+          "cpu_percent": {
+            "count": 0,
+            "min": null,
+            "mean": null,
+            "max": null
+          },
+          "rss_bytes": {
+            "count": 0,
+            "min": null,
+            "mean": null,
+            "max": null
+          },
+          "memory_percent": {
+            "count": 0,
+            "min": null,
+            "mean": null,
+            "max": null
+          },
+          "threads": {
+            "count": 0,
+            "min": null,
+            "mean": null,
+            "max": null
+          }
+        }
+      }
+    }
+  },
+  "requests": [
+    {
+      "request_number": 1,
+      "status": "error",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 0.7062589999995907,
+      "ttft_seconds": 0.5293838999996296,
+      "generation_seconds": 0.1768750999999611,
+      "mean_chunk_interval_seconds": null,
+      "content_chunks": 1,
+      "content_characters": 3,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": null,
+      "error": "Provider stream error: {'code': 500, 'message': 'Context size has been exceeded.', 'type': 'server_error'}"
+    },
+    {
+      "request_number": 2,
+      "status": "error",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 0.6732429000003322,
+      "ttft_seconds": null,
+      "generation_seconds": null,
+      "mean_chunk_interval_seconds": null,
+      "content_chunks": 0,
+      "content_characters": 0,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": null,
+      "error": "Provider stream error: {'code': 500, 'message': 'Context size has been exceeded.', 'type': 'server_error'}"
+    },
+    {
+      "request_number": 3,
+      "status": "error",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 0.669644800000242,
+      "ttft_seconds": 0.49016670000037266,
+      "generation_seconds": 0.1794780999998693,
+      "mean_chunk_interval_seconds": null,
+      "content_chunks": 1,
+      "content_characters": 3,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": null,
+      "error": "Provider stream error: {'code': 500, 'message': 'Context size has been exceeded.', 'type': 'server_error'}"
+    },
+    {
+      "request_number": 4,
+      "status": "error",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 0.6726823999997578,
+      "ttft_seconds": null,
+      "generation_seconds": null,
+      "mean_chunk_interval_seconds": null,
+      "content_chunks": 0,
+      "content_characters": 0,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": null,
+      "error": "Provider stream error: {'code': 500, 'message': 'Context size has been exceeded.', 'type': 'server_error'}"
+    },
+    {
+      "request_number": 5,
+      "status": "error",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 0.21566470000016125,
+      "ttft_seconds": 0.09674770000037825,
+      "generation_seconds": 0.118916999999783,
+      "mean_chunk_interval_seconds": null,
+      "content_chunks": 1,
+      "content_characters": 3,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": null,
+      "error": "Provider stream error: {'code': 500, 'message': 'Context size has been exceeded.', 'type': 'server_error'}"
+    },
+    {
+      "request_number": 6,
+      "status": "error",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 0.21497739999995247,
+      "ttft_seconds": 0.0948523999995814,
+      "generation_seconds": 0.12012500000037107,
+      "mean_chunk_interval_seconds": null,
+      "content_chunks": 1,
+      "content_characters": 3,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": null,
+      "error": "Provider stream error: {'code': 500, 'message': 'Context size has been exceeded.', 'type': 'server_error'}"
+    },
+    {
+      "request_number": 7,
+      "status": "error",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 0.21195360000001529,
+      "ttft_seconds": 0.09178270000029443,
+      "generation_seconds": 0.12017089999972086,
+      "mean_chunk_interval_seconds": null,
+      "content_chunks": 1,
+      "content_characters": 1,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": null,
+      "error": "Provider stream error: {'code': 500, 'message': 'Context size has been exceeded.', 'type': 'server_error'}"
+    },
+    {
+      "request_number": 8,
+      "status": "error",
+      "http_status": 200,
+      "request_id": null,
+      "diagnostic_id": null,
+      "latency_seconds": 0.21133449999979348,
+      "ttft_seconds": null,
+      "generation_seconds": null,
+      "mean_chunk_interval_seconds": null,
+      "content_chunks": 0,
+      "content_characters": 0,
+      "completion_tokens": null,
+      "prompt_tokens": null,
+      "total_tokens": null,
+      "finish_reason": null,
+      "error": "Provider stream error: {'code': 500, 'message': 'Context size has been exceeded.', 'type': 'server_error'}"
+    }
+  ]
+}
