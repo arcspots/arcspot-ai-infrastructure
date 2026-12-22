@@ -277,7 +277,7 @@ Workers can also join and leave at runtime through lease-based discovery:
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
 flowchart LR
-    admin(["🔐 Admin API<br/>POST / DELETE /admin/workers"])
+    admin(["🔐 Admin API<br/>POST / DELETE /admin/workers<br/>POST …/heartbeat"])
     pol{{"endpoint policy<br/>allowlist · private IPv4"}}
     disc["Worker discovery<br/>lease · generation · TTL"]
     regr["Dynamic registrar<br/>validate · register · rollback"]
@@ -316,7 +316,7 @@ flowchart LR
 | | Circuit breaker | [`app/circuit_breaker.py`](app/circuit_breaker.py) | `CLOSED` / `OPEN` / `HALF_OPEN` with generation-stamped permits |
 | | Performance tracker | [`app/worker_performance.py`](app/worker_performance.py) | EWMA latency, success and failure counters |
 | | Providers | [`app/providers/`](app/providers) | `mock`, `llama_cpp`, `ollama` behind one interface |
-| **Control plane** | Admin API | [`app/admin/`](app/admin) | Authentication, endpoint policy, registration and removal routes |
+| **Control plane** | Admin API | [`app/admin/`](app/admin) | Authentication, endpoint policy, registration, heartbeat and removal routes |
 | | Worker manager | [`app/worker_manager.py`](app/worker_manager.py) | Registration, draining, removal, safe shutdown |
 | | Discovery | [`app/worker_discovery.py`](app/worker_discovery.py) | Lease-based registration with generations |
 | | Registrar | [`app/dynamic_worker_registrar.py`](app/dynamic_worker_registrar.py) | Discovered worker to managed worker, with rollback |
@@ -733,6 +733,17 @@ of replacing it.
 retries it. The reconciler runs every 5 seconds, removes workers whose lease expired and recovers
 orphaned registrations.
 
+**Renewal** has two modes, chosen at registration with `lease_renewal`:
+
+| Mode | Who renews the lease | When the worker goes silent |
+|---|---|---|
+| `gateway` (default) | A gateway task, every third of the TTL | The worker stays registered until it is removed; health checks and the circuit breaker keep traffic away from it |
+| `worker` | The worker, through `POST /admin/workers/{id}/heartbeat` | The lease expires after the TTL, then the reconciler drains and removes the worker |
+
+A heartbeat carries the **generation** returned by the registration, so a process left over from an older
+registration cannot renew a newer one. An expired or revoked lease cannot be revived: the worker has to
+register again.
+
 ### 6.8 Cancellation safety
 
 In `asyncio`, any `await` can be cancelled: client disconnects, timeouts and shutdown all do it. Most
@@ -783,7 +794,7 @@ flowchart LR
 | **Endpoint allowlist** | `ARCSPOT_ADMIN_ALLOWED_ENDPOINTS` is a JSON array of exact URLs. Missing, empty or malformed → registration disabled (`503`). |
 | **Endpoint shape** | Only `http(s)://<IPv4>:<port>/v1` in canonical form. Hostnames, IPv6, extra paths and non-canonical spellings are rejected. |
 | **Network scope** | Only `127.0.0.1` and private ranges `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`. |
-| **Payload limits** | `worker_id` matches `^[A-Za-z0-9][A-Za-z0-9_.-]*$` (≤ 128); `max_concurrency` 1–32; `lease_ttl_seconds` 5–3600; exactly one model; provider `llama_cpp` only. |
+| **Payload limits** | `worker_id` matches `^[A-Za-z0-9][A-Za-z0-9_.-]*$` (≤ 128); `max_concurrency` 1–32; `lease_ttl_seconds` 5–3600; `lease_renewal` `gateway` or `worker`; exactly one model; provider `llama_cpp` only. |
 | **Diagnostics** | `/workers/health` and `/workers/performance` sit behind the same token, because they reveal topology. |
 
 > [!WARNING]
@@ -911,6 +922,7 @@ sent directly to llama.cpp bypass the gateway's inference counters.
 | `GET` | `/admin/workers/{worker_id}` | 🔐 | `200` | One worker (`404` if unknown) |
 | `GET` | `/admin/deployments` | 🔐 | `200` | Alias-to-worker deployments and capabilities |
 | `POST` | `/admin/workers` | 🔐 | `201` | Register an allowlisted llama.cpp endpoint after health validation |
+| `POST` | `/admin/workers/{worker_id}/heartbeat` | 🔐 | `200` | Renew the lease of a worker registered with `lease_renewal: "worker"` |
 | `DELETE` | `/admin/workers/{worker_id}` | 🔐 | `202` | Begin draining, then revoke, a dynamically registered worker |
 
 <sub>🔐 requires the admin bearer token ([security model](#7-security-model)). Interactive documentation is served at `/docs`.</sub>
@@ -937,7 +949,7 @@ Unknown fields are ignored, not rejected.
 | `401` | admin | Missing or wrong bearer token |
 | `403` | admin | Worker endpoint not authorised by policy |
 | `404` | chat, availability, admin | Unknown model alias or worker |
-| `409` | admin | Registration conflict, or the worker registration changed during removal |
+| `409` | admin | Registration conflict, the worker registration changed during removal or renewal, or the lease expired |
 | `422` | all | Request body failed validation |
 | `429` | chat | Rate limit exceeded |
 | `502` | chat | Provider failed on every eligible worker (non-streaming; a stream reports it in-band) |
@@ -967,6 +979,24 @@ curl -s -X POST http://127.0.0.1:8000/admin/workers \
 curl -s -X DELETE http://127.0.0.1:8000/admin/workers/llama-b \
   -H "Authorization: Bearer ${ARCSPOT_ADMIN_TOKEN}"
 ```
+
+### Renew the lease from the worker
+
+Add `"lease_renewal": "worker"` to the registration body above. The `201` response then also contains
+`generation`, `lease_ttl_seconds` and `lease_renewal`. Send the first heartbeat right after registering,
+because the lease already started during health validation, and then one every third of the TTL:
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/admin/workers/llama-b/heartbeat \
+  -H "Authorization: Bearer ${ARCSPOT_ADMIN_TOKEN}" \
+  -H "Content-Type: application/json" \
+  -d '{"generation": "<generation from the registration response>"}'
+# {"worker_id": "llama-b", "lease_ttl_seconds": 30.0, "expires_in_seconds": 30.0}
+```
+
+On `404` or `409` the registration is gone, replaced or expired: stop sending heartbeats and register
+again. Registration answers `409` until the expired worker has finished draining and the reconciler has
+removed it, so retry with a delay.
 
 ### Client examples
 
@@ -1601,7 +1631,7 @@ ARCSPOT is a single-process system. These are known gaps, not hidden ones:
 | **Streaming** | No replay or resume once content was sent. A mid-stream provider error is reported as an SSE error event; the partial completion remains incomplete. |
 | **Capacity** | Admission and worker capacity are configured separately and must be kept consistent by hand. |
 | **Routing** | Failure rate is cumulative, not windowed, so an early burst of failures is remembered for a long time. |
-| **Dynamic registration** | Admin registration supports `llama_cpp` workers with one model each. A standalone HTTP heartbeat endpoint for lease renewal remains on the roadmap. |
+| **Dynamic registration** | Admin registration supports `llama_cpp` workers with one model each. HTTP heartbeats use the shared admin token, so a worker that renews its own lease holds full admin access; there are no per-worker credentials. |
 | **API surface** | Chat completions only. `max_tokens` is capped at 512, and parameters such as `top_p` or `tools` are accepted and ignored. |
 | **Scale of validation** | One host with small models; no multi-node, GPU-aware or tenant-isolation testing. Ollama is implemented and unit-tested but was not part of the live validation. |
 
@@ -1623,11 +1653,11 @@ flowchart LR
         d9["Two-worker + fault validation"]
         d10["Offline SSE trace checker<br/>+ both outcome examples"]
         d11["Service layer extracted<br/>from chat handler"]
+        d12["HTTP heartbeat endpoint"]
     end
     subgraph NEXT["🎯 Next"]
         direction TB
-        n1["HTTP heartbeat endpoint"]
-        n2["Windowed failure rate"]
+        n1["Windowed failure rate"]
     end
     subgraph LATER["🔭 Later"]
         direction TB
@@ -1642,8 +1672,8 @@ flowchart LR
     classDef done fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef next fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef later fill:#f1f5f9,stroke:#64748b,color:#334155
-    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11 done
-    class n1,n2 next
+    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12 done
+    class n1 next
     class l1,l2,l3,l4,l5 later
 ```
 
@@ -1663,7 +1693,7 @@ flowchart LR
 - [x] Bundle a partial-error example so both terminal outcomes run from a fresh checkout
 - [x] Retry a stream on another worker when it fails before the first content chunk
 - [x] Service layer extracted from the chat completions handler
-- [ ] HTTP heartbeat endpoint for worker lease renewal
+- [x] HTTP heartbeat endpoint for worker lease renewal
 - [ ] Windowed failure rate in routing
 - [ ] API-key authentication and per-key rate limits
 - [ ] Docker Compose stack (gateway, Prometheus, Grafana)
@@ -1672,8 +1702,8 @@ flowchart LR
 - [ ] Tenant isolation and production hardening
 
 > [!TIP]
-> **Next milestone: an HTTP heartbeat endpoint for worker lease renewal.** Dynamic workers can already be
-> registered and removed through the admin API. A standalone heartbeat lets them renew their lease over HTTP.
+> **Next milestone: a windowed failure rate in routing.** The failure rate is cumulative today, so an early
+> burst of failures is remembered for a long time. A window lets a recovered worker regain its ranking.
 
 ---
 

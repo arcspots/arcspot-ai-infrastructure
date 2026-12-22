@@ -33,6 +33,8 @@ class DynamicWorkerRegistration:
     state: DynamicWorkerState
     endpoint: str
     deployments: tuple[ModelDeployment, ...]
+    lease_ttl_seconds: float
+    lease_renewal: str
 
 
 class DynamicRegistrationConflict(RuntimeError):
@@ -240,6 +242,7 @@ class DynamicWorkerRegistrar:
             "max_concurrency",
             "token_capacity",
             "lease_ttl_seconds",
+            "lease_renewal",
             "provider_options",
             "runtime_options",
             "models",
@@ -288,6 +291,10 @@ class DynamicWorkerRegistrar:
 
             if not finite or ttl <= 0:
                 raise ValueError("lease_ttl_seconds precisa ser maior que zero.")
+
+        lease_renewal = config.get("lease_renewal", "gateway")
+        if lease_renewal not in ("gateway", "worker"):
+            raise ValueError("lease_renewal must be 'gateway' or 'worker'.")
 
         provider_options = config.get("provider_options", {})
         if not isinstance(provider_options, dict):
@@ -382,6 +389,7 @@ class DynamicWorkerRegistrar:
                 else {}
             ),
             "lease_ttl_seconds": ttl,
+            "lease_renewal": lease_renewal,
             "provider_options": provider_options,
             "runtime_options": runtime_options,
             "deployments": tuple(deployments),
@@ -545,14 +553,17 @@ class DynamicWorkerRegistrar:
                 state=DynamicWorkerState.ACTIVE,
                 endpoint=normalized["endpoint"],
                 deployments=normalized["deployments"],
+                lease_ttl_seconds=discovered["lease_ttl_seconds"],
+                lease_renewal=normalized["lease_renewal"],
             )
 
             async with self._lock:
-                self._start_heartbeat_locked(
-                    worker_id,
-                    generation,
-                    discovered["lease_ttl_seconds"],
-                )
+                if result.lease_renewal == "gateway":
+                    self._start_heartbeat_locked(
+                        worker_id,
+                        generation,
+                        result.lease_ttl_seconds,
+                    )
                 self._active[worker_id] = result
 
             return result

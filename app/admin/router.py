@@ -1,8 +1,9 @@
 """Administrative control plane endpoints."""
 
 from dataclasses import asdict
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Path, Request
 
 from app.admin.security import require_admin
 import asyncio
@@ -14,10 +15,10 @@ from app.admin.endpoint_policy import (
     EndpointPolicyUnavailable,
     require_allowed_endpoint,
 )
-from app.admin.schemas import WorkerRegistrationRequest, WorkerResponse, WorkerListResponse, DeploymentListResponse, WorkerRegistrationResponse, WorkerRemovalResponse
+from app.admin.schemas import WORKER_ID_PATTERN, WorkerHeartbeatRequest, WorkerHeartbeatResponse, WorkerRegistrationRequest, WorkerResponse, WorkerListResponse, DeploymentListResponse, WorkerRegistrationResponse, WorkerRemovalResponse
 from app.dynamic_worker_registrar import DynamicRegistrationConflict
 from app.worker_manager import WorkerRuntimeConflict
-from app.worker_discovery import WorkerAlreadyRegistered, WorkerGenerationMismatch, WorkerNotRegistered
+from app.worker_discovery import WorkerAlreadyRegistered, WorkerGenerationMismatch, WorkerLeaseExpired, WorkerNotRegistered
 from app.model_registry import ModelDeploymentConflict
 
 
@@ -87,7 +88,7 @@ async def list_deployments(request: Request):
 
 @router.post(
     '/workers',
-    status_code=201, response_model=WorkerRegistrationResponse,
+    status_code=201, response_model=WorkerRegistrationResponse, response_model_exclude_unset=True,
     summary='Register a dynamic inference worker',
     description='Register an authorized llama.cpp worker after successful initial health validation.',
     responses={
@@ -119,12 +120,54 @@ async def register_worker(payload: WorkerRegistrationRequest, request: Request):
         logging.getLogger(__name__).warning('Administrative registration failed: %s', type(exc).__name__)
         raise HTTPException(status_code=503, detail='Worker registration unavailable.') from None
 
-    return {
+    response = {
         'worker_id': registration.worker_id,
         'state': registration.state.value,
         'endpoint': registration.endpoint,
         'deployments': [asdict(item) for item in registration.deployments],
     }
+
+    if registration.lease_renewal == 'worker':
+        # The generation is disclosed only to callers that must send heartbeats.
+        response.update(
+            generation=registration.generation,
+            lease_ttl_seconds=registration.lease_ttl_seconds,
+            lease_renewal=registration.lease_renewal,
+        )
+
+    return response
+
+
+@router.post(
+    '/workers/{worker_id}/heartbeat',
+    response_model=WorkerHeartbeatResponse,
+    summary='Renew a dynamic worker lease',
+    description='Renew the lease of the registration identified by its generation. An expired or revoked lease cannot be renewed.',
+    responses={
+        401: {'description': 'Invalid administrative credentials.'},
+        404: {'description': 'Dynamic worker not found.'},
+        409: {'description': 'Worker registration changed or its lease expired.'},
+        503: {'description': 'Administrative service unavailable.'},
+    },
+)
+async def renew_worker_lease(
+    worker_id: Annotated[str, Path(max_length=128, pattern=WORKER_ID_PATTERN)],
+    payload: WorkerHeartbeatRequest,
+    request: Request,
+):
+    discovery = require_component(request, 'worker_discovery')
+
+    try:
+        lease = await discovery.heartbeat(worker_id, payload.generation)
+    except WorkerNotRegistered:
+        raise HTTPException(status_code=404, detail='Dynamic worker not found.') from None
+    except WorkerGenerationMismatch:
+        raise HTTPException(status_code=409, detail='Worker registration changed.') from None
+    except WorkerLeaseExpired:
+        raise HTTPException(status_code=409, detail='Worker lease expired.') from None
+
+    return lease
+
 
 @router.delete('/workers/{worker_id}', status_code=202, response_model=WorkerRemovalResponse, responses={401: {'description': 'Invalid administrative credentials.'}, 404: {'description': 'Dynamic worker not found.'}, 409: {'description': 'Worker registration changed.'}, 503: {'description': 'Worker removal unavailable.'}})
 async def remove_worker(worker_id: str, request: Request):
