@@ -553,7 +553,7 @@ footer.site a{color:var(--soft)}
       <h2><span class="num">09</span>Measuring performance and defining the next work</h2>
       <p>Prometheus metrics and Grafana dashboards expose request rates, latency, token throughput, active requests, worker health and capacity. Separate experiments examined native prefill caching, fixed-output decode and execution activity. Those measurements need their own workload descriptions because output lengths, warmup and cache state affect comparisons.</p>
       <p>The current implementation also exposes two concrete engineering questions. The chat-completion handler concentrates roughly 1,100 lines of request lifecycle code, making it the next candidate for incremental service extraction. For performance, native token counting across worker candidates adds preparation before selection. Profiling both workers together can establish how much that preparation contributes to client latency.</p>
-      <p>The system has been validated on one host. Gateway state is held in one process, and multi-host coordination remains future work. Administrative authentication protects worker management and diagnostics; per-client inference authentication is another planned extension.</p>
+      <p>The system has been validated on one host. Gateway state is held in one process, and multi-host coordination remains future work. Administrative authentication protects worker management and diagnostics; API keys with per-client limits can be enabled on the inference routes.</p>
       <h3>Next steps</h3>
       <ol class="next">
         <li>Extract request responsibilities from the chat-completion handler while preserving the HTTP, streaming and capacity-release contracts.</li>

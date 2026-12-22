@@ -30,6 +30,8 @@ class ChatExecution:
     # The worker serving the current attempt; failover replaces it.
     assignment: WorkerAssignment
     performance_tracker: Any
+    # Tokens held from the daily limit of the client's API key, if it has one.
+    token_reservation: Any = None
 
     @property
     def completion_id(self) -> str:
@@ -113,11 +115,28 @@ class ChatExecution:
             outcome=outcome,
         ).inc()
 
+    def charge_tokens(
+        self,
+        usage: Any,
+        *,
+        completion_estimate: int | None = None,
+    ) -> None:
+        """Charge the client's key for a request that consumed tokens."""
+        if self.token_reservation is not None:
+            self.token_reservation.charge(
+                usage,
+                completion_estimate=completion_estimate,
+            )
+
     def elapsed_seconds(self) -> float:
         return time.perf_counter() - self.started_at
 
     async def release_leases(self) -> None:
         """Release worker capacity first, then global admission."""
+        # Has no effect when the request was already charged.
+        if self.token_reservation is not None:
+            self.token_reservation.release()
+
         try:
             await self.assignment.lease.release()
         finally:
