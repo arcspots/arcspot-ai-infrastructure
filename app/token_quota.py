@@ -57,6 +57,13 @@ class TokenReservation:
         self._completion = completion
         self._open = True
 
+        # Called once with the charged tokens when the reservation ends.
+        self.on_close: Callable[[int], None] | None = None
+
+    @property
+    def tokens(self) -> int:
+        return self._prompt + self._completion
+
     def charge(
         self,
         usage: Any,
@@ -91,7 +98,10 @@ class TokenReservation:
     def _close(self, tokens: int) -> None:
         if self._open:
             self._open = False
-            self._quota._settle(self._prompt + self._completion, tokens)
+            self._quota._settle(self.tokens, tokens)
+
+            if self.on_close is not None:
+                self.on_close(tokens)
 
 
 class DailyTokenQuota:
@@ -126,6 +136,10 @@ class DailyTokenQuota:
     @property
     def reserved_tokens(self) -> int:
         return self._reserved
+
+    async def acquire(self, request: Any) -> TokenReservation:
+        """Reserve for a request. A shared quota also asks the other gateways."""
+        return self.reserve(request)
 
     def reserve(self, request: Any) -> TokenReservation:
         """Hold the estimated prompt plus the output limit of a request.

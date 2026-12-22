@@ -1,2 +1,3 @@
 # Test dependencies currently live in the shared requirements file.
 -r requirements.txt
+fakeredis[lua]>=2.26,<3.0

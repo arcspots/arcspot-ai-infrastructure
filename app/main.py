@@ -25,6 +25,7 @@ from app.chat.completion import complete_chat
 from app.chat.errors import ChatRequestError
 from app.chat.service import ChatCompletionService
 from app.chat.streaming import ChatCompletionStream
+from app.coordination import SharedRateLimiter, load_coordinator
 from app.schemas import ChatCompletionRequest
 from app.providers.registry import provider_registry
 from app.rate_limit import TokenBucketRateLimiter
@@ -167,10 +168,14 @@ async def lifespan(app: FastAPI):
         os.getenv("ARCSPOT_RATE_LIMIT_REFILL_RATE", "1")
     )
 
+    # None keeps every limit in the memory of this gateway.
+    coordinator = load_coordinator()
+
     # None leaves the inference routes open, as before keys existed.
     app.state.api_keys = load_api_keys(
         default_capacity=rate_limit_capacity,
         default_refill_rate=rate_limit_refill_rate,
+        coordinator=coordinator,
     )
 
     performance_tracker = WorkerPerformanceTracker(
@@ -217,6 +222,9 @@ async def lifespan(app: FastAPI):
     resource_monitor = None
     resource_metrics_task = None
     try:
+        if coordinator is not None:
+            await coordinator.start()
+
         runtimes = []
 
         for worker_config in worker_configs:
@@ -312,6 +320,11 @@ async def lifespan(app: FastAPI):
             ),
         )
 
+        if coordinator is not None:
+            app.state.rate_limiter = SharedRateLimiter(
+                coordinator, app.state.rate_limiter, scope="address"
+            )
+
         resource_monitor = ResourceMonitor(
             interval_seconds=float(
                 os.getenv("ARCSPOT_RESOURCE_MONITOR_INTERVAL_SECONDS", "1.0")
@@ -357,7 +370,11 @@ async def lifespan(app: FastAPI):
                     try:
                         await registrar.shutdown()
                     finally:
-                        await manager.shutdown()
+                        try:
+                            await manager.shutdown()
+                        finally:
+                            if coordinator is not None:
+                                await coordinator.close()
 app = FastAPI(
     title="ARCSPOT AI Infrastructure",
     version="0.3.0",

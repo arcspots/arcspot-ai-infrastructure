@@ -1,0 +1,44 @@
+# Adds a second gateway and a Redis that shares the client limits of both.
+#
+#   docker compose -f compose.yaml -f compose.multi-gateway.yaml up --build --detach --wait
+
+services:
+  gateway:
+    environment:
+      ARCSPOT_REDIS_URL: redis://redis:6379/0
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  gateway-b:
+    image: arcspot-gateway
+    # Built by the first gateway.
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      ARCSPOT_PROVIDER: mock
+      ARCSPOT_WORKER_ID: mock-local-b
+      ARCSPOT_REDIS_URL: redis://redis:6379/0
+      ARCSPOT_API_KEYS_JSON:
+      ARCSPOT_ADMIN_TOKEN:
+    ports:
+      - "127.0.0.1:${ARCSPOT_GATEWAY_B_PORT:-8003}:8000"
+    depends_on:
+      gateway:
+        condition: service_healthy
+
+  # Not published on the host: it has no password.
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  redis-data:
