@@ -694,15 +694,10 @@ class InferenceOrchestrator:
                         utilization = (
                             capacity_pressure(worker)
                         )
-                        failure_rate = (
-                            snapshot.failed_executions / snapshot.total_attempts
-                            if snapshot.total_attempts > 0
-                            else 0.0
-                        )
                         adjusted_latency = (
                             snapshot.ewma_latency_seconds
                             * (1 + utilization)
-                            * (1 + failure_rate)
+                            * (1 + snapshot.recent_failure_rate)
                         )
                         return (
                             adjusted_latency,

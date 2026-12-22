@@ -314,7 +314,7 @@ flowchart LR
 | **Worker** | Worker runtime | [`app/worker_runtime.py`](app/worker_runtime.py) | Per-worker lifecycle state machine |
 | | Health monitor | [`app/worker_health.py`](app/worker_health.py) | Periodic provider health checks |
 | | Circuit breaker | [`app/circuit_breaker.py`](app/circuit_breaker.py) | `CLOSED` / `OPEN` / `HALF_OPEN` with generation-stamped permits |
-| | Performance tracker | [`app/worker_performance.py`](app/worker_performance.py) | EWMA latency, success and failure counters |
+| | Performance tracker | [`app/worker_performance.py`](app/worker_performance.py) | EWMA latency, success and failure counters, windowed failure rate |
 | | Providers | [`app/providers/`](app/providers) | `mock`, `llama_cpp`, `ollama` behind one interface |
 | **Control plane** | Admin API | [`app/admin/`](app/admin) | Authentication, endpoint policy, registration, heartbeat and removal routes |
 | | Worker manager | [`app/worker_manager.py`](app/worker_manager.py) | Registration, draining, removal, safe shutdown |
@@ -521,14 +521,18 @@ flowchart LR
 4. **Warm routing.** Once all candidates have history, the lowest adjusted latency wins:
 
 ```text
-score = ewma_latency × (1 + utilisation) × (1 + failure_rate)
+score = ewma_latency × (1 + utilisation) × (1 + recent_failure_rate)
 ```
 
 | Term | Definition |
 |---|---|
 | `ewma_latency` | Exponentially weighted moving average of successful executions (`ARCSPOT_WORKER_PERFORMANCE_EWMA_ALPHA`, default `0.2`) |
-| `failure_rate` | `failed / attempts` |
+| `recent_failure_rate` | `failed / attempts` among the attempts that finished in the last `ARCSPOT_ROUTER_FAILURE_WINDOW_SECONDS` (default `300`); `0` when there were none |
 | `utilisation` | `active_requests / max_concurrency`; with a token budget, the greater of that and `reserved_tokens / token_capacity` |
+
+Failures leave the score once they are older than the window, even if the worker received no traffic in
+the meantime, so a recovered worker regains its ranking. The window only affects ranking: the minimum
+history of step 3 still counts every success since the worker was registered.
 
 Observed with a two-worker mock pool: eight concurrent requests were split four and four, and with
 one worker unreachable every request was served by the healthy one while
@@ -839,7 +843,7 @@ flowchart LR
 | `GET /health` | | Gateway liveness, service name and version |
 | `GET /v1/models/{id}/availability` | | Healthy, degraded, unhealthy and unknown deployments, free capacity, routable workers |
 | `GET /workers/health` | 🔐 | Per-worker health, circuit breaker state and runtime state |
-| `GET /workers/performance` | 🔐 | Per-worker attempts, successes, failures, EWMA latency |
+| `GET /workers/performance` | 🔐 | Per-worker attempts, successes, failures, attempts and failures inside the routing window, EWMA latency |
 | `GET /metrics` | | Prometheus exposition |
 
 ### Metrics
@@ -1147,6 +1151,7 @@ Configuration comes from environment variables (a `.env` file is loaded if prese
 |---|---|---|
 | `ARCSPOT_ROUTER_MIN_SUCCESSFUL_EXECUTIONS` | `3` | Successes every candidate needs before latency-based routing |
 | `ARCSPOT_WORKER_PERFORMANCE_EWMA_ALPHA` | `0.2` | Smoothing factor for EWMA latency |
+| `ARCSPOT_ROUTER_FAILURE_WINDOW_SECONDS` | `300` | How long a finished attempt counts towards the failure rate used in routing |
 | `ARCSPOT_WORKER_HEALTH_INTERVAL_SECONDS` | `10` | Health check period |
 | `ARCSPOT_WORKER_HEALTH_TIMEOUT_SECONDS` | `3` | Health check timeout |
 | `ARCSPOT_WORKER_HEALTH_FAILURE_THRESHOLD` | `3` | Consecutive failures before `UNHEALTHY` |
@@ -1630,7 +1635,7 @@ ARCSPOT is a single-process system. These are known gaps, not hidden ones:
 | **State** | In memory and single process. There is no shared state, so no horizontal scaling of the gateway itself. |
 | **Streaming** | No replay or resume once content was sent. A mid-stream provider error is reported as an SSE error event; the partial completion remains incomplete. |
 | **Capacity** | Admission and worker capacity are configured separately and must be kept consistent by hand. |
-| **Routing** | Failure rate is cumulative, not windowed, so an early burst of failures is remembered for a long time. |
+| **Routing** | The windowed failure rate has no minimum sample size: on a quiet worker a single failure can count as a 100% rate, which at most doubles its score, until the window passes or more attempts dilute it. |
 | **Dynamic registration** | Admin registration supports `llama_cpp` workers with one model each. HTTP heartbeats use the shared admin token, so a worker that renews its own lease holds full admin access; there are no per-worker credentials. |
 | **API surface** | Chat completions only. `max_tokens` is capped at 512, and parameters such as `top_p` or `tools` are accepted and ignored. |
 | **Scale of validation** | One host with small models; no multi-node, GPU-aware or tenant-isolation testing. Ollama is implemented and unit-tested but was not part of the live validation. |
@@ -1654,27 +1659,27 @@ flowchart LR
         d10["Offline SSE trace checker<br/>+ both outcome examples"]
         d11["Service layer extracted<br/>from chat handler"]
         d12["HTTP heartbeat endpoint"]
+        d13["Windowed failure rate"]
     end
     subgraph NEXT["🎯 Next"]
         direction TB
-        n1["Windowed failure rate"]
+        n1["API keys + per-key limits"]
     end
     subgraph LATER["🔭 Later"]
         direction TB
-        l1["API keys + per-key limits"]
-        l2["Docker Compose stack"]
-        l3["Multi-node coordination"]
-        l4["GPU-aware scheduling"]
-        l5["Tenant isolation · hardening"]
+        l1["Docker Compose stack"]
+        l2["Multi-node coordination"]
+        l3["GPU-aware scheduling"]
+        l4["Tenant isolation · hardening"]
     end
     DONE --> NEXT --> LATER
 
     classDef done fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef next fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef later fill:#f1f5f9,stroke:#64748b,color:#334155
-    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12 done
+    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,d13 done
     class n1 next
-    class l1,l2,l3,l4,l5 later
+    class l1,l2,l3,l4 later
 ```
 
 - [x] Gateway with OpenAI-compatible chat completions and streaming
@@ -1694,7 +1699,7 @@ flowchart LR
 - [x] Retry a stream on another worker when it fails before the first content chunk
 - [x] Service layer extracted from the chat completions handler
 - [x] HTTP heartbeat endpoint for worker lease renewal
-- [ ] Windowed failure rate in routing
+- [x] Windowed failure rate in routing
 - [ ] API-key authentication and per-key rate limits
 - [ ] Docker Compose stack (gateway, Prometheus, Grafana)
 - [ ] Distributed coordination and multi-node orchestration
@@ -1702,8 +1707,8 @@ flowchart LR
 - [ ] Tenant isolation and production hardening
 
 > [!TIP]
-> **Next milestone: a windowed failure rate in routing.** The failure rate is cumulative today, so an early
-> burst of failures is remembered for a long time. A window lets a recovered worker regain its ranking.
+> **Next milestone: API-key authentication and per-key rate limits.** Inference requests are not authenticated
+> today, and all clients behind a reverse proxy share one rate limit because it is keyed by address.
 
 ---
 

@@ -164,7 +164,10 @@ async def lifespan(app: FastAPI):
     performance_tracker = WorkerPerformanceTracker(
         alpha=float(
             os.getenv("ARCSPOT_WORKER_PERFORMANCE_EWMA_ALPHA", "0.2")
-        )
+        ),
+        failure_window_seconds=float(
+            os.getenv("ARCSPOT_ROUTER_FAILURE_WINDOW_SECONDS", "300")
+        ),
     )
 
     registry = WorkerRegistry()
