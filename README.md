@@ -19,6 +19,8 @@ Written in asynchronous Python and designed around failure.
 ![Prometheus](https://img.shields.io/badge/metrics-Prometheus-E6522C?logo=prometheus&logoColor=white)
 ![Grafana](https://img.shields.io/badge/dashboards-Grafana-F46800?logo=grafana&logoColor=white)
 [![Tests](https://github.com/arcspots/arcspot-ai-infrastructure/actions/workflows/ci.yml/badge.svg)](https://github.com/arcspots/arcspot-ai-infrastructure/actions/workflows/ci.yml)
+[![Kubernetes](https://github.com/arcspots/arcspot-ai-infrastructure/actions/workflows/kubernetes.yml/badge.svg)](https://github.com/arcspots/arcspot-ai-infrastructure/actions/workflows/kubernetes.yml)
+[![Native benchmark](https://github.com/arcspots/arcspot-ai-infrastructure/actions/workflows/native-benchmark.yml/badge.svg)](https://github.com/arcspots/arcspot-ai-infrastructure/actions/workflows/native-benchmark.yml)
 ![Status](https://img.shields.io/badge/status-active%20development-orange)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
@@ -37,8 +39,9 @@ Written in asynchronous Python and designed around failure.
 > [!NOTE]
 > **Project status.** ARCSPOT has been validated with two real `llama.cpp` workers on one Windows host.
 > The gateway routed around an unavailable worker, retried an interrupted non-streaming request, and
-> reported an interrupted stream to the client without replaying it. It is **not** a managed production
-> service: several gateways can share client limits but not worker capacity, and cross-host operation has not been validated.
+> reported an interrupted stream to the client without replaying it. CI also deploys two gateways and Redis to a
+> single-node Kubernetes cluster, with the mock provider. It is **not** a managed production service: several
+> gateways can share client limits but not worker capacity, and cross-host operation has not been validated.
 > See [results](#13-validation-and-performance), [limitations](#18-known-limitations) and the [roadmap](#19-roadmap).
 
 ### At a glance
@@ -51,7 +54,9 @@ Written in asynchronous Python and designed around failure.
 | Single-worker gateway runs | **900 / 900** requests | 3 concurrency levels × 3 repetitions × 100 requests |
 | Mid-request non-streaming fault | **HTTP 200** | one client POST, two worker attempts, transparent retry |
 | Mid-stream fault | **SSE error + `[DONE]`** | partial output never replayed, capacity fully released |
-| Regression suite | **1,369 tests** | revision `b7e8ad7`; CI on Ubuntu and Windows × Python 3.11 / 3.12 / 3.13 |
+| In-process llama.cpp vs gateway | **40.6 → 37.1** tokens/s | one client on a noisy CPU-only cloud VM; includes HTTP and `llama-server`, not only the gateway |
+| Kubernetes rolling restart | **0 failed** requests | both gateways replaced under load with the mock provider; checked in CI on kind |
+| Regression suite | **1,577 tests** | revision `9cbcf39`; CI on Ubuntu and Windows × Python 3.11 / 3.12 / 3.13 |
 
 The raw data behind the measurements is in [`benchmarks/`](benchmarks/README.md), and CI recomputes the numbers from it.
 
@@ -172,13 +177,27 @@ Runtime worker registration and draining behind a constant-time bearer check and
 <td valign="top">
 
 **📈 Observable by default**<br/>
-Prometheus metrics across ten areas, per-request timing diagnostics, a provisioned Grafana dashboard and 12 alert rules.
+Prometheus metrics for every stage, per-request timing diagnostics, a provisioned Grafana dashboard and 12 alert rules.
 
 </td>
 <td valign="top">
 
 **🧪 Evidence, not claims**<br/>
-1,369 regression tests, fault-injection experiments with [published raw data](benchmarks/README.md), and an offline checker for client-visible SSE traces.
+More than 1,500 regression tests, fault-injection experiments with [published raw data](benchmarks/README.md), and an offline checker for client-visible SSE traces.
+
+</td>
+</tr>
+<tr>
+<td valign="top">
+
+**🔑 API keys and shared limits**<br/>
+Optional keys, each with its own request rate and daily token limit. Several gateways can share these limits through Redis and keep serving when it fails.
+
+</td>
+<td valign="top">
+
+**📦 Ready to deploy and measure**<br/>
+[Docker Compose](#run-the-whole-stack-with-docker-compose) and [Kubernetes](#run-it-on-kubernetes) setups that need no model, and a [C++17 benchmark](benchmarks/native/README.md) that links llama.cpp directly.
 
 </td>
 </tr>
@@ -910,6 +929,7 @@ Selected metrics, all prefixed `arcspot_`:
 | Health | `worker_health_status` (`1` / `0.5` / `0` / `-1`), `worker_health_checks_total`, `worker_health_latency_seconds`, `worker_health_consecutive_failures` |
 | Circuit breaker | `circuit_breaker_state`, `circuit_breaker_transitions_total`, `circuit_breaker_rejected_total` |
 | Token budget | `worker_token_capacity`, `worker_reserved_tokens`, `worker_available_tokens`, `worker_token_utilization_ratio`, `token_budget_rejections_total` |
+| Tokenization | `tokenization_active`, `tokenization_duration_seconds`, `tokenization_requests_total` |
 | Discovery | `discovery_expired_workers_total`, `discovery_removed_workers_total`, `discovery_cleanup_failures_total`, `discovery_draining_workers` |
 | Host and process | `process_*`, `system_*`, `resource_monitor_up` |
 
@@ -1173,6 +1193,7 @@ Configuration comes from environment variables (a `.env` file is loaded if prese
 | `LLAMA_CPP_STREAM_INCLUDE_USAGE` | `false` | Request token usage in streaming responses. A pool entry can override this with `stream_include_usage`. |
 | `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | Ollama endpoint |
 | `OLLAMA_MODEL` | `qwen2.5:0.5b` | Ollama model tag |
+| `OLLAMA_TIMEOUT_SECONDS` | `180` | Provider request timeout |
 | `ARCSPOT_MOCK_TOKENS` | `24` | Tokens produced by the mock provider |
 | `ARCSPOT_MOCK_TOKEN_DELAY_MS` | `35` | Delay per mock token |
 
@@ -1481,12 +1502,12 @@ python scripts/benchmark.py --url http://127.0.0.1:8000 --requests 20 --concurre
 | | [`check_stream_capture.py`](scripts/check_stream_capture.py) | Classifies a saved trace offline (`complete` / `partial_error` / `invalid`) |
 | **Fault experiments** | [`profile_inflight_failover.py`](scripts/profile_inflight_failover.py) | Interrupts one active native task and verifies non-streaming retry |
 | | [`profile_stream_interruption.py`](scripts/profile_stream_interruption.py) | Interrupts a native task after SSE content was delivered |
-| | [`test_kubernetes.py`](scripts/test_kubernetes.py) | Checks shared limits, a rolling restart and a Redis outage on a test cluster |
 | | [`finalize_inflight_public.py`](scripts/finalize_inflight_public.py) / [`finalize_stream_interruption.py`](scripts/finalize_stream_interruption.py) | Audit saved runs and verify recovered worker health |
 | **Profiling** | [`profile_inference.py`](scripts/profile_inference.py) | Runs the benchmark with experiment telemetry and comparisons |
 | | [`profile_gateway_stages.py`](scripts/profile_gateway_stages.py) | Profiles gateway stages from Prometheus counter deltas |
 | | [`profile_prefill.py`](scripts/profile_prefill.py) | Compares native prefill with prompt caching disabled and enabled |
 | | [`profile_native_decode_fixed.py`](scripts/profile_native_decode_fixed.py) / [`profile_decode_gpu_capture.py`](scripts/profile_decode_gpu_capture.py) | Fixed-output native decode benchmark and GPU sampling |
+| **Deployment** | [`test_kubernetes.py`](scripts/test_kubernetes.py) | Checks shared limits, a rolling restart and a Redis outage on a test cluster |
 | **Access** | [`generate_api_key.py`](scripts/generate_api_key.py) | Creates an API key and its configuration entry |
 | **Windows environment** | [`start_arcspot.ps1`](scripts/start_arcspot.ps1) / [`stop_arcspot.ps1`](scripts/stop_arcspot.ps1) | Start and stop the local environment |
 | | [`start_gateway_multiworker.ps1`](scripts/start_gateway_multiworker.ps1), [`start_gateway_budget2048.ps1`](scripts/start_gateway_budget2048.ps1) | Launch the two-worker and token-budget gateways |
@@ -1732,11 +1753,13 @@ python -m pytest -q
 
 | Fact | Value |
 |---|---|
-| Tests at revision `b7e8ad7` | **1,369**, all passing (≈ 36 s on Python 3.13, Linux) |
-| Test modules | 75 |
-| Test code vs application code | ≈ 31.7k lines of tests for ≈ 9.2k lines in `app/` |
+| Tests at revision `9cbcf39` | **1,577**, all passing (≈ 50 s on Python 3.13, Linux) |
+| Test modules | 84 |
+| Test code vs application code | ≈ 34.1k lines of tests for ≈ 10.4k lines in `app/` |
 | CI matrix | `ubuntu-latest` and `windows-latest` × Python 3.11, 3.12, 3.13 ([workflow](.github/workflows/ci.yml)) |
-| External services needed | None: the mock provider, HTTP fakes and an in-memory Redis cover every path |
+| C++ benchmark in CI | Build, unit tests and a run with a tiny random-weight model on Ubuntu and Windows ([workflow](.github/workflows/native-benchmark.yml)) |
+| Kubernetes in CI | Deployment to a new kind cluster, then shared limits, a rolling restart under load and a Redis outage ([workflow](.github/workflows/kubernetes.yml)) |
+| External services needed by the Python tests | None: the mock provider, HTTP fakes and an in-memory Redis cover every path |
 
 | Area | What is covered |
 |---|---|
@@ -1748,7 +1771,8 @@ python -m pytest -q
 | Admin and security | Admin API, endpoint policy, schemas, OpenAPI, token checks, stale deletes, public diagnostics exposure |
 | API and streaming | Endpoints, streaming metadata, failure contract and cancellation, request cancellation, non-streaming metrics |
 | Admission and client limits | Queue, timeout, rejection, token bucket, API keys, daily token quota, limits shared through Redis and its outages, API behaviour |
-| Tooling and experiments | Benchmark, analysis and comparison scripts, profiling runners, finalisers |
+| Tooling and experiments | Benchmark, analysis and comparison scripts, profiling runners, finalisers, the vLLM kit against a simulated server |
+| Published evidence and setup | Benchmark numbers recomputed from the raw data, no local paths in published files or launchers |
 | Resource monitoring | Collectors, process registry, monitor, metric publisher |
 
 Regression tests encode previously found failure scenarios (cancellation during registration,
@@ -1766,7 +1790,7 @@ repeated cancellation of a monitor, circuit breaker abandon) so the invariants s
 | Latency enters routing only after a minimum history | Avoids steering traffic on statistically meaningless samples | |
 | Health first, then load, then latency | A fast worker that is degraded must not beat a healthy one | |
 | Reject instead of queueing when no worker has capacity | Queueing behind an unavailable pool only converts overload into timeouts | |
-| Retry before the first byte, never after | Replaying a stream would duplicate or contradict text the reader already saw | |
+| Retry a stream before its first content, never after | Replaying a stream would duplicate or contradict text the reader already saw | |
 | Native tokenizer for token budgets | A Python estimate would drift from what the engine actually allocates | |
 | Admin plane fails closed | A missing setting must disable a capability, not open it | |
 | Provider abstraction with a deterministic mock | The whole stack is testable, and demonstrable, without a model | |
@@ -1865,7 +1889,7 @@ Apart from optional shared client limits, ARCSPOT is a single-process system. Th
 | **Routing** | The windowed failure rate has no minimum sample size: on a quiet worker a single failure can count as a 100% rate, which at most doubles its score, until the window passes or more attempts dilute it. |
 | **Dynamic registration** | Admin registration supports `llama_cpp` workers with one model each. HTTP heartbeats use the shared admin token, so a worker that renews its own lease holds full admin access; there are no per-worker credentials. |
 | **API surface** | Chat completions only. `max_tokens` is capped at 512, and parameters such as `top_p` or `tools` are accepted and ignored. |
-| **Scale of validation** | One host with small models; no multi-node, GPU-aware or tenant-isolation testing. The Kubernetes setup is tested on a single-node cluster with the mock provider only. Ollama is implemented and unit-tested but was not part of the live validation. |
+| **Scale of validation** | One host with small models; no multi-node, GPU-aware or tenant-isolation testing. The vLLM two-GPU comparison has not run yet, so it has no results. The Kubernetes setup is tested on a single-node cluster with the mock provider only. Ollama is implemented and unit-tested but was not part of the live validation. |
 
 ## 19. Roadmap
 
@@ -1874,40 +1898,33 @@ Apart from optional shared client limits, ARCSPOT is a single-process system. Th
 flowchart LR
     subgraph DONE["✅ Delivered"]
         direction TB
-        d1["Gateway · OpenAI API · SSE"]
-        d2["Admission + rate limiting"]
-        d3["Health-aware routing + failover"]
-        d4["Health monitor + circuit breaker"]
-        d5["Token-aware routing"]
-        d6["Discovery · registration · rollback"]
-        d7["Fail-closed admin plane"]
-        d8["Metrics · Grafana · 12 alerts"]
-        d9["Two-worker + fault validation"]
-        d10["Offline SSE trace checker<br/>+ both outcome examples"]
-        d11["Service layer extracted<br/>from chat handler"]
-        d12["HTTP heartbeat endpoint"]
-        d13["Windowed failure rate"]
-        d14["API keys + per-key limits"]
-        d15["Docker Compose stack"]
-        d16["Client limits shared<br/>between gateways"]
-        d17["Kubernetes manifests<br/>tested on kind"]
+        d1["Gateway<br/>OpenAI API · SSE · API keys · admission"]
+        d2["Routing<br/>health · tokens · failover · circuit breaker"]
+        d3["Workers<br/>discovery · heartbeat · rollback · admin API"]
+        d4["Operations<br/>metrics · alerts · Compose · Kubernetes"]
+        d5["Several gateways<br/>client limits shared through Redis"]
+        d6["Evidence<br/>fault runs · raw data · C++ benchmark"]
+        d1 ~~~ d2 ~~~ d3 ~~~ d4 ~~~ d5 ~~~ d6
     end
     subgraph NEXT["🎯 Next"]
         direction TB
         n1["Shared worker capacity<br/>and registrations"]
+        n2["vLLM on two GPUs<br/>kit ready, not yet run"]
+        n1 ~~~ n2
     end
     subgraph LATER["🔭 Later"]
         direction TB
         l1["GPU-aware scheduling"]
         l2["Tenant isolation · hardening"]
+        l1 ~~~ l2
     end
     DONE --> NEXT --> LATER
 
     classDef done fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef next fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef later fill:#f1f5f9,stroke:#64748b,color:#334155
-    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,d13,d14,d15,d16,d17 done
-    class n1 next
+    class d1,d2,d3,d4,d5,d6 done
+    class n1,n2 next
     class l1,l2 later
 ```
 
@@ -1932,6 +1949,7 @@ flowchart LR
 - [x] API-key authentication with per-key rate and daily token limits
 - [x] Docker Compose stack (gateway, Prometheus, Grafana)
 - [x] Distributed coordination: client limits shared between gateways through Redis
+- [x] Raw benchmark data published, with the README numbers recomputed in CI
 - [x] C++ benchmark linked to llama.cpp, compared with the gateway path
 - [x] Kubernetes manifests for two gateways, tested on a kind cluster in CI
 - [ ] vLLM on two GPUs: one GPU, two replicas and tensor parallelism (test kit ready, not yet run)
@@ -1954,6 +1972,6 @@ flowchart LR
 
 **ARCSPOT** · engineering the infrastructure behind AI inference
 
-<sub>Built with FastAPI · asyncio · llama.cpp · Prometheus · Grafana</sub>
+<sub>Built with FastAPI · asyncio · C++17 · llama.cpp · Redis · Prometheus · Grafana</sub>
 
 </div>
