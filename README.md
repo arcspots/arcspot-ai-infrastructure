@@ -205,7 +205,7 @@ ARCSPOT is organised in three planes that share one process:
 
 | Plane | Responsibility | Main modules |
 |---|---|---|
-| **Data plane** | Accept, admit, route and execute inference requests; stream results | `main.py`, `rate_limit.py`, `admission.py`, `model_registry.py`, `orchestration.py`, `token_budget.py`, `providers/` |
+| **Data plane** | Accept, admit, route and execute inference requests; stream results | `main.py`, `chat/`, `rate_limit.py`, `admission.py`, `model_registry.py`, `orchestration.py`, `token_budget.py`, `providers/` |
 | **Control plane** | Register, validate, drain, revoke and reconcile workers | `admin/`, `worker_manager.py`, `worker_runtime.py`, `worker_discovery.py`, `dynamic_worker_registrar.py`, `worker_discovery_monitor.py` |
 | **Observability plane** | Measure every stage and expose it | Prometheus metrics in each module, `resource_monitoring/`, `observability/` |
 
@@ -304,7 +304,8 @@ flowchart LR
 
 | Layer | Component | Module | Responsibility |
 |---|---|---|---|
-| **Edge** | API gateway | [`app/main.py`](app/main.py) | Routes, request pipeline, SSE streaming, application lifecycle |
+| **Edge** | API gateway | [`app/main.py`](app/main.py) | Routes, HTTP translation, application lifecycle |
+| | Chat pipeline | [`app/chat/`](app/chat) | Request preparation, failover, non-streaming and SSE execution, inference metrics |
 | | Rate limiting | [`app/rate_limit.py`](app/rate_limit.py) | Token bucket per client, LRU-bounded client table |
 | | Admission control | [`app/admission.py`](app/admission.py) | Concurrency limit, bounded FIFO queue, explicit leases |
 | **Routing** | Model registry | [`app/model_registry.py`](app/model_registry.py) | Model alias to deployments, capability matching |
@@ -1534,7 +1535,8 @@ repeated cancellation of a monitor, circuit breaker abandon) so the invariants s
 ```text
 arcspot-ai-infrastructure/
 ├── app/
-│   ├── main.py                      gateway, request pipeline, lifecycle
+│   ├── main.py                      gateway routes and lifecycle
+│   ├── chat/                        request pipeline: service, routing, completion, streaming, metrics
 │   ├── schemas.py                   OpenAI-compatible request and response models
 │   ├── admission.py                 concurrency limit and bounded FIFO queue
 │   ├── rate_limit.py                token bucket with LRU client table
@@ -1553,7 +1555,7 @@ arcspot-ai-infrastructure/
 │   ├── admin/                       router, security, endpoint policy, schemas
 │   ├── providers/                   base, registry, mock, llama_cpp, ollama
 │   └── resource_monitoring/         collectors, models, monitor, process registry
-├── tests/                           regression suite (75 modules)
+├── tests/                           regression suite (77 modules)
 ├── scripts/                         benchmarks, stream contract tools, fault experiments, profiling, Windows launchers
 ├── examples/stream_capture/         example SSE traces (complete, partial error) for the offline checker
 ├── observability/                   prometheus.yml, alert rules, Grafana provisioning
@@ -1601,7 +1603,6 @@ ARCSPOT is a single-process system. These are known gaps, not hidden ones:
 | **Routing** | Failure rate is cumulative, not windowed, so an early burst of failures is remembered for a long time. |
 | **Dynamic registration** | Admin registration supports `llama_cpp` workers with one model each. A standalone HTTP heartbeat endpoint for lease renewal remains on the roadmap. |
 | **API surface** | Chat completions only. `max_tokens` is capped at 512, and parameters such as `top_p` or `tools` are accepted and ignored. |
-| **Code structure** | The chat completions handler still holds most of the request pipeline; extracting a service layer is on the roadmap. |
 | **Scale of validation** | One host with small models; no multi-node, GPU-aware or tenant-isolation testing. Ollama is implemented and unit-tested but was not part of the live validation. |
 
 ## 19. Roadmap
@@ -1621,12 +1622,12 @@ flowchart LR
         d8["Metrics · Grafana · 12 alerts"]
         d9["Two-worker + fault validation"]
         d10["Offline SSE trace checker<br/>+ both outcome examples"]
+        d11["Service layer extracted<br/>from chat handler"]
     end
     subgraph NEXT["🎯 Next"]
         direction TB
-        n1["Service layer extracted<br/>from chat handler"]
+        n1["HTTP heartbeat endpoint"]
         n2["Windowed failure rate"]
-        n3["HTTP heartbeat endpoint"]
     end
     subgraph LATER["🔭 Later"]
         direction TB
@@ -1641,8 +1642,8 @@ flowchart LR
     classDef done fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef next fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef later fill:#f1f5f9,stroke:#64748b,color:#334155
-    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10 done
-    class n1,n2,n3 next
+    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11 done
+    class n1,n2 next
     class l1,l2,l3,l4,l5 later
 ```
 
@@ -1661,7 +1662,7 @@ flowchart LR
 - [x] Reference offline SSE client check with a bundled complete-stream example
 - [x] Bundle a partial-error example so both terminal outcomes run from a fresh checkout
 - [x] Retry a stream on another worker when it fails before the first content chunk
-- [ ] Service layer extracted from the chat completions handler
+- [x] Service layer extracted from the chat completions handler
 - [ ] HTTP heartbeat endpoint for worker lease renewal
 - [ ] Windowed failure rate in routing
 - [ ] API-key authentication and per-key rate limits
@@ -1671,9 +1672,8 @@ flowchart LR
 - [ ] Tenant isolation and production hardening
 
 > [!TIP]
-> **Next milestone: a service layer for chat completions.** The request pipeline (routing, execution,
-> streaming and finalisation) still lives in the route handler in [`app/main.py`](app/main.py). Extracting
-> it keeps the HTTP layer thin and lets the pipeline be tested without going through FastAPI.
+> **Next milestone: an HTTP heartbeat endpoint for worker lease renewal.** Dynamic workers can already be
+> registered and removed through the admin API. A standalone heartbeat lets them renew their lease over HTTP.
 
 ---
 

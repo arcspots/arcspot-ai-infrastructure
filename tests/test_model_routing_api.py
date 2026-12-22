@@ -6,6 +6,7 @@ from httpx import ASGITransport, AsyncClient
 
 import app.main as main_module
 import app.providers.registry as registry_module
+from app.orchestration import NoAvailableWorker
 
 
 class FakeResourceMonitor:
@@ -343,7 +344,7 @@ async def test_no_healthy_eligible_worker_releases_admission_lease(
             exclude_worker_ids=None,
             eligible_worker_ids=None,
         ):
-            raise main_module.NoAvailableWorker()
+            raise NoAvailableWorker()
 
         monkeypatch.setattr(
             main_module.app.state.orchestrator,

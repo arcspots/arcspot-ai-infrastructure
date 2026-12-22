@@ -175,7 +175,7 @@ async def test_provider_failure_updates_failure_statistics(monkeypatch):
 async def test_response_construction_failure_does_not_corrupt_inference_health(
     monkeypatch,
 ):
-    from app import main as main_module
+    from app.chat import completion
     from app.circuit_breaker import CircuitState
 
     worker_id = "performance-response-construction-worker"
@@ -188,7 +188,7 @@ async def test_response_construction_failure_does_not_corrupt_inference_health(
             raise RuntimeError("Simulated response construction failure")
 
         monkeypatch.setattr(
-            main_module,
+            completion,
             "ChatCompletionResponse",
             fail_response_construction,
         )

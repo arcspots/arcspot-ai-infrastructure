@@ -9,6 +9,7 @@ import httpx
 import pytest
 
 import app.main as main_module
+from app.chat.metrics import WORKER_INFERENCE_ATTEMPTS
 
 
 class FakeResourceMonitor:
@@ -813,7 +814,7 @@ async def test_distributed_http_connection_failure(monkeypatch):
             assert registry.get("worker-a").health_status == "HEALTHY"
             assert registry.get("worker-b").health_status == "HEALTHY"
 
-            failure_metric = main_module.WORKER_INFERENCE_ATTEMPTS.labels(
+            failure_metric = WORKER_INFERENCE_ATTEMPTS.labels(
                 provider="llama_cpp",
                 worker_id="worker-a",
                 outcome="failure",

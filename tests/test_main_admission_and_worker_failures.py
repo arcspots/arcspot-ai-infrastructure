@@ -1,11 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import (
-    app,
-    AdmissionRejected,
-    NoAvailableWorker,
-)
+from app.admission import AdmissionRejected
+from app.main import app
+from app.orchestration import NoAvailableWorker
 
 
 def request_payload():
