@@ -1,0 +1,131 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arcspot-gateway
+  labels:
+    app.kubernetes.io/name: arcspot-gateway
+spec:
+  # Gateways share client limits through Redis, but each one has its own
+  # admission queue, worker slots and circuit breakers.
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arcspot-gateway
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: arcspot-gateway
+    spec:
+      automountServiceAccountToken: false
+      # Service links would add variables such as ARCSPOT_GATEWAY_PORT.
+      enableServiceLinks: false
+      # Must cover preStop plus the longest request.
+      terminationGracePeriodSeconds: 210
+      securityContext:
+        runAsNonRoot: true
+        # The image sets its user by name, which runAsNonRoot cannot check.
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: arcspot-gateway
+      containers:
+        - name: gateway
+          image: arcspot-gateway
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: arcspot-gateway
+          env:
+            - name: ARCSPOT_WORKER_ID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            # Both come from an optional Secret. Without it the inference
+            # routes are open and the admin routes are disabled.
+            - name: ARCSPOT_API_KEYS_JSON
+              valueFrom:
+                secretKeyRef:
+                  name: arcspot-gateway
+                  key: api-keys-json
+                  optional: true
+            - name: ARCSPOT_ADMIN_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: arcspot-gateway
+                  key: admin-token
+                  optional: true
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 1
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
+          lifecycle:
+            # Keeps serving until the Service stops sending new connections.
+            preStop:
+              sleep:
+                seconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: arcspot-gateway
+  labels:
+    app.kubernetes.io/name: arcspot-gateway
+spec:
+  # Reachable only inside the cluster: the gateway is open unless API keys are set.
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: arcspot-gateway
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: arcspot-gateway
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: arcspot-gateway

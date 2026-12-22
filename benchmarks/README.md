@@ -143,6 +143,10 @@ and the reasons, and [`tests/test_tuning_evidence.py`](../tests/test_tuning_evid
 Files were renamed after the setting they measure. This is a selection: shorter, repeated and exploratory runs from the
 same weeks are not published.
 
+## vLLM on two GPUs
+
+[`vllm/`](vllm) has a test kit and its guide. It has not run on real GPUs yet, so there are no results.
+
 ## What was changed before publishing
 
 In the `experiment.json` files of the single worker, prefill and decode runs, and in the `cpu-gpu`, `gpu-clocks`,

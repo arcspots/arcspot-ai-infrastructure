@@ -1,0 +1,51 @@
+name: Kubernetes
+
+"on":
+  push:
+    branches: [main]
+    paths: &paths
+      - "app/**"
+      - "deploy/kubernetes/**"
+      - "scripts/test_kubernetes.py"
+      - "Dockerfile"
+      - "requirements.txt"
+      - ".github/workflows/kubernetes.yml"
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kind:
+    name: Deploy and test on kind
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build the gateway image
+        run: docker build -t arcspot-gateway:local .
+
+      # kind and kubectl are part of the runner image.
+      - name: Create the cluster
+        run: |
+          kind create cluster --name arcspot --wait 120s
+          kind load docker-image arcspot-gateway:local --name arcspot
+
+      - name: Deploy
+        run: kubectl apply -k deploy/kubernetes
+
+      - name: Test
+        run: python3 scripts/test_kubernetes.py --context kind-arcspot
+
+      - name: Show the state of the cluster
+        if: failure()
+        run: |
+          kubectl -n arcspot get pods,events
+          kubectl -n arcspot logs --selector app.kubernetes.io/name=arcspot-gateway --tail=50
