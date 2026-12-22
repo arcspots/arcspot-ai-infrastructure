@@ -1,0 +1,15 @@
+{
+  "http_status": 200,
+  "response_request_id": "demo-partial-error",
+  "events": [
+    {
+      "data": "{\"id\":\"chatcmpl-demo-partial-error\",\"object\":\"chat.completion.chunk\",\"model\":\"arcspot-chat\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hello\"},\"finish_reason\":null}],\"usage\":null}"
+    },
+    {
+      "data": "{\"error\":{\"message\":\"Inference provider failed.\",\"type\":\"inference_provider_error\"}}"
+    },
+    {
+      "data": "[DONE]"
+    }
+  ]
+}
