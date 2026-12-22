@@ -17,6 +17,7 @@ to the script that measured it and to its raw data.
 | [Earlier streaming benchmark](#earlier-streaming-benchmark) | 74.7 tokens/s, 20 requests | [`early-streaming/`](early-streaming) |
 | [Overload with the mock provider](#overload-with-the-mock-provider) | 14 successes, 6 × `503` | [`mock-overload/`](mock-overload) |
 | [In-process C++ baseline](#in-process-c-baseline) | Three layers: 40.6 / 37.4 / 37.1 and 71.4 / 69.4 / 65.6 tokens/s | [`native/`](native) |
+| [Tuning experiments](#tuning-experiments) | 0 / 120 → 120 / 120 requests, 3.1× to 3.2× throughput, 3.5 requests/s, 1.95× / 4.7× | [`tuning/`](tuning) |
 | Earlier live probe | 27 requests, 0.551 s average | No raw file |
 | Pool with one unreachable worker | All requests routed to the healthy one | No raw file |
 
@@ -123,12 +124,32 @@ The Windows trace (415 MiB) recorded at the same time is not published; the
 Raw data: [`native/results/`](native/results). The [benchmark's own page](native/README.md) has the program, the method
 and every table. It was measured on a shared cloud VM without a GPU, so do not compare it with the GTX 1050 runs.
 
+## Tuning experiments
+
+Eight comparisons on the GTX 1050, one directory each. The [tuning review](../docs/performance/tuning.md) has the results
+and the reasons, and [`tests/test_tuning_evidence.py`](../tests/test_tuning_evidence.py) recomputes its numbers.
+
+| Directory | Compares | Script |
+|---|---|---|
+| [`kv-context/`](tuning/kv-context) | 2,048 and 4,096-token context | [`benchmark.py`](../scripts/benchmark.py), straight to llama.cpp |
+| [`prompt-cache/`](tuning/prompt-cache) | Cache disabled, cold and warm; unique and fixed prompts | same |
+| [`continuous-batching/`](tuning/continuous-batching) | Off and on | same |
+| [`open-loop/`](tuning/open-loop) | Offered load from 3 to 4 requests/s | `benchmark.py`, through the gateway |
+| [`cpu-gpu/`](tuning/cpu-gpu) | CPU and Vulkan | [`profile_prefill.py`](../scripts/profile_prefill.py) |
+| [`gpu-clocks/`](tuning/gpu-clocks) | GPU performance states P3 and P0 | same |
+| [`ubatch/`](tuning/ubatch) | Micro-batch of 512, 256 and 128 tokens | same; `gateway/` uses `benchmark.py` |
+| [`threads/`](tuning/threads) | Baseline and two CPU threads | [`profile_native_decode_fixed.py`](../scripts/profile_native_decode_fixed.py) |
+
+Files were renamed after the setting they measure. This is a selection: shorter, repeated and exploratory runs from the
+same weeks are not published.
+
 ## vLLM on two GPUs
 
 [`vllm/`](vllm) has a test kit and its guide. It has not run on real GPUs yet, so there are no results.
 
 ## What was changed before publishing
 
-In three `experiment.json` files (single worker, prefill and decode), the user profile directory was replaced with
+In the `experiment.json` files of the single worker, prefill and decode runs, and in the `cpu-gpu`, `gpu-clocks`,
+`ubatch` and `threads` files of the tuning experiments, the user profile directory was replaced with
 `<home>` and the project directory with `<project>`. Nothing else was edited: measurements, timestamps and
 request outcomes are as the scripts wrote them. The tests reject files in this directory that contain local paths.
