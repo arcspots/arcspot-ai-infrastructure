@@ -1,0 +1,308 @@
+{
+  "schema_version": "1.0",
+  "benchmark": "ARCSPOT native llama.cpp",
+  "timestamp_utc": "2026-12-22T08:03:02Z",
+  "environment": {
+    "hardware_label": "Cloud VM, Intel Xeon 2.10 GHz, 4 vCPU, 15 GB RAM, CPU only",
+    "operating_system": "Linux",
+    "hardware_threads": 4,
+    "compiler": "GCC 13.3.0",
+    "build_type": "Release",
+    "llama_cpp_version": "1.2.0-dev",
+    "llama_cpp_commit": "7b923e60af99239b876f33c192b736623ab573cf",
+    "llama_cpp_system_info": "CPU : SSE3 = 1 | SSSE3 = 1 | AVX = 1 | AVX_VNNI = 1 | AVX2 = 1 | F16C = 1 | FMA = 1 | BMI2 = 1 | AVX512 = 1 | AVX512_VBMI = 1 | AVX512_VNNI = 1 | AVX512_BF16 = 1 | AMX_INT8 = 1 | LLAMAFILE = 1 | OPENMP = 1 | REPACK = 1 | "
+  },
+  "model": {
+    "file": "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+    "description": "qwen2 1B Q4_K - Medium",
+    "parameters": 630167424,
+    "size_bytes": 485452288,
+    "layers": 24,
+    "trained_context": 32768,
+    "load_seconds": 0.205133659,
+    "memory_after_load": {
+      "resident_bytes": 639983616,
+      "process_peak_resident_bytes": 795267072
+    }
+  },
+  "settings": {
+    "threads": 4,
+    "gpu_layers": 0,
+    "warmup_repetitions": 1,
+    "measured_repetitions": 3,
+    "sampling": "greedy, end-of-text ignored",
+    "prompt_source": "random vocabulary tokens, mt19937 seed 42"
+  },
+  "cases": [
+    {
+      "configuration": {
+        "prompt_tokens": 512,
+        "gen_tokens": 16,
+        "parallel": 1,
+        "ubatch": 32,
+        "kv_type": "f16",
+        "context_per_sequence": 768
+      },
+      "summary": {
+        "prompt_tokens_per_second": {
+          "count": 3,
+          "min": 264.365946,
+          "mean": 277.685904,
+          "stddev": 19.4928083,
+          "p50": 268.632716,
+          "p95": 300.05905,
+          "p99": 300.05905,
+          "max": 300.05905
+        },
+        "generation_tokens_per_second": {
+          "count": 3,
+          "min": 48.4219309,
+          "mean": 50.3477025,
+          "stddev": 2.611417,
+          "p50": 49.3010979,
+          "p95": 53.3200787,
+          "p99": 53.3200787,
+          "max": 53.3200787
+        },
+        "ttft_seconds": {
+          "count": 3,
+          "min": 1.70632511,
+          "mean": 1.84965709,
+          "stddev": 0.125078293,
+          "p50": 1.90594327,
+          "p95": 1.93670288,
+          "p99": 1.93670288,
+          "max": 1.93670288
+        },
+        "inter_token_seconds": {
+          "count": 45,
+          "min": 0.018406131,
+          "mean": 0.0198958945,
+          "stddev": 0.00132608672,
+          "p50": 0.019543951,
+          "p95": 0.021925562,
+          "p99": 0.024385649,
+          "max": 0.024385649
+        },
+        "cached_ttft_seconds": {
+          "count": 3,
+          "min": 0.018450449,
+          "mean": 0.0192211613,
+          "stddev": 0.000667463666,
+          "p50": 0.019603416,
+          "p95": 0.019609619,
+          "p99": 0.019609619,
+          "max": 0.019609619
+        }
+      },
+      "kv_state_bytes": 6298208,
+      "memory": {
+        "resident_bytes": 654688256,
+        "process_peak_resident_bytes": 795267072
+      },
+      "repetitions": [
+        {
+          "prefill_seconds": 1.70633081,
+          "decode_seconds": 0.304252859,
+          "ttft_seconds": [1.70632511],
+          "step_seconds": [0.019224291, 0.018860134, 0.020294864, 0.020728463, 0.019690625, 0.019827439, 0.021001807, 0.019802197, 0.021265093, 0.021010628, 0.021089373, 0.021793834, 0.020506748, 0.019310976, 0.019835501],
+          "cached_ttft_seconds": [0.019609619]
+        },
+        {
+          "prefill_seconds": 1.93670936,
+          "decode_seconds": 0.30977699,
+          "ttft_seconds": [1.93670288],
+          "step_seconds": [0.021925562, 0.020938246, 0.020970798, 0.022652877, 0.019275849, 0.020403464, 0.020094594, 0.018993056, 0.019215999, 0.019211406, 0.019543951, 0.019018671, 0.024385649, 0.021736144, 0.021399816],
+          "cached_ttft_seconds": [0.019603416]
+        },
+        {
+          "prefill_seconds": 1.90594805,
+          "decode_seconds": 0.281319915,
+          "ttft_seconds": [1.90594327],
+          "step_seconds": [0.019251813, 0.018469081, 0.018692255, 0.019016375, 0.018438576, 0.018497427, 0.018882066, 0.018479575, 0.018489015, 0.018406131, 0.019857758, 0.018502725, 0.018585143, 0.018957134, 0.018782125],
+          "cached_ttft_seconds": [0.018450449]
+        }
+      ]
+    },
+    {
+      "configuration": {
+        "prompt_tokens": 512,
+        "gen_tokens": 16,
+        "parallel": 1,
+        "ubatch": 128,
+        "kv_type": "f16",
+        "context_per_sequence": 768
+      },
+      "summary": {
+        "prompt_tokens_per_second": {
+          "count": 3,
+          "min": 304.243378,
+          "mean": 312.236896,
+          "stddev": 7.95324422,
+          "p50": 312.318065,
+          "p95": 320.149245,
+          "p99": 320.149245,
+          "max": 320.149245
+        },
+        "generation_tokens_per_second": {
+          "count": 3,
+          "min": 46.5920152,
+          "mean": 49.0834428,
+          "stddev": 2.65305669,
+          "p50": 48.7853622,
+          "p95": 51.8729511,
+          "p99": 51.8729511,
+          "max": 51.8729511
+        },
+        "ttft_seconds": {
+          "count": 3,
+          "min": 1.59924183,
+          "mean": 1.64047686,
+          "stddev": 0.0418157048,
+          "p50": 1.63933874,
+          "p95": 1.68285,
+          "p99": 1.68285,
+          "max": 1.68285
+        },
+        "inter_token_seconds": {
+          "count": 45,
+          "min": 0.018327985,
+          "mean": 0.0204121942,
+          "stddev": 0.00192858071,
+          "p50": 0.019997628,
+          "p95": 0.023963186,
+          "p99": 0.027226747,
+          "max": 0.027226747
+        },
+        "cached_ttft_seconds": {
+          "count": 3,
+          "min": 0.018738235,
+          "mean": 0.0197015103,
+          "stddev": 0.00165080814,
+          "p50": 0.018758633,
+          "p95": 0.021607663,
+          "p99": 0.021607663,
+          "max": 0.021607663
+        }
+      },
+      "kv_state_bytes": 6298208,
+      "memory": {
+        "resident_bytes": 661966848,
+        "process_peak_resident_bytes": 795267072
+      },
+      "repetitions": [
+        {
+          "prefill_seconds": 1.63935442,
+          "decode_seconds": 0.307469276,
+          "ttft_seconds": [1.63933874],
+          "step_seconds": [0.021873116, 0.021723591, 0.022078086, 0.021425513, 0.02102636, 0.020955723, 0.021068432, 0.020337515, 0.022404396, 0.019114876, 0.018978352, 0.018642514, 0.019146353, 0.019702002, 0.018981573],
+          "cached_ttft_seconds": [0.018758633]
+        },
+        {
+          "prefill_seconds": 1.68286325,
+          "decode_seconds": 0.321943576,
+          "ttft_seconds": [1.68285],
+          "step_seconds": [0.021048912, 0.019404894, 0.019997628, 0.021386367, 0.022022173, 0.023963186, 0.020897576, 0.019577755, 0.019513319, 0.019095362, 0.019585515, 0.02076776, 0.020240425, 0.027226747, 0.027204348],
+          "cached_ttft_seconds": [0.021607663]
+        },
+        {
+          "prefill_seconds": 1.59925412,
+          "decode_seconds": 0.289168048,
+          "ttft_seconds": [1.59924183],
+          "step_seconds": [0.020158321, 0.020055917, 0.020406613, 0.019061283, 0.019030109, 0.018743077, 0.019548318, 0.019166025, 0.018327985, 0.020160038, 0.018505915, 0.018703794, 0.018904991, 0.019356073, 0.019029912],
+          "cached_ttft_seconds": [0.018738235]
+        }
+      ]
+    },
+    {
+      "configuration": {
+        "prompt_tokens": 512,
+        "gen_tokens": 16,
+        "parallel": 1,
+        "ubatch": 512,
+        "kv_type": "f16",
+        "context_per_sequence": 768
+      },
+      "summary": {
+        "prompt_tokens_per_second": {
+          "count": 3,
+          "min": 333.909524,
+          "mean": 336.903326,
+          "stddev": 3.7826885,
+          "p50": 335.645849,
+          "p95": 341.154604,
+          "p99": 341.154604,
+          "max": 341.154604
+        },
+        "generation_tokens_per_second": {
+          "count": 3,
+          "min": 45.8202039,
+          "mean": 49.582772,
+          "stddev": 3.32223249,
+          "p50": 50.8163374,
+          "p95": 52.1117748,
+          "p99": 52.1117748,
+          "max": 52.1117748
+        },
+        "ttft_seconds": {
+          "count": 3,
+          "min": 1.50074186,
+          "mean": 1.51979896,
+          "stddev": 0.0169774252,
+          "p50": 1.5253459,
+          "p95": 1.53330912,
+          "p99": 1.53330912,
+          "max": 1.53330912
+        },
+        "inter_token_seconds": {
+          "count": 45,
+          "min": 0.018134821,
+          "mean": 0.020229708,
+          "stddev": 0.00152700857,
+          "p50": 0.019539755,
+          "p95": 0.022933876,
+          "p99": 0.023296005,
+          "max": 0.023296005
+        },
+        "cached_ttft_seconds": {
+          "count": 3,
+          "min": 0.018906942,
+          "mean": 0.0199492087,
+          "stddev": 0.0010899826,
+          "p50": 0.019859341,
+          "p95": 0.021081343,
+          "p99": 0.021081343,
+          "max": 0.021081343
+        }
+      },
+      "kv_state_bytes": 6298208,
+      "memory": {
+        "resident_bytes": 691027968,
+        "process_peak_resident_bytes": 795267072
+      },
+      "repetitions": [
+        {
+          "prefill_seconds": 1.50078584,
+          "decode_seconds": 0.327366505,
+          "ttft_seconds": [1.50074186],
+          "step_seconds": [0.019465617, 0.023110455, 0.022639562, 0.021983409, 0.022399803, 0.022505317, 0.022196492, 0.022933876, 0.022612589, 0.023296005, 0.021852049, 0.022368389, 0.02204986, 0.019218873, 0.018723658],
+          "cached_ttft_seconds": [0.018906942]
+        },
+        {
+          "prefill_seconds": 1.52541735,
+          "decode_seconds": 0.29518066,
+          "ttft_seconds": [1.5253459],
+          "step_seconds": [0.019539755, 0.018492017, 0.019894754, 0.019130225, 0.019311911, 0.019324316, 0.019279727, 0.02117522, 0.019796806, 0.019017096, 0.019306742, 0.019812604, 0.020602944, 0.02088453, 0.019579742],
+          "cached_ttft_seconds": [0.021081343]
+        },
+        {
+          "prefill_seconds": 1.53334949,
+          "decode_seconds": 0.287842816,
+          "ttft_seconds": [1.53330912],
+          "step_seconds": [0.019494662, 0.018497445, 0.019064898, 0.019151299, 0.019131744, 0.018470525, 0.018775526, 0.018134821, 0.019158793, 0.02012466, 0.018847356, 0.018801401, 0.019951041, 0.020765064, 0.01946328],
+          "cached_ttft_seconds": [0.019859341]
+        }
+      ]
+    }
+  ]
+}

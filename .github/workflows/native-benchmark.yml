@@ -1,0 +1,42 @@
+name: Native benchmark
+
+"on":
+  push:
+    branches: [main]
+    paths:
+      - "benchmarks/native/**"
+      - ".github/workflows/native-benchmark.yml"
+  pull_request:
+    paths:
+      - "benchmarks/native/**"
+      - ".github/workflows/native-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and smoke test / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # GGML_NATIVE=OFF keeps the binary independent of the runner's CPU model.
+      - name: Configure
+        run: cmake -S benchmarks/native -B build/native -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF
+
+      - name: Build
+        run: cmake --build build/native --config Release --parallel 4
+
+      - name: Unit tests and smoke run on a random-weight model
+        run: ctest --test-dir build/native -C Release --output-on-failure

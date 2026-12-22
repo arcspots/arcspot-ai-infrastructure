@@ -15,8 +15,11 @@ from scripts.profile_inflight_failover import verify_saved_request
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "benchmarks"
+# The C++ benchmark keeps its source next to its results. Its string escapes
+# look like network paths, and source is not evidence.
+NOT_EVIDENCE = {".md", ".cpp", ".hpp"}
 RAW_FILES = sorted(
-    path for path in EVIDENCE.rglob("*") if path.is_file() and path.suffix != ".md"
+    path for path in EVIDENCE.rglob("*") if path.is_file() and path.suffix not in NOT_EVIDENCE
 )
 LOCAL_PATH = re.compile(
     r"(?<![A-Za-z])[A-Za-z]:(?:\\|/(?!/))|\\\\[A-Za-z0-9]|/(?:home|Users)/",

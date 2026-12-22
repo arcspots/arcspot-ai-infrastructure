@@ -65,3 +65,8 @@ README.before_sprint041_20261107_194047.md
 
 # Previous delivery manifest
 /inflight-failover-manifest.json
+
+# C++ benchmark build trees
+/build/
+/benchmarks/native/build*/
+*.gguf

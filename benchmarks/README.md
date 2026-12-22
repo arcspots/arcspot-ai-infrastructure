@@ -16,10 +16,11 @@ to the script that measured it and to its raw data.
 | [Native fixed-output decode](#native-fixed-output-decode) | 79.71 / 153.04 tokens/s | [`native-decode/`](native-decode) |
 | [Earlier streaming benchmark](#earlier-streaming-benchmark) | 74.7 tokens/s, 20 requests | [`early-streaming/`](early-streaming) |
 | [Overload with the mock provider](#overload-with-the-mock-provider) | 14 successes, 6 × `503` | [`mock-overload/`](mock-overload) |
+| [In-process C++ baseline](#in-process-c-baseline) | Three layers: 40.6 / 37.4 / 37.1 and 71.4 / 69.4 / 65.6 tokens/s | [`native/`](native) |
 | Earlier live probe | 27 requests, 0.551 s average | No raw file |
 | Pool with one unreachable worker | All requests routed to the healthy one | No raw file |
 
-Except for the mock overload run, everything was measured on one Windows 10 host with a GTX 1050,
+Except for the mock overload run and the C++ baseline, everything was measured on one Windows 10 host with a GTX 1050,
 Qwen2.5-0.5B-Instruct (GGUF Q4_K_M) and llama.cpp with Vulkan. Timestamps in the files are UTC; the dates in
 file names are local time (UTC−3). Some reports have the hardware label "Not specified" because the option was not set;
 for the earlier streaming benchmark, this means the file does not show whether the model ran on the GPU.
@@ -116,6 +117,11 @@ The Windows trace (415 MiB) recorded at the same time is not published; the
 
 `benchmark.py` with 20 requests, concurrency 1, 32 max tokens and no warmup:
 [`arcspot_llamacpp_c1_20261125_005336.json`](early-streaming/arcspot_llamacpp_c1_20261125_005336.json).
+
+## In-process C++ baseline
+
+Raw data: [`native/results/`](native/results). The [benchmark's own page](native/README.md) has the program, the method
+and every table. It was measured on a shared cloud VM without a GPU, so do not compare it with the GTX 1050 runs.
 
 ## What was changed before publishing
 
