@@ -5,6 +5,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
+WORKER_ID_PATTERN = r"^[A-Za-z0-9][A-Za-z0-9_.-]*$"
+
+
 class AdminModel(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -41,7 +44,7 @@ class WorkerRegistrationRequest(AdminModel):
     worker_id: str = Field(
         min_length=1,
         max_length=128,
-        pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*$",
+        pattern=WORKER_ID_PATTERN,
     )
 
     provider: Literal["llama_cpp"] = "llama_cpp"
@@ -69,6 +72,10 @@ class WorkerRegistrationRequest(AdminModel):
         allow_inf_nan=False,
     )
 
+    # "gateway" renews the lease internally until the worker is removed.
+    # "worker" lets it expire unless the worker sends HTTP heartbeats.
+    lease_renewal: Literal["gateway", "worker"] = "gateway"
+
     models: list[WorkerModelRequest] = Field(
         min_length=1,
         max_length=1,
@@ -86,6 +93,7 @@ class WorkerRegistrationRequest(AdminModel):
                 else {}
             ),
             "lease_ttl_seconds": self.lease_ttl_seconds,
+            "lease_renewal": self.lease_renewal,
             "provider_options": {
                 "model": self.models[0].model_name,
             },
@@ -94,6 +102,16 @@ class WorkerRegistrationRequest(AdminModel):
                 for model in self.models
             ],
         }
+
+
+class WorkerHeartbeatRequest(AdminModel):
+    # ASCII only: generations are compared with secrets.compare_digest.
+    generation: str = Field(
+        min_length=1,
+        max_length=128,
+        pattern=r"^[A-Za-z0-9_-]+$",
+    )
+
 
 class AdminResponse(BaseModel):
     model_config = ConfigDict(extra="ignore", strict=True)
@@ -148,6 +166,17 @@ class WorkerRegistrationResponse(AdminResponse):
     state: Literal["ACTIVE"]
     endpoint: str
     deployments: list[DeploymentResponse]
+
+    # Only sent when the worker renews its own lease.
+    generation: str | None = None
+    lease_ttl_seconds: float | None = None
+    lease_renewal: Literal["worker"] | None = None
+
+
+class WorkerHeartbeatResponse(AdminResponse):
+    worker_id: str
+    lease_ttl_seconds: float
+    expires_in_seconds: float
 
 
 class WorkerRemovalResponse(AdminResponse):
