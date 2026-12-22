@@ -10,6 +10,7 @@ from app.chat.metrics import record_request
 from app.chat.routing import DeploymentView, WorkerRouter
 from app.model_registry import UnknownModelError
 from app.orchestration import NoAvailableWorker
+from app.token_quota import TokenLimitExceeded
 
 
 class ChatCompletionService:
@@ -25,6 +26,7 @@ class ChatCompletionService:
         worker_manager,
         performance_tracker,
         model_registry=None,
+        token_quota=None,
     ):
         self._default_provider_name = default_provider_name
         self._rate_limiter = rate_limiter
@@ -33,6 +35,7 @@ class ChatCompletionService:
         self._worker_manager = worker_manager
         self._performance_tracker = performance_tracker
         self._model_registry = model_registry
+        self._token_quota = token_quota
 
     async def prepare(
         self,
@@ -51,7 +54,30 @@ class ChatCompletionService:
         # Resolve the public alias before reserving capacity.
         deployments = self._resolve_deployments(request, started_at)
         await self._check_rate_limit(request, client_id, started_at)
+        token_reservation = self._reserve_tokens(request, started_at)
 
+        try:
+            return await self._reserve_worker(
+                request,
+                deployments=deployments,
+                diagnostic_id=diagnostic_id,
+                started_at=started_at,
+                token_reservation=token_reservation,
+            )
+        except BaseException:
+            if token_reservation is not None:
+                token_reservation.release()
+            raise
+
+    async def _reserve_worker(
+        self,
+        request,
+        *,
+        deployments: DeploymentView,
+        diagnostic_id: str,
+        started_at: float,
+        token_reservation,
+    ) -> ChatExecution:
         # Reserve global capacity and the bounded queue before a worker.
         admission_started_at = time.perf_counter()
         admission_lease = await self._admit(request, started_at)
@@ -111,6 +137,7 @@ class ChatCompletionService:
             router=router,
             assignment=assignment,
             performance_tracker=self._performance_tracker,
+            token_reservation=token_reservation,
         )
 
     def _resolve_deployments(self, request, started_at) -> DeploymentView:
@@ -147,6 +174,21 @@ class ChatCompletionService:
                 "Rate limit exceeded. Try again later.",
                 headers={"Retry-After": str(max(1, math.ceil(retry_after)))},
             )
+
+    def _reserve_tokens(self, request, started_at):
+        """Hold tokens of the client's daily limit, or None without a quota."""
+        if self._token_quota is None:
+            return None
+
+        try:
+            return self._token_quota.reserve(request)
+        except TokenLimitExceeded as exc:
+            self._record_rejection(request, 429, started_at)
+            raise ChatRequestError(
+                429,
+                "Daily token limit exceeded.",
+                headers={"Retry-After": str(math.ceil(exc.retry_after))},
+            ) from exc
 
     async def _admit(self, request, started_at):
         try:

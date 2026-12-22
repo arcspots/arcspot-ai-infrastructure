@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from dataclasses import asdict
 import asyncio
 import os
+from typing import Annotated
 from uuid import uuid4
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -19,6 +20,7 @@ from app.admission import AdmissionController
 
 from app.admin.router import router as admin_router
 from app.admin.security import require_admin
+from app.api_keys import ApiKey, load_api_keys, require_api_key
 from app.chat.completion import complete_chat
 from app.chat.errors import ChatRequestError
 from app.chat.service import ChatCompletionService
@@ -160,6 +162,16 @@ def create_provider(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     worker_configs = load_worker_configs()
+    rate_limit_capacity = int(os.getenv("ARCSPOT_RATE_LIMIT_CAPACITY", "60"))
+    rate_limit_refill_rate = float(
+        os.getenv("ARCSPOT_RATE_LIMIT_REFILL_RATE", "1")
+    )
+
+    # None leaves the inference routes open, as before keys existed.
+    app.state.api_keys = load_api_keys(
+        default_capacity=rate_limit_capacity,
+        default_refill_rate=rate_limit_refill_rate,
+    )
 
     performance_tracker = WorkerPerformanceTracker(
         alpha=float(
@@ -291,12 +303,10 @@ async def lifespan(app: FastAPI):
             ),
         )
 
-        # Per-client request rate limiter.
+        # Per-address request rate limiter, used when no API keys are set.
         app.state.rate_limiter = TokenBucketRateLimiter(
-            capacity=int(os.getenv("ARCSPOT_RATE_LIMIT_CAPACITY", "60")),
-            refill_rate=float(
-                os.getenv("ARCSPOT_RATE_LIMIT_REFILL_RATE", "1")
-            ),
+            capacity=rate_limit_capacity,
+            refill_rate=rate_limit_refill_rate,
             max_clients=int(
                 os.getenv("ARCSPOT_RATE_LIMIT_MAX_CLIENTS", "10000")
             ),
@@ -385,7 +395,7 @@ async def health():
 # PROMETHEUS METRICS ENDPOINT
 # ============================================================
 
-@app.get("/v1/models")
+@app.get("/v1/models", dependencies=[Depends(require_api_key)])
 async def list_models():
     """Lists public aliases registered in the gateway."""
     model_registry = getattr(app.state, "model_registry", None)
@@ -410,7 +420,10 @@ async def list_models():
     }
 
 
-@app.get("/v1/models/{model_id}/availability")
+@app.get(
+    "/v1/models/{model_id}/availability",
+    dependencies=[Depends(require_api_key)],
+)
 async def model_availability(model_id: str):
     """Returns the operational availability of a model's deployments."""
     model_registry = getattr(app.state, "model_registry", None)
@@ -603,17 +616,32 @@ async def metrics():
 # CHAT COMPLETIONS
 # ============================================================
 
+def _client_id(http_request: Request, api_key: ApiKey | None) -> str:
+    """Identify the client by its key, or by the connection without one."""
+    if api_key is not None:
+        return api_key.key_id
+
+    if http_request.client is not None:
+        return http_request.client.host
+
+    return "unknown"
+
+
 @app.post("/v1/chat/completions")
 async def chat_completions(
     request: ChatCompletionRequest,
     http_request: Request,
     http_response: Response,
+    api_key: Annotated[ApiKey | None, Depends(require_api_key)],
 ):
     """Translate between HTTP and the chat completion service."""
     state = app.state
     service = ChatCompletionService(
         default_provider_name=state.provider.name,
-        rate_limiter=state.rate_limiter,
+        rate_limiter=(
+            api_key.rate_limiter if api_key is not None else state.rate_limiter
+        ),
+        token_quota=api_key.token_quota if api_key is not None else None,
         admission_controller=state.admission_controller,
         orchestrator=state.orchestrator,
         worker_manager=state.worker_manager,
@@ -630,12 +658,7 @@ async def chat_completions(
     try:
         execution = await service.prepare(
             request,
-            # Identify the client from the connection received by the ASGI server.
-            client_id=(
-                http_request.client.host
-                if http_request.client is not None
-                else "unknown"
-            ),
+            client_id=_client_id(http_request, api_key),
             diagnostic_id=diagnostic_id,
         )
 

@@ -4,3 +4,4 @@
 # regardless of local environment configuration.
 os.environ["ARCSPOT_WORKERS_JSON"] = ""
 os.environ["ARCSPOT_PROVIDER"] = "mock"
+os.environ["ARCSPOT_API_KEYS_JSON"] = ""

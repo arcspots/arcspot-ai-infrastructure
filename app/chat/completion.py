@@ -33,6 +33,8 @@ async def complete_chat(execution: ChatExecution) -> ChatCompletionResponse:
                 )
 
             except asyncio.CancelledError:
+                # The worker was generating and will not report its usage.
+                execution.charge_tokens(None)
                 execution.record_attempt("cancelled")
                 await assignment.circuit_permit.abandon()
                 raise
@@ -54,6 +56,8 @@ async def complete_chat(execution: ChatExecution) -> ChatCompletionResponse:
                     ) from provider_exc
 
                 continue
+
+            execution.charge_tokens(result.get("usage"))
 
             # Success: record only the attempt that returned a response.
             execution.record_worker_success(

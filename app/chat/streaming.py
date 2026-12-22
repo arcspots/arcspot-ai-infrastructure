@@ -116,6 +116,13 @@ class ChatCompletionStream:
         finally:
             finished_at = time.perf_counter()
 
+            # A failure before any content gave the client nothing to pay for.
+            if inference_outcome != "failure" or self._chunk_count:
+                execution.charge_tokens(
+                    self._usage,
+                    completion_estimate=self._chunk_count,
+                )
+
             execution.record_outcome(
                 inference_outcome,
                 inference_started_at=inference_started_at,

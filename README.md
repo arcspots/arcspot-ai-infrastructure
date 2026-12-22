@@ -116,6 +116,7 @@ questions, and the inference engine answers none of them:
 | How do we stop hammering a worker that keeps failing? | A per-worker **circuit breaker** with a single recovery probe. |
 | How do workers join and leave without corrupting state? | **Leases, generations and shielded rollback** for registration, draining and shutdown. |
 | What happens when a client disconnects mid-generation? | The attempt is recorded as `cancelled`, **not** as a worker failure, and every reservation is released. |
+| Who may send requests, and how much? | Optional **API keys**, each with its own request rate and daily token limit. |
 | Who may add a backend at runtime? | A **fail-closed admin plane**: bearer token, exact endpoint allowlist, private-network IPv4 only. |
 | How do we know what is going on? | Prometheus metrics, per-request timing breakdowns, a Grafana dashboard and 12 alert rules. |
 
@@ -205,7 +206,7 @@ ARCSPOT is organised in three planes that share one process:
 
 | Plane | Responsibility | Main modules |
 |---|---|---|
-| **Data plane** | Accept, admit, route and execute inference requests; stream results | `main.py`, `chat/`, `rate_limit.py`, `admission.py`, `model_registry.py`, `orchestration.py`, `token_budget.py`, `providers/` |
+| **Data plane** | Accept, admit, route and execute inference requests; stream results | `main.py`, `api_keys.py`, `chat/`, `rate_limit.py`, `token_quota.py`, `admission.py`, `model_registry.py`, `orchestration.py`, `token_budget.py`, `providers/` |
 | **Control plane** | Register, validate, drain, revoke and reconcile workers | `admin/`, `worker_manager.py`, `worker_runtime.py`, `worker_discovery.py`, `dynamic_worker_registrar.py`, `worker_discovery_monitor.py` |
 | **Observability plane** | Measure every stage and expose it | Prometheus metrics in each module, `resource_monitoring/`, `observability/` |
 
@@ -227,7 +228,7 @@ flowchart LR
     subgraph GW["API Gateway · FastAPI"]
         direction TB
         reg["① Model registry<br/>alias → deployments"]
-        rl["② Rate limiter<br/>token bucket per client"]
+        rl["② Client limits<br/>request rate · daily tokens"]
         adm["③ Admission control<br/>slots + bounded queue"]
         orch["④ Orchestrator<br/>health + token-aware lease"]
         reg --> rl --> adm --> orch
@@ -252,9 +253,10 @@ flowchart LR
     pA ==> srvA
     pB ==> srvB
 
+    reg -. missing or unknown API key .-> e401["401"]
     reg -. unknown alias .-> e404["404"]
     reg -. no capable deployment .-> e503a["503 · Retry-After 1"]
-    rl -. bucket empty .-> e429["429 · Retry-After"]
+    rl -. limit reached .-> e429["429 · Retry-After"]
     adm -. queue full / wait timeout .-> e503b["503 · Retry-After 1"]
     orch -. no healthy free slot .-> e503c["503 · Retry-After"]
 
@@ -268,7 +270,7 @@ flowchart LR
     class cbA,cbB breaker
     class pA,pB provider
     class srvA,srvB backend
-    class e404,e503a,e429,e503b,e503c reject
+    class e401,e404,e503a,e429,e503b,e503c reject
     class client actor
 ```
 
@@ -306,7 +308,9 @@ flowchart LR
 |---|---|---|---|
 | **Edge** | API gateway | [`app/main.py`](app/main.py) | Routes, HTTP translation, application lifecycle |
 | | Chat pipeline | [`app/chat/`](app/chat) | Request preparation, failover, non-streaming and SSE execution, inference metrics |
+| | API keys | [`app/api_keys.py`](app/api_keys.py) | Optional client authentication, strict key configuration |
 | | Rate limiting | [`app/rate_limit.py`](app/rate_limit.py) | Token bucket per client, LRU-bounded client table |
+| | Token quota | [`app/token_quota.py`](app/token_quota.py) | Daily token accounting and limit per API key |
 | | Admission control | [`app/admission.py`](app/admission.py) | Concurrency limit, bounded FIFO queue, explicit leases |
 | **Routing** | Model registry | [`app/model_registry.py`](app/model_registry.py) | Model alias to deployments, capability matching |
 | | Orchestrator | [`app/orchestration.py`](app/orchestration.py) | Worker selection, capacity tracking, token demand, worker leases |
@@ -345,8 +349,9 @@ sequenceDiagram
 
     rect rgba(148,163,184,0.15)
         Note over G: Phase 1 · cheap checks, nothing reserved
+        G->>G: check API key, if keys are configured
         G->>G: resolve model alias and capabilities
-        G->>G: token-bucket rate limit
+        G->>G: request rate and daily token limits
     end
 
     rect rgba(14,165,233,0.10)
@@ -393,15 +398,16 @@ sequenceDiagram
     G-->>C: 200 + X-Request-ID
 ```
 
-The order is deliberate: everything cheap and rejectable (model lookup, rate limit, admission)
+The order is deliberate: everything cheap and rejectable (API key, model lookup, client limits, admission)
 happens before anything that reserves scarce capacity.
 
 ### Stage by stage
 
 | # | Stage | What is checked | Reserved on success | Diagnostic field |
 |---|---|---|---|---|
+| 0 | Authentication | API key, when keys are configured | nothing | — |
 | 1 | Model resolution | Alias exists; at least one deployment declares the needed capabilities | nothing | — |
-| 2 | Rate limiting | Client bucket has a token | one bucket token | — |
+| 2 | Client limits | Client bucket has a token; the API key has daily tokens left | one bucket token, a daily token reservation | — |
 | 3 | Admission | Free global slot, or room in the FIFO queue before the timeout | admission lease | `admission_wait_ms` |
 | 4 | Routing | Eligible worker, free slot, token budget, closed (or probing) circuit | worker lease, token reservation, breaker permit | `routing_ms` |
 | 5 | Execution | Provider call; first chunk for streams | — | `ttft_ms`, `generation_ms`, `inference_ms` |
@@ -414,9 +420,11 @@ rejected, so a pool that keeps changing underneath a request cannot loop it fore
 
 | | Condition | Behaviour | Response |
 |---|---|---|---|
+| 🟥 | API keys configured, and the key is missing or unknown | Rejected before the model is looked up | `401` + `WWW-Authenticate: Bearer` |
 | 🟥 | Unknown model alias | Rejected before any capacity is reserved | `404` |
 | 🟥 | No deployment declares the requested capabilities | Rejected | `503` + `Retry-After: 1` |
 | 🟧 | Client exceeded its rate limit | Rejected | `429` + `Retry-After` (seconds until a token, rounded up, min 1) |
+| 🟧 | API key has too few daily tokens left | Rejected | `429` + `Retry-After` (seconds until 00:00 UTC, or 1 while tokens are only held by requests in flight) |
 | 🟧 | Admission queue full, or queue wait timed out | Rejected explicitly | `503` + `Retry-After: 1` |
 | 🟧 | No healthy worker has a free slot or enough token budget | Not queued; rejected | `503` + `Retry-After` (shortest open-circuit recovery, or 1) |
 | 🟩 | Worker's circuit is open | Worker skipped, next candidate tried | transparent to the client |
@@ -475,17 +483,33 @@ Observed with the mock provider (global limit 4, queue 10, two workers with 2 sl
 > passes admission but finds no worker with a free slot is rejected, not queued. Keep
 > `ARCSPOT_MAX_CONCURRENCY` close to the sum of the workers' `max_concurrency`.
 
-### 6.2 Rate limiting
+### 6.2 Client limits
 
 [`app/rate_limit.py`](app/rate_limit.py) implements one token bucket per client.
 
 | Property | Behaviour |
 |---|---|
 | Algorithm | Token bucket: `ARCSPOT_RATE_LIMIT_CAPACITY` tokens, refilled at `ARCSPOT_RATE_LIMIT_REFILL_RATE` per second |
-| Client key | The connection address (see [limitations](#18-known-limitations)) |
+| Client key | The API key when keys are configured, otherwise the connection address |
 | Memory bound | At most `ARCSPOT_RATE_LIMIT_MAX_CLIENTS` buckets; the least recently used client is evicted first |
 | Rejection | `429` with `Retry-After` set to the time until the next token, rounded up, at least 1 s |
 | Position | Before admission, so a noisy client never occupies a queue slot |
+
+With [API keys](#api-keys-arcspot_api_keys_json), every key has its own bucket and can also have a **daily token
+limit** ([`app/token_quota.py`](app/token_quota.py)). It counts prompt and completion tokens per UTC day:
+
+1. Before admission, the request reserves its estimated prompt (one token per four UTF-8 bytes) plus `max_tokens`.
+   If that does not fit in what is left, the answer is `429`. Concurrent requests therefore cannot pass the limit together.
+2. When the request ends, the reservation is replaced by what it used:
+
+| How the request ended | Tokens charged |
+|---|---|
+| Provider reported usage | The reported tokens |
+| Stream without reported usage, including one cancelled or interrupted after content | Estimated prompt + one token per content chunk |
+| Non-streaming response without reported usage, or cancelled | The whole reservation |
+| Rejected, or failed before any content | Nothing |
+
+llama.cpp streams report usage only with `LLAMA_CPP_STREAM_INCLUDE_USAGE=true`. Enable it for exact accounting.
 
 ### 6.3 Health-aware routing
 
@@ -768,8 +792,9 @@ matrix covers 3.11, 3.12 and 3.13.
 
 ## 7. Security model
 
-The inference API is intended for a trusted network. The **administrative control plane**, which can
-point the gateway at new backends, is locked down and fails closed.
+The inference API is open by default and meant for a trusted network; configure
+[API keys](#api-keys-arcspot_api_keys_json) to require authentication. The **administrative control plane**,
+which can point the gateway at new backends, is locked down and fails closed.
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "ui-sans-serif, system-ui, Segoe UI, Helvetica, Arial", "lineColor": "#64748b", "edgeLabelBackground": "#f1f5f9", "textColor": "#0f172a", "titleColor": "#64748b", "transitionLabelColor": "#0f172a", "signalTextColor": "#64748b", "sequenceNumberColor": "#ffffff"}}}%%
@@ -799,11 +824,13 @@ flowchart LR
 | **Endpoint shape** | Only `http(s)://<IPv4>:<port>/v1` in canonical form. Hostnames, IPv6, extra paths and non-canonical spellings are rejected. |
 | **Network scope** | Only `127.0.0.1` and private ranges `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`. |
 | **Payload limits** | `worker_id` matches `^[A-Za-z0-9][A-Za-z0-9_.-]*$` (≤ 128); `max_concurrency` 1–32; `lease_ttl_seconds` 5–3600; `lease_renewal` `gateway` or `worker`; exactly one model; provider `llama_cpp` only. |
+| **API keys** | Optional. With `ARCSPOT_API_KEYS_JSON` set, every `/v1/*` route needs a known key. Only SHA-256 digests are configured, never the keys. An invalid or empty list stops the gateway at startup instead of leaving it open. API keys do not open admin routes, and the admin token is refused as an API key. |
 | **Diagnostics** | `/workers/health` and `/workers/performance` sit behind the same token, because they reveal topology. |
 
 > [!WARNING]
-> There is **no per-client authentication on inference routes**. Keep the gateway on loopback or behind a
-> trusted access layer. See [limitations](#18-known-limitations).
+> **Without API keys, anyone who can reach the gateway can use it.** `/health` and `/metrics` stay open even with
+> keys, and `/metrics` shows key ids and their token usage. The gateway serves plain HTTP, so put TLS in front of it
+> before sending keys over a network. See [limitations](#18-known-limitations).
 
 ---
 
@@ -841,7 +868,7 @@ flowchart LR
 | Endpoint | Auth | Purpose |
 |---|:---:|---|
 | `GET /health` | | Gateway liveness, service name and version |
-| `GET /v1/models/{id}/availability` | | Healthy, degraded, unhealthy and unknown deployments, free capacity, routable workers |
+| `GET /v1/models/{id}/availability` | 🔑 | Healthy, degraded, unhealthy and unknown deployments, free capacity, routable workers |
 | `GET /workers/health` | 🔐 | Per-worker health, circuit breaker state and runtime state |
 | `GET /workers/performance` | 🔐 | Per-worker attempts, successes, failures, attempts and failures inside the routing window, EWMA latency |
 | `GET /metrics` | | Prometheus exposition |
@@ -854,6 +881,7 @@ Selected metrics, all prefixed `arcspot_`:
 |---|---|
 | Gateway | `http_requests_total`, `http_request_duration_seconds` |
 | Admission | `inference_active_requests`, `inference_waiting_requests`, `inference_queue_wait_seconds`, `inference_queue_rejected_total`, `inference_queue_timeouts_total`, `rate_limit_rejected_total` |
+| API keys | `api_key_auth_failures_total`, `api_key_tokens_total` and `api_key_token_limit_rejected_total` (both by `key_id`) |
 | Inference | `inference_outcomes_total`, `time_to_first_chunk_seconds`, `stream_chunks_total`, `stream_chunk_interarrival_seconds`, `generation_duration_seconds`, `generation_tokens_total`, `generation_tokens_per_second`, `provider_generation_*` |
 | Routing | `worker_routing_decisions_total`, `worker_routing_duration_seconds`, `worker_routing_unavailable_total`, `worker_active_requests`, `worker_available_capacity`, `worker_max_concurrency`, `worker_utilization_ratio` |
 | Worker performance | `worker_inference_attempts_total`, `worker_inference_executions_total`, `worker_inference_latency_seconds`, `worker_inference_latency_ewma_seconds`, `worker_inference_consecutive_failures` |
@@ -915,9 +943,9 @@ sent directly to llama.cpp bypass the gateway's inference counters.
 
 | Method | Endpoint | Auth | Success | Purpose |
 |---|---|:---:|:---:|---|
-| `POST` | `/v1/chat/completions` | | `200` | Chat completion, JSON or SSE streaming |
-| `GET` | `/v1/models` | | `200` | List public model aliases |
-| `GET` | `/v1/models/{model_id}/availability` | | `200` | Operational availability of a model (`404` if unknown) |
+| `POST` | `/v1/chat/completions` | 🔑 | `200` | Chat completion, JSON or SSE streaming |
+| `GET` | `/v1/models` | 🔑 | `200` | List public model aliases |
+| `GET` | `/v1/models/{model_id}/availability` | 🔑 | `200` | Operational availability of a model (`404` if unknown) |
 | `GET` | `/health` | | `200` | Gateway health |
 | `GET` | `/metrics` | | `200` | Prometheus metrics |
 | `GET` | `/workers/health` | 🔐 | `200` | Worker health |
@@ -929,7 +957,7 @@ sent directly to llama.cpp bypass the gateway's inference counters.
 | `POST` | `/admin/workers/{worker_id}/heartbeat` | 🔐 | `200` | Renew the lease of a worker registered with `lease_renewal: "worker"` |
 | `DELETE` | `/admin/workers/{worker_id}` | 🔐 | `202` | Begin draining, then revoke, a dynamically registered worker |
 
-<sub>🔐 requires the admin bearer token ([security model](#7-security-model)). Interactive documentation is served at `/docs`.</sub>
+<sub>🔐 requires the admin bearer token ([security model](#7-security-model)). 🔑 requires an API key when [keys are configured](#api-keys-arcspot_api_keys_json). Interactive documentation is served at `/docs`.</sub>
 
 ### Chat request fields
 
@@ -950,12 +978,12 @@ Unknown fields are ignored, not rejected.
 |---|---|---|
 | `200` | chat, reads | Success. For streams, also used when a provider error is reported in-band |
 | `201` / `202` | admin | Worker registered / removal accepted (draining) |
-| `401` | admin | Missing or wrong bearer token |
+| `401` | chat, models, admin | Missing or wrong API key or admin token |
 | `403` | admin | Worker endpoint not authorised by policy |
 | `404` | chat, availability, admin | Unknown model alias or worker |
 | `409` | admin | Registration conflict, the worker registration changed during removal or renewal, or the lease expired |
 | `422` | all | Request body failed validation |
-| `429` | chat | Rate limit exceeded |
+| `429` | chat | Rate limit or daily token limit exceeded |
 | `502` | chat | Provider failed on every eligible worker (non-streaming; a stream reports it in-band) |
 | `503` | chat, admin | Capacity exhausted, no capable deployment, or admin plane disabled |
 
@@ -1018,7 +1046,8 @@ curl -N http://127.0.0.1:8000/v1/chat/completions \
   -d '{"model": "arcspot-chat", "messages": [{"role": "user", "content": "Hello"}], "stream": true}'
 ```
 
-Any OpenAI client works by changing the base URL:
+Any OpenAI client works by changing the base URL. If the gateway has API keys configured, pass one as
+`api_key` (or as `Authorization: Bearer <key>` with curl); otherwise the value is ignored:
 
 ```python
 from openai import OpenAI
@@ -1136,9 +1165,10 @@ Configuration comes from environment variables (a `.env` file is loaded if prese
 | `ARCSPOT_MAX_CONCURRENCY` | `2` | Global admission slots |
 | `ARCSPOT_MAX_QUEUE_SIZE` | `10` | Requests allowed to wait |
 | `ARCSPOT_QUEUE_TIMEOUT_SECONDS` | `30` | Maximum queue wait |
-| `ARCSPOT_RATE_LIMIT_CAPACITY` | `60` | Token bucket size per client |
-| `ARCSPOT_RATE_LIMIT_REFILL_RATE` | `1` | Tokens added per second |
-| `ARCSPOT_RATE_LIMIT_MAX_CLIENTS` | `10000` | Tracked clients before LRU eviction |
+| `ARCSPOT_RATE_LIMIT_CAPACITY` | `60` | Token bucket size per client; default for API keys |
+| `ARCSPOT_RATE_LIMIT_REFILL_RATE` | `1` | Tokens added per second; default for API keys |
+| `ARCSPOT_RATE_LIMIT_MAX_CLIENTS` | `10000` | Tracked addresses before LRU eviction; not used with API keys |
+| `ARCSPOT_API_KEYS_JSON` | Unset | [API keys](#api-keys-arcspot_api_keys_json) and their limits. Unset leaves the inference routes open |
 
 </details>
 
@@ -1219,6 +1249,39 @@ aliases are rejected with a precise error.
 > The gateway always sends `max_tokens`, so a deployment **without `max_output_tokens`** never matches,
 > and one **without `"streaming": true`** never serves `stream: true`. Both cases return `503`
 > ("No deployment ... supports the requested capabilities").
+
+### API keys (`ARCSPOT_API_KEYS_JSON`)
+
+Create a key for each client. The script prints the key once, together with its configuration entry:
+
+```bash
+python scripts/generate_api_key.py team-a
+```
+
+Add the entry to a JSON list, with limits if you want them, and restart the gateway:
+
+```json
+[
+  {
+    "id": "team-a",
+    "key_sha256": "<64 hexadecimal digits from the script>",
+    "rate_limit_capacity": 120,
+    "rate_limit_refill_rate": 2,
+    "daily_token_limit": 200000
+  }
+]
+```
+
+| Key | Notes |
+|---|---|
+| `id` | Unique name of the client, used in metrics |
+| `key_sha256` | SHA-256 digest of the key, unique. Use generated keys: the digest of a guessable one can be reversed. |
+| `rate_limit_capacity`, `rate_limit_refill_rate` | Optional request bucket. Default: `ARCSPOT_RATE_LIMIT_CAPACITY` and `ARCSPOT_RATE_LIMIT_REFILL_RATE` |
+| `daily_token_limit` | Optional prompt plus completion tokens per UTC day. Without it, usage is counted but not limited. |
+
+To rotate a key, configure the new one under another `id`, move the client, then
+remove the old entry. The bundled benchmark, probe and launcher scripts do not send an API key, so run them against
+a gateway without keys.
 
 ## 12. Quickstart
 
@@ -1310,6 +1373,7 @@ python scripts/benchmark.py --url http://127.0.0.1:8000 --requests 20 --concurre
 | | [`profile_gateway_stages.py`](scripts/profile_gateway_stages.py) | Profiles gateway stages from Prometheus counter deltas |
 | | [`profile_prefill.py`](scripts/profile_prefill.py) | Compares native prefill with prompt caching disabled and enabled |
 | | [`profile_native_decode_fixed.py`](scripts/profile_native_decode_fixed.py) / [`profile_decode_gpu_capture.py`](scripts/profile_decode_gpu_capture.py) | Fixed-output native decode benchmark and GPU sampling |
+| **Access** | [`generate_api_key.py`](scripts/generate_api_key.py) | Creates an API key and its configuration entry |
 | **Windows environment** | [`start_arcspot.ps1`](scripts/start_arcspot.ps1) / [`stop_arcspot.ps1`](scripts/stop_arcspot.ps1) | Start and stop the local environment |
 | | [`start_gateway_multiworker.ps1`](scripts/start_gateway_multiworker.ps1), [`start_gateway_budget2048.ps1`](scripts/start_gateway_budget2048.ps1) | Launch the two-worker and token-budget gateways |
 | | [`test_multiworker_isolation.ps1`](scripts/test_multiworker_isolation.ps1) / [`test_multiworker_recovery.ps1`](scripts/test_multiworker_recovery.ps1) | Drive the isolation and recovery rounds |
@@ -1537,7 +1601,7 @@ python -m pytest -q
 | Routing and orchestration | Selection, capacity, token-aware routing, failover, model routing, global admission with pools |
 | Admin and security | Admin API, endpoint policy, schemas, OpenAPI, token checks, stale deletes, public diagnostics exposure |
 | API and streaming | Endpoints, streaming metadata, failure contract and cancellation, request cancellation, non-streaming metrics |
-| Admission and rate limiting | Queue, timeout, rejection, token bucket, API behaviour |
+| Admission and client limits | Queue, timeout, rejection, token bucket, API keys, daily token quota, API behaviour |
 | Tooling and experiments | Benchmark, analysis and comparison scripts, profiling runners, finalisers |
 | Resource monitoring | Collectors, process registry, monitor, metric publisher |
 
@@ -1574,7 +1638,9 @@ arcspot-ai-infrastructure/
 │   ├── chat/                        request pipeline: service, routing, completion, streaming, metrics
 │   ├── schemas.py                   OpenAI-compatible request and response models
 │   ├── admission.py                 concurrency limit and bounded FIFO queue
+│   ├── api_keys.py                  API key configuration and authentication
 │   ├── rate_limit.py                token bucket with LRU client table
+│   ├── token_quota.py               daily token accounting per API key
 │   ├── model_registry.py            aliases, deployments, capabilities
 │   ├── orchestration.py             worker selection, token demand, leases
 │   ├── token_budget.py              per-worker token reservations
@@ -1590,7 +1656,7 @@ arcspot-ai-infrastructure/
 │   ├── admin/                       router, security, endpoint policy, schemas
 │   ├── providers/                   base, registry, mock, llama_cpp, ollama
 │   └── resource_monitoring/         collectors, models, monitor, process registry
-├── tests/                           regression suite (77 modules)
+├── tests/                           regression suite (80 modules)
 ├── scripts/                         benchmarks, stream contract tools, fault experiments, profiling, Windows launchers
 ├── examples/stream_capture/         example SSE traces (complete, partial error) for the offline checker
 ├── observability/                   prometheus.yml, alert rules, Grafana provisioning
@@ -1630,8 +1696,8 @@ ARCSPOT is a single-process system. These are known gaps, not hidden ones:
 
 | Area | Limitation |
 |---|---|
-| **Authentication** | No per-client inference authentication. The admin bearer token protects diagnostics and admin routes only; it does not provide per-client or tenant isolation. Keep the gateway on loopback for local testing or put it behind a trusted access layer. |
-| **Rate limiting** | Keyed by the connection address. Behind a reverse proxy all clients share one address; per-API-key limits are planned. |
+| **Authentication** | API keys are optional and off by default; without them, keep the gateway on loopback or behind a trusted access layer. Adding or revoking a key needs a restart. All keys see the same models and share admission and worker capacity, so this is not tenant isolation. |
+| **Client limits** | Without API keys, rate limiting is keyed by the connection address, so all clients behind a reverse proxy share one limit. Daily token usage is in memory: restarting the gateway resets it. Requests without provider-reported usage are charged by estimate, and a prompt longer than its estimate can take a key slightly past its limit. |
 | **State** | In memory and single process. There is no shared state, so no horizontal scaling of the gateway itself. |
 | **Streaming** | No replay or resume once content was sent. A mid-stream provider error is reported as an SSE error event; the partial completion remains incomplete. |
 | **Capacity** | Admission and worker capacity are configured separately and must be kept consistent by hand. |
@@ -1660,26 +1726,26 @@ flowchart LR
         d11["Service layer extracted<br/>from chat handler"]
         d12["HTTP heartbeat endpoint"]
         d13["Windowed failure rate"]
+        d14["API keys + per-key limits"]
     end
     subgraph NEXT["🎯 Next"]
         direction TB
-        n1["API keys + per-key limits"]
+        n1["Docker Compose stack"]
     end
     subgraph LATER["🔭 Later"]
         direction TB
-        l1["Docker Compose stack"]
-        l2["Multi-node coordination"]
-        l3["GPU-aware scheduling"]
-        l4["Tenant isolation · hardening"]
+        l1["Multi-node coordination"]
+        l2["GPU-aware scheduling"]
+        l3["Tenant isolation · hardening"]
     end
     DONE --> NEXT --> LATER
 
     classDef done fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef next fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef later fill:#f1f5f9,stroke:#64748b,color:#334155
-    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,d13 done
+    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,d13,d14 done
     class n1 next
-    class l1,l2,l3,l4 later
+    class l1,l2,l3 later
 ```
 
 - [x] Gateway with OpenAI-compatible chat completions and streaming
@@ -1700,15 +1766,15 @@ flowchart LR
 - [x] Service layer extracted from the chat completions handler
 - [x] HTTP heartbeat endpoint for worker lease renewal
 - [x] Windowed failure rate in routing
-- [ ] API-key authentication and per-key rate limits
+- [x] API-key authentication with per-key rate and daily token limits
 - [ ] Docker Compose stack (gateway, Prometheus, Grafana)
 - [ ] Distributed coordination and multi-node orchestration
 - [ ] GPU-aware scheduling and capacity management
 - [ ] Tenant isolation and production hardening
 
 > [!TIP]
-> **Next milestone: API-key authentication and per-key rate limits.** Inference requests are not authenticated
-> today, and all clients behind a reverse proxy share one rate limit because it is keyed by address.
+> **Next milestone: Docker Compose stack.** Running the gateway with Prometheus and Grafana still means installing
+> and starting each one by hand.
 
 ---
 
