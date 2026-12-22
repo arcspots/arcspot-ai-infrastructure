@@ -1461,6 +1461,7 @@ python scripts/benchmark.py --url http://127.0.0.1:8000 --requests 20 --concurre
 | | [`analyze_performance.py`](scripts/analyze_performance.py) | Analyses a consolidated benchmark report |
 | | [`compare_benchmarks.py`](scripts/compare_benchmarks.py) | Compares benchmark runs |
 | | [`compare_native_gateway.py`](scripts/compare_native_gateway.py) | Compares the native C++ benchmark with `llama-server` and gateway runs |
+| | [`benchmark_vllm.py`](scripts/benchmark_vllm.py) | Compares one GPU, two replicas and tensor parallelism with vLLM ([guide](benchmarks/vllm/README.md)) |
 | | [`live_inference_probe.py`](scripts/live_inference_probe.py) | Generates steady real traffic to watch in Grafana |
 | **Streaming contract** | [`capture_stream_contract.py`](scripts/capture_stream_contract.py) | Sends one streaming request and saves the client-visible SSE events |
 | | [`check_stream_capture.py`](scripts/check_stream_capture.py) | Classifies a saved trace offline (`complete` / `partial_error` / `invalid`) |
@@ -1788,10 +1789,11 @@ arcspot-ai-infrastructure/
 │   ├── admin/                       router, security, endpoint policy, schemas
 │   ├── providers/                   base, registry, mock, llama_cpp, ollama
 │   └── resource_monitoring/         collectors, models, monitor, process registry
-├── tests/                           regression suite (83 modules)
+├── tests/                           regression suite (84 modules)
 ├── scripts/                         benchmarks, stream contract tools, fault experiments, profiling, Windows launchers
 ├── benchmarks/                      raw benchmark data behind the README numbers
-│   └── native/                      C++ benchmark that links llama.cpp, with its results
+│   ├── native/                      C++ benchmark that links llama.cpp, with its results
+│   └── vllm/                        test kit for vLLM on two rented GPUs (no results yet)
 ├── examples/stream_capture/         example SSE traces (complete, partial error) for the offline checker
 ├── observability/                   prometheus.yml, alert rules, Grafana provisioning, docker/ for Compose
 ├── monitoring/grafana/              earlier dashboard exports
@@ -1827,6 +1829,7 @@ arcspot-ai-infrastructure/
 | [Benchmark evidence](benchmarks/README.md) | Raw data and source script of each performance number |
 | [Inference profiling](docs/inference_profiling.md) | Benchmark runner with telemetry and comparisons |
 | [Native C++ benchmark](benchmarks/native/README.md) | In-process llama.cpp measurements, raw data and comparison with the gateway |
+| [vLLM two-GPU test kit](benchmarks/vllm/README.md) | How to rent two GPUs, run the comparison and stop within a cost limit; no results yet |
 | [Prefill experiments](docs/prefill_experiments.md) | Prompt-cache prefill comparison |
 | [Execution trace review](docs/performance/ARCSPOT_execution_trace_review_20261206.md) | Native decode trace analysis |
 | [Language conventions](docs/language_conventions.md) | Wording rules and compatibility contracts |
@@ -1912,6 +1915,7 @@ flowchart LR
 - [x] Docker Compose stack (gateway, Prometheus, Grafana)
 - [x] Distributed coordination: client limits shared between gateways through Redis
 - [x] C++ benchmark linked to llama.cpp, compared with the gateway path
+- [ ] vLLM on two GPUs: one GPU, two replicas and tensor parallelism (test kit ready, not yet run)
 - [ ] Distributed coordination: worker capacity shared between gateways
 - [ ] Distributed coordination: dynamic registrations shared between gateways, and multi-node validation
 - [ ] GPU-aware scheduling and capacity management

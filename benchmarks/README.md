@@ -123,6 +123,10 @@ The Windows trace (415 MiB) recorded at the same time is not published; the
 Raw data: [`native/results/`](native/results). The [benchmark's own page](native/README.md) has the program, the method
 and every table. It was measured on a shared cloud VM without a GPU, so do not compare it with the GTX 1050 runs.
 
+## vLLM on two GPUs
+
+[`vllm/`](vllm) has a test kit and its guide. It has not run on real GPUs yet, so there are no results.
+
 ## What was changed before publishing
 
 In three `experiment.json` files (single worker, prefill and decode), the user profile directory was replaced with
