@@ -1038,15 +1038,22 @@ flowchart LR
 ### Verify a trace offline
 
 [`scripts/check_stream_capture.py`](scripts/check_stream_capture.py) is a reference client check. It
-classifies a saved trace without contacting the gateway, and works from a fresh checkout with the bundled
-example:
+classifies a saved trace without contacting the gateway, and works from a fresh checkout with the two
+bundled examples, one for each terminal outcome:
 
 ```bash
 python scripts/check_stream_capture.py examples/stream_capture/complete.json
 # Result: complete
 # Content chunks: 1
 # Generation finished successfully.
+
+python scripts/check_stream_capture.py examples/stream_capture/partial_error.json
+# Result: partial_error
+# Content chunks: 1
+# Generation failed after partial content.
 ```
+
+Both examples are minimal illustrative traces with demo identifiers, not evidence from a measured run.
 
 | Exit code | Classification | Meaning |
 |:---:|---|---|
@@ -1477,7 +1484,7 @@ python -m pytest -q
 | Fact | Value |
 |---|---|
 | Tests at revision `b7e8ad7` | **1,369**, all passing (≈ 36 s on Python 3.13, Linux) |
-| Test modules | 74 |
+| Test modules | 75 |
 | Test code vs application code | ≈ 31.7k lines of tests for ≈ 9.2k lines in `app/` |
 | CI matrix | `ubuntu-latest` and `windows-latest` × Python 3.11, 3.12, 3.13 ([workflow](.github/workflows/ci.yml)) |
 | External services needed | None: the mock provider and HTTP fakes cover every path |
@@ -1543,9 +1550,9 @@ arcspot-ai-infrastructure/
 │   ├── admin/                       router, security, endpoint policy, schemas
 │   ├── providers/                   base, registry, mock, llama_cpp, ollama
 │   └── resource_monitoring/         collectors, models, monitor, process registry
-├── tests/                           regression suite (74 modules)
+├── tests/                           regression suite (75 modules)
 ├── scripts/                         benchmarks, stream contract tools, fault experiments, profiling, Windows launchers
-├── examples/stream_capture/         saved SSE trace used by the offline checker
+├── examples/stream_capture/         example SSE traces (complete, partial error) for the offline checker
 ├── observability/                   prometheus.yml, alert rules, Grafana provisioning
 ├── monitoring/grafana/              earlier dashboard exports
 ├── docs/
@@ -1610,14 +1617,13 @@ flowchart LR
         d7["Fail-closed admin plane"]
         d8["Metrics · Grafana · 12 alerts"]
         d9["Two-worker + fault validation"]
-        d10["Offline SSE trace checker"]
+        d10["Offline SSE trace checker<br/>+ both outcome examples"]
     end
     subgraph NEXT["🎯 Next"]
         direction TB
-        n1["Bundled partial-error fixture<br/>for the SSE checker"]
-        n2["Service layer extracted<br/>from chat handler"]
-        n3["Windowed failure rate"]
-        n4["HTTP heartbeat endpoint"]
+        n1["Service layer extracted<br/>from chat handler"]
+        n2["Windowed failure rate"]
+        n3["HTTP heartbeat endpoint"]
     end
     subgraph LATER["🔭 Later"]
         direction TB
@@ -1633,7 +1639,7 @@ flowchart LR
     classDef next fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef later fill:#f1f5f9,stroke:#64748b,color:#334155
     class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10 done
-    class n1,n2,n3,n4 next
+    class n1,n2,n3 next
     class l1,l2,l3,l4,l5 later
 ```
 
@@ -1650,7 +1656,7 @@ flowchart LR
 - [x] Validate distribution, health-based isolation and recovery with two local workers
 - [x] Validate in-flight non-streaming retry and client-visible SSE interruption
 - [x] Reference offline SSE client check with a bundled complete-stream example
-- [ ] Bundle a partial-error example so both terminal outcomes run from a fresh checkout
+- [x] Bundle a partial-error example so both terminal outcomes run from a fresh checkout
 - [ ] Service layer extracted from the chat completions handler
 - [ ] HTTP heartbeat endpoint for worker lease renewal
 - [ ] Windowed failure rate in routing
@@ -1661,10 +1667,9 @@ flowchart LR
 - [ ] Tenant isolation and production hardening
 
 > [!TIP]
-> **Next milestone: both stream outcomes from a fresh checkout.** The offline checker already
-> classifies `complete`, `partial_error` and `invalid` traces, and a complete example ships in
-> `examples/stream_capture/`. Adding a partial-error example lets anyone run one documented command and
-> see both terminal outcomes, linked to the distribution, isolation and recovery results above.
+> **Next milestone: a service layer for chat completions.** The request pipeline (routing, execution,
+> streaming and finalisation) still lives in the route handler in [`app/main.py`](app/main.py). Extracting
+> it keeps the HTTP layer thin and lets the pipeline be tested without going through FastAPI.
 
 ---
 
