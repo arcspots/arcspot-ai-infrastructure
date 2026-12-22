@@ -53,13 +53,10 @@ def test_only_tensor_parallel_splits_the_model(tmp_path):
 def test_comparison_uses_medians_and_the_one_gpu_baseline():
     cases = [case("one-gpu", speed) for speed in (90, 100, 500)]
     cases += [case("two-replicas", 190), case("two-replicas", 1, failed=1)]
-    one, two = bench.compare(cases, gpu_price_per_hour=0.36)
+    one, two = bench.compare(cases)
     assert (one["output_tokens_per_second"], one["runs"], one["speedup"]) == (100, 3, 1)
     assert (two["runs"], two["speedup"]) == (1, 1.9)
-    # US$0.36/hour is US$0.0001/second, for 100 tokens.
-    assert one["cost_per_million_output_tokens"] == pytest.approx(1.0)
-    assert two["cost_per_million_output_tokens"] == pytest.approx(2 / 1.9)
-    assert "| 8 | two-replicas | 1 | 190 | 1.90x | 100 ms | 200 ms | 20.0 ms | 1.05 |" in (
+    assert "| 8 | two-replicas | 1 | 190 | 1.90x | 100 ms | 200 ms | 20.0 ms |" in (
         bench.markdown([two])
     )
 
@@ -128,7 +125,7 @@ def assert_no_server_left():
 @needs_posix
 def test_full_run_writes_raw_results_and_a_summary(fake_vllm, tmp_path):
     output = tmp_path / "results"
-    assert bench.main(arguments(output, "--gpu-price-per-hour", "0.5")) == 0
+    assert bench.main(arguments(output)) == 0
 
     for name in bench.CONFIGURATIONS:
         assert len(list((output / name).glob("*.json"))) == 4

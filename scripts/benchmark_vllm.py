@@ -408,9 +408,7 @@ def load_cases(directory: Path) -> list[dict[str, Any]]:
     ]
 
 
-def compare(
-    cases: list[dict[str, Any]], gpu_price_per_hour: float | None = None
-) -> list[dict[str, Any]]:
+def compare(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Median over repetitions, and speed relative to one GPU with the same clients."""
     settings = {
         (c["model"], c["revision"], c["prompt_tokens"], c["output_tokens"]) for c in cases
@@ -434,9 +432,6 @@ def compare(
             speed = statistics.median(s["output_tokens_per_second"] for s in summaries)
             if name == "one-gpu":
                 baseline = speed
-            cost = None
-            if gpu_price_per_hour is not None:
-                cost = gpu_price_per_hour * group[0]["gpus"] / (speed * 3600) * 1_000_000
             rows.append(
                 {
                     "concurrency": concurrency,
@@ -449,7 +444,6 @@ def compare(
                     "time_per_output_token_p50": statistics.median(
                         s["time_per_output_token_seconds"]["p50"] for s in summaries
                     ),
-                    "cost_per_million_output_tokens": cost,
                 }
             )
     return rows
@@ -458,24 +452,22 @@ def compare(
 def markdown(rows: list[dict[str, Any]]) -> str:
     lines = [
         "| Clients | Configuration | Runs | Output tokens/s | vs one GPU | TTFT P50 | TTFT P95 "
-        "| Time per output token P50 | US$ per 1M output tokens |",
-        "|---:|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Time per output token P50 |",
+        "|---:|---|---:|---:|---:|---:|---:|---:|",
     ]
     for row in rows:
         speedup = f"{row['speedup']:.2f}x" if row["speedup"] else "n/a"
-        cost = row["cost_per_million_output_tokens"]
         lines.append(
             f"| {row['concurrency']} | {row['configuration']} | {row['runs']} "
             f"| {row['output_tokens_per_second']:.0f} | {speedup} "
             f"| {row['ttft_p50'] * 1000:.0f} ms | {row['ttft_p95'] * 1000:.0f} ms "
-            f"| {row['time_per_output_token_p50'] * 1000:.1f} ms "
-            f"| {f'{cost:.2f}' if cost is not None else 'n/a'} |"
+            f"| {row['time_per_output_token_p50'] * 1000:.1f} ms |"
         )
     return "\n".join(lines) + "\n"
 
 
-def write_summary(directory: Path, gpu_price_per_hour: float | None) -> str:
-    table = markdown(compare(load_cases(directory), gpu_price_per_hour))
+def write_summary(directory: Path) -> str:
+    table = markdown(compare(load_cases(directory)))
     (directory / "summary.md").write_text(table, encoding="utf-8")
     return table
 
@@ -520,7 +512,7 @@ async def run(args: argparse.Namespace) -> int:
         experiment["elapsed_seconds"] = time.monotonic() - started
         write_json(args.output / "experiment.json", experiment)
 
-    print("\n" + write_summary(args.output, args.gpu_price_per_hour))
+    print("\n" + write_summary(args.output))
     print(f"Results: {args.output}")
     return 0 if all(value == "complete" for value in experiment["outcomes"].values()) else 1
 
@@ -554,15 +546,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--request-timeout", type=float, default=180)
     parser.add_argument("--startup-timeout", type=float, default=600)
     parser.add_argument("--time-limit-minutes", type=float, default=60)
-    parser.add_argument("--gpu-price-per-hour", type=float,
-                        help="Price of ONE GPU in US$, to add the cost per million tokens")
     return parser.parse_args(argv)
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     if args.summarize:
-        print(write_summary(args.output, args.gpu_price_per_hour))
+        print(write_summary(args.output))
         return 0
     if args.dry_run:
         for name in args.configurations:

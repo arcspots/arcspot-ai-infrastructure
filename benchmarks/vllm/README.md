@@ -15,37 +15,22 @@ copies of the model or to split one copy over both?**
 The kit has two files: [`setup_pod.sh`](setup_pod.sh) prepares the machine and
 [`scripts/benchmark_vllm.py`](../../scripts/benchmark_vllm.py) measures.
 
-## Cost before you start
+## Before you start
 
-Prices of RunPod, checked on 2026-12-22 on [computeprices.com](https://computeprices.com/providers/runpod/gpus/rtx3090)
-(RTX 3090) and on 2026-12-09 on [gpueconomy.com](https://gpueconomy.com/providers/runpod) (the others).
-**Check the price on the screen before you click Deploy.**
-
-| Two GPUs, 24 GB each | Secure Cloud | Community Cloud |
-|---|---:|---:|
-| 2 × RTX 3090 | US$1.00 / hour | US$0.44 / hour |
-| 2 × RTX A5000 | US$0.54 / hour | US$0.32 / hour |
-| 2 × RTX 4090 | US$1.78 / hour | US$0.68 / hour |
-
-- **Limit for this test: 90 minutes and US$2.** With 2 × RTX 3090 on Secure Cloud, 90 minutes cost US$1.50.
-  Disk space adds about 1 cent per hour.
-- **The first payment is larger than the test.** RunPod is prepaid: the minimum is US$10, and
-  [credits are not refundable](https://docs.runpod.io/accounts-billing/billing). The rest stays in the account for later tests.
-- **A prepaid card needs a deposit of at least US$100.** Use a normal credit card.
-- **Keep auto-pay off.** Then the most you can lose, even if everything goes wrong, is the US$10.
-
-Expected time (an estimate, not a measurement): 15 minutes to prepare and 30 to 45 minutes to measure.
+- **Time limit: 90 minutes.** Expected time (an estimate, not a measurement): 15 minutes to prepare and 30 to 45
+  minutes to measure.
+- Rented machines charge while they are on. Check the price on the screen first, and keep auto-pay off.
 
 ## Step 1. Rent the machine
 
-1. Create an account on [runpod.io](https://www.runpod.io), add US$10 and check that **auto-pay is off**.
+1. Create an account on [runpod.io](https://www.runpod.io), add credit and check that **auto-pay is off**.
 2. Open **Pods** and click **Deploy**.
 3. In **Additional filters → CUDA Versions**, select **13.0 or newer**. This is important: vLLM does not start on
    an older driver.
 4. Select **RTX 3090** and set **GPU count** to **2**. If two are not available, use **RTX A5000**.
 5. Keep the default template, **Runpod PyTorch** (`runpod/pytorch:2.2.0-cu1300-torch2150-ubuntu2404`).
 6. Set **Container disk** to 40 GB and **Volume disk** to 40 GB.
-7. Check that the total price is **US$1.10 per hour or less**. Click **Deploy On-Demand**.
+7. Check the total price per hour. Click **Deploy On-Demand**.
 
 **The clock is running now.** Write down the time.
 
@@ -73,14 +58,14 @@ vLLM and downloads the model (15 GB).
 
 ## Step 4. Measure (about 30 to 45 minutes)
 
-Change `0.50` to the price of **one** GPU per hour. Then copy and paste everything:
+Copy and paste everything:
 
 ```bash
 source /root/vllm/bin/activate
 export HF_HOME=/workspace/hf
 nohup python scripts/benchmark_vllm.py --output /workspace/results \
   --revision a09a35458c702b33eeacc393d103063234e8bc28 \
-  --gpu-price-per-hour 0.50 --time-limit-minutes 60 > /workspace/run.log 2>&1 &
+  --time-limit-minutes 60 > /workspace/run.log 2>&1 &
 tail -f /workspace/run.log
 ```
 
@@ -100,7 +85,7 @@ In Jupyter Lab, find `vllm-results.tar.gz` in the `/workspace` folder on the lef
 
 On the **Pods** page, stop the Pod, click **Terminate** (trash icon) and confirm.
 
-**Stop is not enough.** A stopped Pod still charges for the volume disk: about US$0.27 per day for 40 GB.
+**Stop is not enough.** A stopped Pod still charges for the volume disk.
 Check that the **Pods** page is empty.
 
 ## If something goes wrong
@@ -129,7 +114,6 @@ Check that the **Pods** page is empty.
 | Output tokens/s | Output tokens of all requests divided by the duration of the run |
 | TTFT | Time from sending a request to its first token |
 | Time per output token | Time from the first to the last token, divided by the number of tokens minus one |
-| US$ per 1M output tokens | Price of the GPUs that the configuration uses, divided by its output. It assumes a server that is always busy |
 
 - Prompts are random token IDs from a fixed seed. All three configurations receive the same prompts.
 - Each client sends its next request when the previous one ends.

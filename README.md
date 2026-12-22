@@ -1846,7 +1846,7 @@ arcspot-ai-infrastructure/
 | [Benchmark evidence](benchmarks/README.md) | Raw data and source script of each performance number |
 | [Inference profiling](docs/inference_profiling.md) | Benchmark runner with telemetry and comparisons |
 | [Native C++ benchmark](benchmarks/native/README.md) | In-process llama.cpp measurements, raw data and comparison with the gateway |
-| [vLLM two-GPU test kit](benchmarks/vllm/README.md) | How to rent two GPUs, run the comparison and stop within a cost limit; no results yet |
+| [vLLM two-GPU test kit](benchmarks/vllm/README.md) | How to rent two GPUs, run the comparison and shut the machine down; no results yet |
 | [Prefill experiments](docs/prefill_experiments.md) | Prompt-cache prefill comparison |
 | [Execution trace review](docs/performance/ARCSPOT_execution_trace_review_20261206.md) | Native decode trace analysis |
 | [Language conventions](docs/language_conventions.md) | Wording rules and compatibility contracts |
