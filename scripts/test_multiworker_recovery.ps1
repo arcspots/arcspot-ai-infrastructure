@@ -1,7 +1,8 @@
 [CmdletBinding()]
-param([string]$Project = 'Z:\arcspot_ai_infrastructure')
+param([string]$Project)
 
 $ErrorActionPreference = 'Stop'
+if (-not $Project) { $Project = Split-Path -Parent $PSScriptRoot }
 Set-Location -LiteralPath $Project
 $gateway = 'http://127.0.0.1:8002'
 if ([string]::IsNullOrWhiteSpace($env:ARCSPOT_ADMIN_TOKEN)) {

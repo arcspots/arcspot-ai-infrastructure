@@ -16,7 +16,7 @@ This controller sends one client request, observes a new native task, interrupts
 Extract the package in the ARCSPOT project root. In the existing PowerShell session:
 
 ```powershell
-Set-Location 'Z:\arcspot_ai_infrastructure'
+Set-Location '<path-to-your-clone>'
 python -m pytest -q .\tests\test_profile_inflight_failover.py
 if ($LASTEXITCODE -ne 0) { throw 'Controller tests failed.' }
 python .\scripts\profile_inflight_failover.py --project .

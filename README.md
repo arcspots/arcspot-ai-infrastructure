@@ -889,8 +889,10 @@ The local [Prometheus configuration](observability/prometheus.yml) scrapes every
 sent directly to llama.cpp bypass the gateway's inference counters.
 
 > [!NOTE]
-> The dashboard provisioning file points at an absolute local path. Edit `path` in
-> `observability/grafana/provisioning/dashboards/arcspot.yml` before using it on another machine.
+> The dashboard provisioning file reads the repository location from the `ARCSPOT_HOME` environment
+> variable. `scripts/start_arcspot.ps1` sets it for the Grafana process it launches. When you start Grafana
+> another way, set `ARCSPOT_HOME` to the absolute path of your clone and `GF_PATHS_PROVISIONING` to
+> `<your clone>/observability/grafana/provisioning` in Grafana's environment first.
 
 ## 9. API reference
 

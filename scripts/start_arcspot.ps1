@@ -1,6 +1,6 @@
 $ErrorActionPreference = "Stop"
 
-$Project = "Z:\arcspot_ai_infrastructure"
+$Project = Split-Path -Parent $PSScriptRoot
 $LogDir = Join-Path $Project "logs\services"
 
 $Ports = @{
@@ -163,8 +163,8 @@ Start-ServiceIfMissing `
     -Port 9090 `
     -FilePath $Prometheus `
     -Arguments @(
-        "--config.file=$PromConfig",
-        "--storage.tsdb.path=$PromData",
+        "--config.file=`"$PromConfig`"",
+        "--storage.tsdb.path=`"$PromData`"",
         "--web.listen-address=127.0.0.1:9090",
         "--config.auto-reload",
         "--config.auto-reload-interval=30s"
@@ -172,12 +172,14 @@ Start-ServiceIfMissing `
     -WorkingDirectory $PrometheusDir
 
 $env:GF_SERVER_HTTP_ADDR = "127.0.0.1"
+# Resolves ${ARCSPOT_HOME} in the Grafana dashboard provisioning files.
+$env:ARCSPOT_HOME = $Project
 
 Start-ServiceIfMissing `
     -Name "Grafana" `
     -Port 3000 `
     -FilePath $Grafana `
-    -Arguments @("server", "--homepath", $GrafanaHome) `
+    -Arguments @("server", "--homepath", "`"$GrafanaHome`"") `
     -WorkingDirectory $GrafanaHome
 
 Write-Host "`n========== HEALTH CHECKS ==========" -ForegroundColor Cyan
