@@ -66,3 +66,29 @@ def test_dashboards_use_the_provisioned_datasource(grafana, dashboards):
         refs = list(_datasource_refs(json.loads(_read(path))))
         assert refs
         assert {ref.get("uid") for ref in refs} == {uid}, path.name
+
+
+def test_compose_files_agree_with_the_shared_observability_setup():
+    compose = _read(ROOT / "compose.yaml")
+
+    mounts = re.findall(r"^\s+- (\./[^:\s]+):", compose, re.M)
+    assert mounts
+    assert [path for path in mounts if not (ROOT / path).exists()] == []
+
+    # The gateway is open by default, so no port may leave the host.
+    ports = re.findall(r'^\s+- "([^"]+:\d+)"$', compose, re.M)
+    assert len(ports) == 3
+    assert all(port.startswith("127.0.0.1:") for port in ports)
+
+    uid = r"^\s+uid:\s*(\S+)"
+    local = _read(
+        ROOT / "observability/grafana/provisioning/datasources/prometheus.yml"
+    )
+    docker = _read(
+        ROOT / "observability/docker/grafana-datasources/prometheus.yml"
+    )
+    assert re.search(uid, docker, re.M)[1] == re.search(uid, local, re.M)[1]
+
+    # The dashboard and the alert rules select this job.
+    prometheus = _read(ROOT / "observability/docker/prometheus.yml")
+    assert re.findall(r"job_name: (\S+)", prometheus) == ["arcspot-gateway"]

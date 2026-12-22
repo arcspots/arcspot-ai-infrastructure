@@ -931,11 +931,12 @@ queue and rate-limit rejections, routing P95, scrape health and health-check lat
 
 The local [Prometheus configuration](observability/prometheus.yml) scrapes every 5 s and defines two jobs:
 `arcspot-gateway` (port `8001`) and `arcspot-gateway-experimental` (port `8002`). Native benchmarks
-sent directly to llama.cpp bypass the gateway's inference counters.
+sent directly to llama.cpp bypass the gateway's inference counters. [Docker Compose](#run-the-whole-stack-with-docker-compose)
+uses its own configuration in [`observability/docker/`](observability/docker), with the same alert rules and dashboard.
 
 > [!NOTE]
 > The dashboard provisioning file reads the repository location from the `ARCSPOT_HOME` environment
-> variable. `scripts/start_arcspot.ps1` sets it for the Grafana process it launches. When you start Grafana
+> variable. `scripts/start_arcspot.ps1` and `compose.yaml` set it for the Grafana they start. When you start Grafana
 > another way, set `ARCSPOT_HOME` to the absolute path of your clone and `GF_PATHS_PROVISIONING` to
 > `<your clone>/observability/grafana/provisioning` in Grafana's environment first.
 
@@ -1287,7 +1288,7 @@ a gateway without keys.
 
 | Setup | Gateway port |
 |---|---|
-| Standalone examples | `8000` |
+| Standalone examples, Docker Compose | `8000` |
 | Windows launcher, main gateway | `8001` |
 | Two-worker experiments, experimental gateway | `8002` |
 
@@ -1318,6 +1319,63 @@ curl -s http://127.0.0.1:8000/v1/chat/completions \
   -d '{"model": "mock", "messages": [{"role": "user", "content": "Hello"}]}'
 curl -s http://127.0.0.1:8000/metrics | head
 ```
+
+### Run the whole stack with Docker Compose
+
+This starts the gateway with the mock provider, Prometheus and Grafana, already connected to each other.
+It needs Docker with Compose v2, and no model or GPU:
+
+```bash
+docker compose up --build --detach --wait
+```
+
+| Service | Address | Notes |
+|---|---|---|
+| Gateway | <http://127.0.0.1:8000> | Mock provider; send `"model": "mock"` as in Step 1 |
+| Prometheus | <http://127.0.0.1:9090> | Scrapes the gateway every 5 s, with the 12 alert rules loaded |
+| Grafana | <http://127.0.0.1:3000/d/arcspot-infra> | Sign in as `admin` / `admin` |
+
+Send a few requests and the dashboard fills in. *Inference Tokens / Second* stays empty with the mock
+provider, because its token counts are synthetic and are not recorded as generated tokens.
+
+```bash
+docker compose down             # stop, keep the metrics and Grafana data
+docker compose down --volumes   # stop and delete them
+```
+
+These optional variables are read from the shell or from `.env`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ARCSPOT_GATEWAY_PORT`, `ARCSPOT_PROMETHEUS_PORT`, `ARCSPOT_GRAFANA_PORT` | `8000`, `9090`, `3000` | Host ports. Change them if the Windows launcher is running, because it also uses `9090` and `3000`. |
+| `ARCSPOT_GRAFANA_PASSWORD` | `admin` | Grafana admin password, applied only when the Grafana volume is first created |
+| `ARCSPOT_API_KEYS_JSON` | Unset | [API keys](#api-keys-arcspot_api_keys_json) for the gateway |
+| `ARCSPOT_ADMIN_TOKEN` | Unset | Admin token for the gateway |
+
+Other gateway settings in `.env` are ignored here, including `ARCSPOT_PROVIDER`, so the stack always starts
+with the mock. Ports are published on `127.0.0.1` only: the gateway is open unless API keys are set.
+Without keys, requests from the host usually reach the container from one Docker address and share one rate limit.
+
+<details>
+<summary>Use a llama.cpp server running on the host</summary>
+
+Create `compose.override.yaml` next to `compose.yaml`; Compose merges it automatically:
+
+```yaml
+services:
+  gateway:
+    environment:
+      ARCSPOT_PROVIDER: llama_cpp
+      ARCSPOT_WORKER_ID: llama-local
+      LLAMA_CPP_BASE_URL: http://host.docker.internal:9931/v1
+      LLAMA_CPP_MODEL: Qwen2.5-0.5B-Instruct
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+```
+
+On Linux, llama.cpp must listen on an address that containers can reach, not only on `127.0.0.1`.
+
+</details>
 
 ### Step 2 · Connect llama.cpp
 
@@ -1659,7 +1717,7 @@ arcspot-ai-infrastructure/
 ├── tests/                           regression suite (80 modules)
 ├── scripts/                         benchmarks, stream contract tools, fault experiments, profiling, Windows launchers
 ├── examples/stream_capture/         example SSE traces (complete, partial error) for the offline checker
-├── observability/                   prometheus.yml, alert rules, Grafana provisioning
+├── observability/                   prometheus.yml, alert rules, Grafana provisioning, docker/ for Compose
 ├── monitoring/grafana/              earlier dashboard exports
 ├── docs/
 │   ├── index.html                   engineering write-up (GitHub Pages)
@@ -1669,6 +1727,8 @@ arcspot-ai-infrastructure/
 │   ├── performance/                 native execution trace analysis
 │   └── history/                     sprint notes
 ├── .github/workflows/ci.yml
+├── compose.yaml                     gateway (mock), Prometheus and Grafana
+├── Dockerfile                       gateway image
 ├── .env.example
 ├── requirements.txt
 ├── requirements-dev.txt
@@ -1727,25 +1787,25 @@ flowchart LR
         d12["HTTP heartbeat endpoint"]
         d13["Windowed failure rate"]
         d14["API keys + per-key limits"]
+        d15["Docker Compose stack"]
     end
     subgraph NEXT["🎯 Next"]
         direction TB
-        n1["Docker Compose stack"]
+        n1["Multi-node coordination"]
     end
     subgraph LATER["🔭 Later"]
         direction TB
-        l1["Multi-node coordination"]
-        l2["GPU-aware scheduling"]
-        l3["Tenant isolation · hardening"]
+        l1["GPU-aware scheduling"]
+        l2["Tenant isolation · hardening"]
     end
     DONE --> NEXT --> LATER
 
     classDef done fill:#dcfce7,stroke:#16a34a,color:#14532d
     classDef next fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
     classDef later fill:#f1f5f9,stroke:#64748b,color:#334155
-    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,d13,d14 done
+    class d1,d2,d3,d4,d5,d6,d7,d8,d9,d10,d11,d12,d13,d14,d15 done
     class n1 next
-    class l1,l2,l3 later
+    class l1,l2 later
 ```
 
 - [x] Gateway with OpenAI-compatible chat completions and streaming
@@ -1767,14 +1827,14 @@ flowchart LR
 - [x] HTTP heartbeat endpoint for worker lease renewal
 - [x] Windowed failure rate in routing
 - [x] API-key authentication with per-key rate and daily token limits
-- [ ] Docker Compose stack (gateway, Prometheus, Grafana)
+- [x] Docker Compose stack (gateway, Prometheus, Grafana)
 - [ ] Distributed coordination and multi-node orchestration
 - [ ] GPU-aware scheduling and capacity management
 - [ ] Tenant isolation and production hardening
 
 > [!TIP]
-> **Next milestone: Docker Compose stack.** Running the gateway with Prometheus and Grafana still means installing
-> and starting each one by hand.
+> **Next milestone: distributed coordination.** Gateway state lives in one process, so a second gateway cannot
+> share admission, worker leases or client limits with the first.
 
 ---
 

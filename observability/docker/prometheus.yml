@@ -1,0 +1,16 @@
+# Prometheus configuration for compose.yaml. The alert rules are shared with
+# the local setup in ../prometheus.yml.
+global:
+  scrape_interval: 5s
+  evaluation_interval: 15s
+  scrape_timeout: 3s
+
+rule_files:
+  - rules/arcspot-alerts.yml
+
+scrape_configs:
+  # The dashboard and the alert rules select this job name.
+  - job_name: arcspot-gateway
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["gateway:8000"]

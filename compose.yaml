@@ -1,0 +1,67 @@
+# Gateway with the mock provider, Prometheus and Grafana. No model or GPU needed.
+#
+#   docker compose up --build --detach --wait
+#
+# Every port is published on 127.0.0.1 only: the gateway has no authentication
+# unless ARCSPOT_API_KEYS_JSON is set, and Grafana starts with a known password.
+
+name: arcspot
+
+services:
+  gateway:
+    build: .
+    image: arcspot-gateway
+    restart: unless-stopped
+    environment:
+      # Fixed on purpose: Compose also reads .env, and a copy of .env.example
+      # would select llama_cpp. Use compose.override.yaml to change the provider.
+      ARCSPOT_PROVIDER: mock
+      ARCSPOT_WORKER_ID: mock-local
+      # Without a value, a variable is passed on only when it is set in the
+      # shell or in .env.
+      ARCSPOT_API_KEYS_JSON:
+      ARCSPOT_ADMIN_TOKEN:
+    ports:
+      - "127.0.0.1:${ARCSPOT_GATEWAY_PORT:-8000}:8000"
+
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    restart: unless-stopped
+    volumes:
+      - ./observability/docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/rules:/etc/prometheus/rules:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:${ARCSPOT_PROMETHEUS_PORT:-9090}:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 3s
+      start_period: 15s
+      retries: 3
+
+  grafana:
+    image: grafana/grafana:13.3.1
+    restart: unless-stopped
+    environment:
+      # Resolves ${ARCSPOT_HOME} in the dashboard provisioning file.
+      ARCSPOT_HOME: /arcspot
+      # Used only when the grafana-data volume is first created.
+      GF_SECURITY_ADMIN_PASSWORD: ${ARCSPOT_GRAFANA_PASSWORD:-admin}
+    volumes:
+      - ./observability/grafana/dashboards:/arcspot/observability/grafana/dashboards:ro
+      - ./observability/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./observability/docker/grafana-datasources:/etc/grafana/provisioning/datasources:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${ARCSPOT_GRAFANA_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 3s
+      start_period: 60s
+      retries: 6
+
+volumes:
+  prometheus-data:
+  grafana-data:

@@ -1,0 +1,7 @@
+# Send only what the gateway image needs. Local files such as .env, logs and
+# tools/ never reach the build.
+*
+!app/
+!requirements.txt
+**/__pycache__/
+**/*.pyc
