@@ -1,0 +1,8 @@
+llama-bench from the same llama.cpp commit (7b923e6), 4 threads, 3 repetitions.
+Each round ran directly after the native-ubatch and native-decode reports of
+the same round. Values are tokens per second, mean and standard deviation.
+
+round  pp512            tg64
+1      305.41 +- 11.96  48.22 +- 2.99
+2      318.01 +- 21.58  54.47 +- 3.62
+3      334.18 +- 12.88  56.62 +- 1.82

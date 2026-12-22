@@ -1460,6 +1460,7 @@ python scripts/benchmark.py --url http://127.0.0.1:8000 --requests 20 --concurre
 | | [`analyze_diagnostics.py`](scripts/analyze_diagnostics.py) | Correlates a benchmark with the gateway's per-request timing log |
 | | [`analyze_performance.py`](scripts/analyze_performance.py) | Analyses a consolidated benchmark report |
 | | [`compare_benchmarks.py`](scripts/compare_benchmarks.py) | Compares benchmark runs |
+| | [`compare_native_gateway.py`](scripts/compare_native_gateway.py) | Compares the native C++ benchmark with `llama-server` and gateway runs |
 | | [`live_inference_probe.py`](scripts/live_inference_probe.py) | Generates steady real traffic to watch in Grafana |
 | **Streaming contract** | [`capture_stream_contract.py`](scripts/capture_stream_contract.py) | Sends one streaming request and saves the client-visible SSE events |
 | | [`check_stream_capture.py`](scripts/check_stream_capture.py) | Classifies a saved trace offline (`complete` / `partial_error` / `invalid`) |
@@ -1675,6 +1676,27 @@ measuring steady-state performance.
 
 </details>
 
+### In-process C++ baseline
+
+[`benchmarks/native`](benchmarks/native/README.md) is a C++17 benchmark that links llama.cpp directly. It measures
+prefill and generation throughput, TTFT, inter-token latency and memory across prompt lengths, parallel
+sequences, batch sizes and KV cache types. The same load was then sent through `llama-server` and the gateway.
+
+This run used a shared 4-vCPU cloud VM **without a GPU**, so its numbers do not compare with the GTX 1050
+results above. Each value is the median of three rounds with 104 prompt and 64 output tokens:
+
+| Concurrency | Layer | Runs | Output tokens/s | TTFT P50 | Time per output token P50 |
+|---:|---|---:|---:|---:|---:|
+| 1 | in-process | 3 | 40.6 | 359 ms | 19.7 ms |
+| 1 | llama-server | 3 | 37.4 | 418 ms | 20.5 ms |
+| 1 | gateway | 3 | 37.1 | 365 ms | 20.9 ms |
+| 4 | in-process | 3 | 71.4 | 1467 ms | 34.7 ms |
+| 4 | llama-server | 3 | 69.4 | 1255 ms | 38.2 ms |
+| 4 | gateway | 3 | 65.6 | 1072 ms | 41.6 ms |
+
+The VM's noise is larger than the gateway's own cost, which is why the TTFT order is not meaningful.
+[Method, raw data and how to repeat it](benchmarks/native/README.md).
+
 **Behaviour under stress (mock provider).** Twenty simultaneous requests against four execution
 slots and a queue of ten returned 14 successes and 6 immediate `503`s. A pool with one unreachable
 worker routed every request to the healthy one. Both match the
@@ -1766,9 +1788,10 @@ arcspot-ai-infrastructure/
 │   ├── admin/                       router, security, endpoint policy, schemas
 │   ├── providers/                   base, registry, mock, llama_cpp, ollama
 │   └── resource_monitoring/         collectors, models, monitor, process registry
-├── tests/                           regression suite (81 modules)
+├── tests/                           regression suite (83 modules)
 ├── scripts/                         benchmarks, stream contract tools, fault experiments, profiling, Windows launchers
 ├── benchmarks/                      raw benchmark data behind the README numbers
+│   └── native/                      C++ benchmark that links llama.cpp, with its results
 ├── examples/stream_capture/         example SSE traces (complete, partial error) for the offline checker
 ├── observability/                   prometheus.yml, alert rules, Grafana provisioning, docker/ for Compose
 ├── monitoring/grafana/              earlier dashboard exports
@@ -1779,7 +1802,7 @@ arcspot-ai-infrastructure/
 │   ├── validation/                  fault experiment protocols
 │   ├── performance/                 native execution trace analysis
 │   └── history/                     sprint notes
-├── .github/workflows/ci.yml
+├── .github/workflows/               Python tests; C++ benchmark build on Linux and Windows
 ├── compose.yaml                     gateway (mock), Prometheus and Grafana
 ├── compose.multi-gateway.yaml       second gateway and Redis
 ├── Dockerfile                       gateway image
@@ -1803,6 +1826,7 @@ arcspot-ai-infrastructure/
 | [Public in-flight finalisation](docs/validation/public_inflight_finalization.md) | Finalising saved evidence with public endpoints only |
 | [Benchmark evidence](benchmarks/README.md) | Raw data and source script of each performance number |
 | [Inference profiling](docs/inference_profiling.md) | Benchmark runner with telemetry and comparisons |
+| [Native C++ benchmark](benchmarks/native/README.md) | In-process llama.cpp measurements, raw data and comparison with the gateway |
 | [Prefill experiments](docs/prefill_experiments.md) | Prompt-cache prefill comparison |
 | [Execution trace review](docs/performance/ARCSPOT_execution_trace_review_20261206.md) | Native decode trace analysis |
 | [Language conventions](docs/language_conventions.md) | Wording rules and compatibility contracts |
@@ -1887,6 +1911,7 @@ flowchart LR
 - [x] API-key authentication with per-key rate and daily token limits
 - [x] Docker Compose stack (gateway, Prometheus, Grafana)
 - [x] Distributed coordination: client limits shared between gateways through Redis
+- [x] C++ benchmark linked to llama.cpp, compared with the gateway path
 - [ ] Distributed coordination: worker capacity shared between gateways
 - [ ] Distributed coordination: dynamic registrations shared between gateways, and multi-node validation
 - [ ] GPU-aware scheduling and capacity management
