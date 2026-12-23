@@ -60,6 +60,9 @@ Written in asynchronous Python and designed around failure.
 
 The raw data behind the measurements is in [`benchmarks/`](benchmarks/README.md), and CI recomputes the numbers from it.
 
+Companion project: [ARCSPOT LLM Profiler](https://github.com/arcspots/arcspot-llm-profiler), a C++17 tool that shows
+what limits `llama.cpp` on one machine and tests whether a change made it faster.
+
 ### In one minute
 
 | ARCSPOT **is** | ARCSPOT **is not** |
