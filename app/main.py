@@ -377,7 +377,7 @@ async def lifespan(app: FastAPI):
                                 await coordinator.close()
 app = FastAPI(
     title="ARCSPOT AI Infrastructure",
-    version="0.3.0",
+    version="0.4.0",
     description=(
         "Inference gateway foundation for distributed AI systems experiments."
     ),
