@@ -4,6 +4,15 @@ All notable changes to ARCSPOT AI Infrastructure are listed here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). Before 1.0, a minor version can change behaviour.
 
+## [Unreleased]
+
+### Added
+
+- Worker capacity shared between gateways through Redis (`ARCSPOT_SHARE_WORKER_CAPACITY=true`). Gateways that
+  route to the same worker stay within its `max_concurrency` and `token_capacity` together, try another worker when
+  one is full because of other gateways, and fall back to their own limits while Redis is unavailable.
+- `scripts/validate_shared_capacity.py`, which runs two gateways, Redis and one slow worker with and without sharing.
+
 ## [0.4.0] - 2026-12-23
 
 First tagged release. It covers the gateway as validated with two `llama.cpp` workers on one host,

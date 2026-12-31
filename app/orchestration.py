@@ -8,6 +8,11 @@ from typing import Any
 
 from prometheus_client import Counter, Gauge, Histogram
 
+from app.coordination import (
+    CoordinationUnavailable,
+    SharedWorkerCapacity,
+    SharedWorkerLease,
+)
 from app.token_budget import TokenBudget
 from app.schemas import ChatCompletionRequest
 from app.model_registry import ModelDeployment
@@ -299,9 +304,11 @@ class WorkerLease:
         orchestrator: InferenceOrchestrator,
         worker: WorkerRecord,
         reserved_tokens: int = 0,
+        shared_lease: SharedWorkerLease | None = None,
     ) -> None:
         self.worker = worker
         self._reserved_tokens = reserved_tokens
+        self._shared_lease = shared_lease
         self._orchestrator = orchestrator
         self._released = False
         self._release_task: asyncio.Task | None = None
@@ -309,6 +316,11 @@ class WorkerLease:
     async def release(self) -> None:
         if self._release_task is None:
             self._released = True
+
+            if self._shared_lease is not None:
+                # Only queued here, so cancellation cannot skip it.
+                self._orchestrator.shared_capacity.release(self._shared_lease)
+
             if self._reserved_tokens:
                 release_operation = self._orchestrator._release(
                     self.worker.worker_id,
@@ -336,6 +348,7 @@ class InferenceOrchestrator:
         registry: WorkerRegistry,
         performance_tracker: WorkerPerformanceTracker | None = None,
         min_successful_executions: int = 3,
+        shared_capacity: SharedWorkerCapacity | None = None,
     ) -> None:
         if (
             isinstance(min_successful_executions, bool)
@@ -349,6 +362,8 @@ class InferenceOrchestrator:
         self.registry = registry
         self.performance_tracker = performance_tracker
         self.min_successful_executions = min_successful_executions
+        # Capacity of the same workers used by other gateways, through Redis.
+        self.shared_capacity = shared_capacity
         self._lock = asyncio.Lock()
 
         # Shared across all requests handled by this orchestrator.
@@ -630,21 +645,6 @@ class InferenceOrchestrator:
                     "Nenhum worker elegível possui capacidade disponível."
                 )
 
-            # Prioritize health first, then lower relative utilization.
-            # Use the ID to break ties deterministically.
-            # Health remains the first criterion.
-            best_health_priority = min(
-                self.HEALTH_PRIORITY[worker.health_status]
-                for worker in candidates
-            )
-
-            healthy_candidates = [
-                worker
-                for worker in candidates
-                if self.HEALTH_PRIORITY[worker.health_status]
-                == best_health_priority
-            ]
-
             def capacity_pressure(worker: WorkerRecord) -> float:
                 """Return the dominant logical capacity utilization."""
 
@@ -662,59 +662,56 @@ class InferenceOrchestrator:
                     budget.utilization,
                 )
 
-            selected = None
+            def by_preference(tier: list[WorkerRecord]) -> list[WorkerRecord]:
+                """Order workers of one health level, best first."""
 
-            # Latency affects the decision only when all
-            # candidates have sufficient history.
-            if self.performance_tracker is not None:
-                snapshots = {
-                    worker.worker_id: self.performance_tracker.get_snapshot(
-                        worker.worker_id,
-                        worker.provider_name,
-                    )
-                    for worker in healthy_candidates
-                }
-
-                performance_is_ready = all(
-                    snapshot is not None
-                    and snapshot.successful_executions
-                    >= self.min_successful_executions
-                    and snapshot.ewma_latency_seconds is not None
-                    for snapshot in snapshots.values()
-                )
-
-                if performance_is_ready:
-
-                    def routing_score(worker: WorkerRecord) -> tuple:
-                        snapshot = snapshots[worker.worker_id]
-
-                        assert snapshot is not None
-                        assert snapshot.ewma_latency_seconds is not None
-
-                        utilization = (
-                            capacity_pressure(worker)
-                        )
-                        adjusted_latency = (
-                            snapshot.ewma_latency_seconds
-                            * (1 + utilization)
-                            * (1 + snapshot.recent_failure_rate)
-                        )
-                        return (
-                            adjusted_latency,
-                            utilization,
-                            worker.active_requests,
+                # Latency affects the decision only when all
+                # candidates have sufficient history.
+                if self.performance_tracker is not None:
+                    snapshots = {
+                        worker.worker_id: self.performance_tracker.get_snapshot(
                             worker.worker_id,
+                            worker.provider_name,
                         )
+                        for worker in tier
+                    }
 
-                    selected = min(
-                        healthy_candidates,
-                        key=routing_score,
+                    performance_is_ready = all(
+                        snapshot is not None
+                        and snapshot.successful_executions
+                        >= self.min_successful_executions
+                        and snapshot.ewma_latency_seconds is not None
+                        for snapshot in snapshots.values()
                     )
 
-            # Cold start or incomplete history: use the previous behavior.
-            if selected is None:
-                selected = min(
-                    healthy_candidates,
+                    if performance_is_ready:
+
+                        def routing_score(worker: WorkerRecord) -> tuple:
+                            snapshot = snapshots[worker.worker_id]
+
+                            assert snapshot is not None
+                            assert snapshot.ewma_latency_seconds is not None
+
+                            utilization = (
+                                capacity_pressure(worker)
+                            )
+                            adjusted_latency = (
+                                snapshot.ewma_latency_seconds
+                                * (1 + utilization)
+                                * (1 + snapshot.recent_failure_rate)
+                            )
+                            return (
+                                adjusted_latency,
+                                utilization,
+                                worker.active_requests,
+                                worker.worker_id,
+                            )
+
+                        return sorted(tier, key=routing_score)
+
+                # Cold start or incomplete history: use the previous behavior.
+                return sorted(
+                    tier,
                     key=lambda worker: (
                         capacity_pressure(worker),
                         worker.active_requests,
@@ -722,43 +719,104 @@ class InferenceOrchestrator:
                     ),
                 )
 
-            reserved_tokens = 0
+            # Prioritize health first, then lower relative utilization.
+            # Use the ID to break ties deterministically.
+            # A lower health level is used only when every worker of the
+            # higher ones is full across all gateways.
+            ordered: list[WorkerRecord] = []
 
-            if selected.token_budget is not None:
-                demand = required_tokens(selected)
-                assert demand is not None
-
-                if not selected.token_budget.try_reserve(demand):
-                    raise RuntimeError("Token reservation invariant violated")
-
-                reserved_tokens = demand
-
-            selected.active_requests += 1
-
-            try:
-                _update_worker_capacity_metrics(selected)
-            except Exception:
-                # Capacity reservation is operational state; metrics are observability.
-                pass
-
-            try:
-                ROUTING_DECISIONS.labels(
-                    selected.worker_id,
-                    selected.provider_name,
-                    selected.health_status,
-                ).inc()
-            except Exception:
-                # A metric failure must not invalidate the reservation.
-                pass
-
-            if reserved_tokens:
-                return WorkerLease(
-                    self,
-                    selected,
-                    reserved_tokens=reserved_tokens,
+            for priority in sorted(
+                {self.HEALTH_PRIORITY[worker.health_status] for worker in candidates}
+            ):
+                ordered += by_preference(
+                    [
+                        worker
+                        for worker in candidates
+                        if self.HEALTH_PRIORITY[worker.health_status] == priority
+                    ]
                 )
 
-            return WorkerLease(self, selected)
+            selected = None
+            shared_lease = None
+
+            for worker in ordered:
+                if self.shared_capacity is None:
+                    selected = worker
+                    break
+
+                budget = worker.token_budget
+
+                try:
+                    shared_lease = await self.shared_capacity.reserve(
+                        worker.worker_id,
+                        slots=worker.max_concurrency,
+                        token_limit=(
+                            budget.capacity if budget is not None else None
+                        ),
+                        tokens=(
+                            required_tokens(worker) or 0
+                            if budget is not None
+                            else 0
+                        ),
+                    )
+                except CoordinationUnavailable:
+                    # Redis cannot decide: the local limits still apply.
+                    selected = worker
+                    break
+
+                if shared_lease is not None:
+                    selected = worker
+                    break
+
+            if selected is None:
+                ROUTING_UNAVAILABLE.inc()
+                raise NoAvailableWorker(
+                    "Every eligible worker is busy with requests of other gateways."
+                )
+
+            try:
+                reserved_tokens = 0
+
+                if selected.token_budget is not None:
+                    demand = required_tokens(selected)
+                    assert demand is not None
+
+                    if not selected.token_budget.try_reserve(demand):
+                        raise RuntimeError("Token reservation invariant violated")
+
+                    reserved_tokens = demand
+
+                selected.active_requests += 1
+
+                try:
+                    _update_worker_capacity_metrics(selected)
+                except Exception:
+                    # Capacity reservation is operational state; metrics are observability.
+                    pass
+
+                try:
+                    ROUTING_DECISIONS.labels(
+                        selected.worker_id,
+                        selected.provider_name,
+                        selected.health_status,
+                    ).inc()
+                except Exception:
+                    # A metric failure must not invalidate the reservation.
+                    pass
+
+                if reserved_tokens:
+                    return WorkerLease(
+                        self,
+                        selected,
+                        reserved_tokens=reserved_tokens,
+                        shared_lease=shared_lease,
+                    )
+
+                return WorkerLease(self, selected, shared_lease=shared_lease)
+            except BaseException:
+                if shared_lease is not None:
+                    self.shared_capacity.release(shared_lease)
+                raise
 
     async def _release(
         self,
