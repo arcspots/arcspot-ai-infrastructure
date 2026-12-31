@@ -1,8 +1,9 @@
-"""Client limits shared by several gateways through Redis.
+"""Client limits and worker capacity shared by several gateways through Redis.
 
 Optional. Without ARCSPOT_REDIS_URL nothing here is used and every limit stays
-in the memory of one gateway. While Redis cannot be reached, each gateway falls
-back to its own limits instead of rejecting requests.
+in the memory of one gateway. Worker capacity is shared only when
+ARCSPOT_SHARE_WORKER_CAPACITY is also set. While Redis cannot be reached, each
+gateway falls back to its own limits instead of rejecting requests.
 """
 
 import asyncio
@@ -30,6 +31,7 @@ from app.token_quota import (
 
 REDIS_URL_ENV = "ARCSPOT_REDIS_URL"
 REDIS_TIMEOUT_ENV = "ARCSPOT_REDIS_TIMEOUT_SECONDS"
+SHARE_WORKER_CAPACITY_ENV = "ARCSPOT_SHARE_WORKER_CAPACITY"
 
 # Frees what a crashed gateway had reserved. A request that runs for longer is
 # still charged in full when it ends.
@@ -40,6 +42,11 @@ RESERVATION_TTL_SECONDS = 900
 SETTLED_TTL_SECONDS = 3600
 
 MAX_PENDING_SETTLEMENTS = 100_000
+
+# A worker lease that its gateway stops renewing, because the gateway crashed
+# or lost Redis, frees its slot after this time. Renewal runs three times
+# within it, so a long stream keeps its slot.
+WORKER_LEASE_TTL_SECONDS = 60.0
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +62,13 @@ COORDINATION_ERRORS = Counter(
 
 COORDINATION_PENDING = Gauge(
     "arcspot_coordination_pending_settlements",
-    "Finished requests whose token usage has not reached Redis yet",
+    "Finished requests whose token usage or worker lease has not reached Redis yet",
+)
+
+SHARED_WORKER_CAPACITY_FULL = Counter(
+    "arcspot_shared_worker_capacity_full_total",
+    "Workers skipped because the leases of every gateway filled their capacity",
+    ["worker_id"],
 )
 
 
@@ -142,11 +155,69 @@ return 1
 """
 
 
+# KEYS: leases of one worker, a sorted set scored by expiry in milliseconds.
+# ARGV: slot limit, token limit (0 for none), tokens, member, lease TTL in ms.
+_RESERVE_WORKER = """
+local time = redis.call('TIME')
+local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
+local ttl = tonumber(ARGV[5])
+
+redis.call('ZREMRANGEBYSCORE', KEYS[1], '-inf', now)
+
+local leases = redis.call('ZRANGE', KEYS[1], 0, -1)
+
+if #leases + 1 > tonumber(ARGV[1]) then
+    return 0
+end
+
+local token_limit = tonumber(ARGV[2])
+
+if token_limit > 0 then
+    local reserved = tonumber(ARGV[3])
+
+    for _, member in ipairs(leases) do
+        reserved = reserved + tonumber(string.match(member, ':(%d+)$'))
+    end
+
+    if reserved > token_limit then
+        return 0
+    end
+end
+
+redis.call('ZADD', KEYS[1], now + ttl, ARGV[4])
+redis.call('PEXPIRE', KEYS[1], ttl)
+
+return 1
+"""
+
+# Extends leases that still exist. XX never brings back a lease that was
+# released while this renewal was on its way.
+_RENEW_WORKER = """
+local time = redis.call('TIME')
+local now = tonumber(time[1]) * 1000 + math.floor(tonumber(time[2]) / 1000)
+local ttl = tonumber(ARGV[1])
+
+for i = 2, #ARGV do
+    redis.call('ZADD', KEYS[1], 'XX', now + ttl, ARGV[i])
+end
+
+redis.call('PEXPIRE', KEYS[1], ttl)
+
+return 1
+"""
+
+_RELEASE_WORKER = """
+redis.call('ZREM', KEYS[1], ARGV[1])
+return 1
+"""
+
+
 class CoordinationUnavailable(Exception):
     """Redis did not answer, so the caller has to use its local limits."""
 
 
 class _Settlement(NamedTuple):
+    script: Any
     keys: list[str]
     args: list[Any]
 
@@ -164,6 +235,7 @@ class RedisCoordinator:
         *,
         timeout_seconds: float = 0.25,
         retry_seconds: float = 2.0,
+        worker_lease_ttl_seconds: float = WORKER_LEASE_TTL_SECONDS,
     ):
         self._client = client
         self._timeout_seconds = timeout_seconds
@@ -171,10 +243,17 @@ class RedisCoordinator:
         self._take_token = client.register_script(_TAKE_TOKEN)
         self._reserve_tokens = client.register_script(_RESERVE_TOKENS)
         self._settle_tokens = client.register_script(_SETTLE_TOKENS)
+        self._reserve_worker = client.register_script(_RESERVE_WORKER)
+        self._renew_worker = client.register_script(_RENEW_WORKER)
+        self._release_worker = client.register_script(_RELEASE_WORKER)
+        self._worker_lease_ttl_ms = max(1, round(worker_lease_ttl_seconds * 1000))
+        # Worker leases this gateway holds, by Redis key.
+        self._worker_leases: dict[str, set[str]] = {}
         self._degraded = False
         self._pending: deque[_Settlement] = deque()
         self._wake = asyncio.Event()
         self._task: asyncio.Task | None = None
+        self._renew_task: asyncio.Task | None = None
 
     @property
     def degraded(self) -> bool:
@@ -190,9 +269,17 @@ class RedisCoordinator:
         self._task = asyncio.create_task(
             self._run(), name="arcspot-coordination"
         )
+        self._renew_task = asyncio.create_task(
+            self._renew_worker_leases(), name="arcspot-worker-lease-renewal"
+        )
 
     async def close(self) -> None:
         """Send the remaining usage, for a short time, and disconnect."""
+        if self._renew_task is not None:
+            self._renew_task.cancel()
+            await asyncio.gather(self._renew_task, return_exceptions=True)
+            self._renew_task = None
+
         if self._task is not None:
             deadline = time.monotonic() + 2.0
 
@@ -240,17 +327,84 @@ class RedisCoordinator:
         self, keys: list[str], *, member: str, tokens: int
     ) -> None:
         """Queue the end of a reservation. Never waits, so it cannot be cancelled."""
-        if len(self._pending) >= MAX_PENDING_SETTLEMENTS:
-            return
-
-        self._pending.append(
+        self._queue(
             _Settlement(
+                self._settle_tokens,
                 keys,
                 [member, tokens, SETTLED_TTL_SECONDS, 2 * SECONDS_PER_DAY],
             )
         )
+
+    async def reserve_worker(
+        self,
+        key: str,
+        *,
+        slots: int,
+        token_limit: int,
+        tokens: int,
+        member: str,
+    ) -> bool:
+        """Take a slot and tokens of a worker if every gateway together has room."""
+        if self._degraded:
+            raise CoordinationUnavailable
+
+        try:
+            fits = await self._call(
+                self._reserve_worker,
+                [key],
+                [slots, token_limit, tokens, member, self._worker_lease_ttl_ms],
+            )
+        except BaseException:
+            # The lease may exist even though the answer was lost.
+            self.release_worker(key, member)
+            raise
+
+        if fits:
+            self._worker_leases.setdefault(key, set()).add(member)
+
+        return bool(fits)
+
+    def release_worker(self, key: str, member: str) -> None:
+        """Queue the end of a worker lease. Never waits, so it cannot be cancelled."""
+        leases = self._worker_leases.get(key)
+
+        if leases is not None:
+            leases.discard(member)
+
+            if not leases:
+                del self._worker_leases[key]
+
+        self._queue(_Settlement(self._release_worker, [key], [member]))
+
+    def _queue(self, settlement: _Settlement) -> None:
+        if len(self._pending) >= MAX_PENDING_SETTLEMENTS:
+            return
+
+        self._pending.append(settlement)
         COORDINATION_PENDING.set(len(self._pending))
         self._wake.set()
+
+    async def _renew_worker_leases(self) -> None:
+        interval = self._worker_lease_ttl_ms / 3000
+
+        while True:
+            await asyncio.sleep(interval)
+
+            if self._degraded:
+                continue
+
+            for key, members in list(self._worker_leases.items()):
+                if not members:
+                    continue
+
+                try:
+                    await self._call(
+                        self._renew_worker,
+                        [key],
+                        [self._worker_lease_ttl_ms, *sorted(members)],
+                    )
+                except CoordinationUnavailable:
+                    break
 
     async def _request(self, script, keys: list[str], args: list[Any]) -> Any:
         if self._degraded:
@@ -309,7 +463,7 @@ class RedisCoordinator:
 
                 try:
                     await self._call(
-                        self._settle_tokens, settlement.keys, settlement.args
+                        settlement.script, settlement.keys, settlement.args
                     )
                 except CoordinationUnavailable:
                     continue
@@ -418,6 +572,77 @@ class SharedTokenQuota(DailyTokenQuota):
             f"{prefix}:reserved",
             f"{prefix}:settled:{reservation_id}",
         ]
+
+
+class SharedWorkerLease(NamedTuple):
+    key: str
+    member: str
+
+
+class SharedWorkerCapacity:
+    """Worker slots and token budgets that every gateway draws from.
+
+    Each gateway still keeps its own count. The shared count decides only
+    whether a worker that has room locally also has room across all gateways,
+    so the local limits keep applying while Redis is unavailable.
+    """
+
+    def __init__(self, coordinator: RedisCoordinator):
+        self._coordinator = coordinator
+
+    async def reserve(
+        self,
+        worker_id: str,
+        *,
+        slots: int,
+        token_limit: int | None,
+        tokens: int,
+    ) -> SharedWorkerLease | None:
+        """Return a lease, or None when the worker is full across all gateways.
+
+        Raises CoordinationUnavailable when Redis cannot decide.
+        """
+        lease = SharedWorkerLease(
+            f"arcspot:worker:{worker_id}:leases", f"{uuid4().hex}:{tokens}"
+        )
+        fits = await self._coordinator.reserve_worker(
+            lease.key,
+            slots=slots,
+            token_limit=token_limit or 0,
+            tokens=tokens,
+            member=lease.member,
+        )
+
+        if fits:
+            return lease
+
+        SHARED_WORKER_CAPACITY_FULL.labels(worker_id=worker_id).inc()
+        return None
+
+    def release(self, lease: SharedWorkerLease) -> None:
+        self._coordinator.release_worker(lease.key, lease.member)
+
+
+def load_shared_worker_capacity(
+    coordinator: RedisCoordinator | None,
+    environ: Mapping[str, str] | None = None,
+) -> SharedWorkerCapacity | None:
+    """Share worker capacity when ARCSPOT_SHARE_WORKER_CAPACITY asks for it."""
+    env = os.environ if environ is None else environ
+    value = env.get(SHARE_WORKER_CAPACITY_ENV, "").strip().lower()
+
+    if value in {"", "0", "false", "no", "off"}:
+        return None
+
+    if value not in {"1", "true", "yes", "on"}:
+        raise ValueError(f"{SHARE_WORKER_CAPACITY_ENV} must be true or false.")
+
+    if coordinator is None:
+        raise ValueError(
+            f"{SHARE_WORKER_CAPACITY_ENV} needs {REDIS_URL_ENV}."
+        )
+
+    return SharedWorkerCapacity(coordinator)
 
 
 def load_coordinator(

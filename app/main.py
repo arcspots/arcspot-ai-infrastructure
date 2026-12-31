@@ -25,7 +25,11 @@ from app.chat.completion import complete_chat
 from app.chat.errors import ChatRequestError
 from app.chat.service import ChatCompletionService
 from app.chat.streaming import ChatCompletionStream
-from app.coordination import SharedRateLimiter, load_coordinator
+from app.coordination import (
+    SharedRateLimiter,
+    load_coordinator,
+    load_shared_worker_capacity,
+)
 from app.schemas import ChatCompletionRequest
 from app.providers.registry import provider_registry
 from app.rate_limit import TokenBucketRateLimiter
@@ -170,6 +174,7 @@ async def lifespan(app: FastAPI):
 
     # None keeps every limit in the memory of this gateway.
     coordinator = load_coordinator()
+    shared_worker_capacity = load_shared_worker_capacity(coordinator)
 
     # None leaves the inference routes open, as before keys existed.
     app.state.api_keys = load_api_keys(
@@ -194,6 +199,7 @@ async def lifespan(app: FastAPI):
         min_successful_executions=int(
             os.getenv("ARCSPOT_ROUTER_MIN_SUCCESSFUL_EXECUTIONS", "3")
         ),
+        shared_capacity=shared_worker_capacity,
     )
     model_registry = ModelRegistry()
     manager = WorkerManager(orchestrator, model_registry)

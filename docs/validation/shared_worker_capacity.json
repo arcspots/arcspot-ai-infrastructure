@@ -1,0 +1,22 @@
+[
+  {
+    "mode": "per gateway",
+    "requests": 12,
+    "accepted": 6,
+    "rejected_503": 6,
+    "other_statuses": [],
+    "worker_peak_concurrency": 6,
+    "worker_limit": 3,
+    "seconds": 1.031
+  },
+  {
+    "mode": "shared through Redis",
+    "requests": 12,
+    "accepted": 3,
+    "rejected_503": 9,
+    "other_statuses": [],
+    "worker_peak_concurrency": 3,
+    "worker_limit": 3,
+    "seconds": 1.041
+  }
+]
