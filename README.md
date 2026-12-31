@@ -57,7 +57,7 @@ Written in asynchronous Python and designed around failure.
 | Mid-stream fault | **SSE error + `[DONE]`** | partial output never replayed, capacity fully released |
 | In-process llama.cpp vs gateway | **40.6 → 37.1** tokens/s | one client on a noisy CPU-only cloud VM; includes HTTP and `llama-server`, not only the gateway |
 | Kubernetes rolling restart | **0 failed** requests | both gateways replaced under load with the mock provider; checked in CI on kind |
-| Regression suite | **1,577 tests** | revision `9cbcf39`; CI on Ubuntu and Windows × Python 3.11 / 3.12 / 3.13 |
+| Regression suite | **1,638 tests** | revision `a88dcda`; CI on Ubuntu and Windows × Python 3.11 / 3.12 / 3.13 |
 
 The raw data behind the measurements is in [`benchmarks/`](benchmarks/README.md), and CI recomputes the numbers from it.
 
@@ -1796,8 +1796,8 @@ python -m pytest -q
 
 | Fact | Value |
 |---|---|
-| Tests at revision `9cbcf39` | **1,577**, all passing (≈ 50 s on Python 3.13, Linux) |
-| Test modules | 84 |
+| Tests at revision `a88dcda` | **1,638**, all passing (≈ 50 s on Python 3.13, Linux) |
+| Test modules | 87 |
 | Test code vs application code | ≈ 34.1k lines of tests for ≈ 10.4k lines in `app/` |
 | CI matrix | `ubuntu-latest` and `windows-latest` × Python 3.11, 3.12, 3.13 ([workflow](.github/workflows/ci.yml)) |
 | C++ benchmark in CI | Build, unit tests and a run with a tiny random-weight model on Ubuntu and Windows ([workflow](.github/workflows/native-benchmark.yml)) |
@@ -1872,7 +1872,7 @@ arcspot-ai-infrastructure/
 │   ├── admin/                       router, security, endpoint policy, schemas
 │   ├── providers/                   base, registry, mock, llama_cpp, ollama
 │   └── resource_monitoring/         collectors, models, monitor, process registry
-├── tests/                           regression suite (85 modules)
+├── tests/                           regression suite (87 modules)
 ├── scripts/                         benchmarks, stream contract tools, fault experiments, profiling, Windows launchers
 ├── benchmarks/                      raw benchmark data behind the README numbers
 │   ├── native/                      C++ benchmark that links llama.cpp, with its results
